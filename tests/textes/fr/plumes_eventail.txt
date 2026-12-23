@@ -1,0 +1,12 @@
+# Point plumes et éventail (old shale)
+
+Multiple de 18 mailles.
+
+## échantillon
+
+Monter 36 m.
+Rang 1 (end.) : m. end. jusqu'à la fin. (36 m.)
+Rang 2 (env.) : m. env. jusqu'à la fin.
+Rang 3 (end.) : *[2 m. ens. à l'end.] 3 fois, [1 jeté, 1 m. end.] 6 fois, [2 m. ens. à l'end.] 3 fois*, rép. de * à * jusqu'à la fin. (36 m.)
+Rang 4 (env.) : m. end. jusqu'à la fin. (36 m.)
+Répéter les rangs 1 à 4 encore 2 fois.

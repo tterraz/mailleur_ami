@@ -1,0 +1,13 @@
+# Tournant de talon
+
+Talon de 20 mailles, il en reste 12.
+
+## talon
+
+CO 20 sts.
+Row 1 (WS): sl1, p10, p2tog, p1, turn.
+Row 2 (RS): sl1, k3, ssk, k1, turn.
+Row 3 (WS): sl1, p to 1 st before gap, p2tog, p1, turn.
+Row 4 (RS): sl1, k to 1 st before gap, ssk, k1, turn.
+Rep rows 3-4 2 more times.
+Row 9: k to end. (12 sts)

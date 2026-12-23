@@ -1,0 +1,27 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Bonnet en rond",
+  "pieces": [
+    {
+      "name": "bonnet",
+      "construction": "round",
+      "castOn": {"n": 80},
+      "rows": [
+        {"repeat": [{"row": [{"rep": [{"st": "k", "n": 2}, {"st": "p", "n": 2}], "until": 0}]}], "times": 8},
+        {"repeat": [{"row": [{"st": "k", "until": 0}]}], "times": 20},
+        {"row": [{"rep": [{"st": "k", "n": 8}, {"st": "k2tog"}], "until": 0}], "count": 72},
+        {"row": [{"st": "k", "until": 0}]},
+        {"row": [{"rep": [{"st": "k", "n": 7}, {"st": "k2tog"}], "until": 0}], "count": 64},
+        {"row": [{"st": "k", "until": 0}]},
+        {"row": [{"rep": [{"st": "k", "n": 6}, {"st": "k2tog"}], "until": 0}], "count": 56},
+        {"row": [{"rep": [{"st": "k", "n": 5}, {"st": "k2tog"}], "until": 0}], "count": 48},
+        {"row": [{"rep": [{"st": "k", "n": 4}, {"st": "k2tog"}], "until": 0}], "count": 40},
+        {"row": [{"rep": [{"st": "k", "n": 3}, {"st": "k2tog"}], "until": 0}], "count": 32},
+        {"row": [{"rep": [{"st": "k", "n": 2}, {"st": "k2tog"}], "until": 0}], "count": 24},
+        {"row": [{"rep": [{"st": "k"}, {"st": "k2tog"}], "until": 0}], "count": 16},
+        {"row": [{"st": "k2tog", "until": 0}], "count": 8}
+      ]
+    }
+  ]
+}

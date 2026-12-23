@@ -1,0 +1,277 @@
+// Application : en-tete (patron, piece, taille, fichiers) et mise en place des vues.
+
+import { EMPTY, openDocument, reopen } from '../app/index.ts';
+import type { OpenOptions } from '../app/index.ts';
+import { EditRefused, newPattern } from '../edit/index.ts';
+import { writePattern } from '../model/index.ts';
+import { pdfText } from '../pdf/index.ts';
+import { readPhrases } from '../text/index.ts';
+import { ChartView } from './chart_view.ts';
+import { byId, h } from './dom.ts';
+import { Editor } from './editor.ts';
+import { EXAMPLES } from './examples.ts';
+import { FabricView } from './fabric_view.ts';
+import { exportFabricPng, exportFabricSvg, exportJson, exportPhrases, exportPng, exportSvg, exportText, recall, remember } from './files.ts';
+import { FollowView, recallWorks } from './follow_view.ts';
+import { PdfView } from './pdf.ts';
+import { PhraseBook } from './phrase_book.ts';
+import { fillPrint } from './print.ts';
+import { SideView } from './side_view.ts';
+import { Store } from './store.ts';
+import type { State } from './store.ts';
+import { TextView } from './text_view.ts';
+import { ToolsView } from './tools_view.ts';
+import { TranslateDialog } from './translate.ts';
+
+const CELL_READABLE = 12;
+const CELL_USUAL = 22;
+/** En suivi, la page se lit de plus loin. */
+const CELL_FOLLOW = 30;
+
+const book = new PhraseBook();
+const first = EXAMPLES[0];
+const store = new Store({
+  doc: recall(book.all) ?? openDocument(first?.title ?? '', first?.source ?? ''),
+  piece: 0, lang: 'fr', text: 'pattern', pdf: null, view: 'chart', cell: CELL_USUAL, scale: CELL_USUAL, selection: EMPTY, origin: 'panel',
+  ...recallWorks(),
+});
+
+const status = byId('status');
+let hover = '';
+let message = '';
+function refreshStatus(): void {
+  status.textContent = hover || message;
+}
+function say(text: string): void {
+  message = text;
+  hover = ''; // un message reste lisible jusqu'au prochain mouvement sur le diagramme
+  refreshStatus();
+}
+
+new TextView(store, byId('text-tabs'), byId('text'));
+new PdfView(store, byId('pdf'));
+function point(text: string): void {
+  hover = text;
+  refreshStatus();
+}
+const chartView = new ChartView(store, byId('chart-tools'), byId('chart'), point);
+new FabricView(store, byId('fabric-tools'), byId('fabric'), point);
+const editor = new Editor(store, say);
+new ToolsView(store, editor, byId('tools'));
+const translator = new TranslateDialog(store, book, say);
+new SideView(store, { selection: byId('selection'), check: byId('check'), legend: byId('legend') }, (phrase) => translator.open(phrase));
+
+const follow = new FollowView(store, byId('follow'), say, refit);
+const followToggle = byId('follow-toggle');
+followToggle.onclick = () => store.set({ follow: !store.state.follow, view: 'chart', selection: EMPTY });
+store.subscribe((s, p) => {
+  if (s.follow === p?.follow && (!s.follow || s.piece === p.piece)) return;
+  followToggle.textContent = s.follow ? 'Quitter le suivi' : 'Suivre';
+  fitChart();
+});
+/** Place changee pendant le suivi (tablette tournee, patron ecrit montre) : rang en cours de nouveau en vue. */
+function refit(): void {
+  if (!store.state.follow) return;
+  fitChart();
+  chartView.revealRow(store.state);
+}
+window.addEventListener('resize', refit);
+
+// ----- Ouverture -----
+
+function open(name: string, source: string, opts: OpenOptions = {}, piece = 0): void {
+  const doc = openDocument(name, source, { phrases: book.all, ...opts });
+  store.open(doc, piece);
+  say('');
+}
+
+/** Toute la largeur si les cases restent lisibles, sans depasser la taille usuelle. */
+function fitChart(): void {
+  const { follow: following } = store.state;
+  chartView.zoom(Math.min(following ? CELL_FOLLOW : CELL_USUAL, Math.max(CELL_READABLE, chartView.fit())));
+  if (!following) chartView.home();
+}
+
+/** Lit le texte du PDF dans la page (rien n'est envoye) ; le PDF reste ouvert a cote du patron. */
+async function openPdf(file: File): Promise<void> {
+  say(`${file.name} : lecture…`);
+  try {
+    const { text, pages } = await pdfText(new Uint8Array(await file.arrayBuffer()), file.name.replace(/\.pdf$/i, '').replace(/_/g, ' '));
+    const pdf = { name: file.name, url: URL.createObjectURL(new Blob([file], { type: 'application/pdf' })), page: 1 };
+    store.open(openDocument(file.name, text, { pages, phrases: book.all }), 0, pdf);
+    fitChart();
+    const errors = store.state.doc.reading.filter((d) => d.severity === 'error').length;
+    say(`${file.name} : ${errors === 0 ? 'tout est lu' : `${errors} passage${errors > 1 ? 's' : ''} à traduire`} (volet Contrôle)`);
+  } catch (e) {
+    say(`${file.name} : PDF illisible (${(e as Error).message})`);
+  }
+}
+
+async function openFile(file: File): Promise<void> {
+  const head = await file.slice(0, 5).text();
+  if (head === '%PDF-') {
+    await openPdf(file);
+    return;
+  }
+  const source = await file.text();
+  const phrases = readPhrases(source);
+  if (phrases) {
+    const added = book.add(phrases);
+    if (added > 0 && store.state.doc.skipped) reread({});
+    say(`${file.name} : ${added} traduction${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''} sur ${phrases.length}`);
+    return;
+  }
+  open(file.name, source);
+  fitChart();
+}
+
+const input = byId('file') as HTMLInputElement;
+input.onchange = () => {
+  const file = input.files?.[0];
+  if (file) void openFile(file);
+  input.value = ''; // le meme fichier peut etre rouvert apres correction
+};
+byId('open').onclick = () => input.click();
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const file = e.dataTransfer?.files[0];
+  if (file) void openFile(file);
+});
+
+const examples = byId('examples') as HTMLSelectElement;
+examples.append(h('option', { textContent: 'Exemples…', value: '' }),
+  ...EXAMPLES.map((x, i) => h('option', { textContent: x.title, value: String(i) })));
+examples.onchange = () => {
+  const x = EXAMPLES[Number(examples.value)];
+  if (examples.value !== '' && x) {
+    open(x.title, x.source);
+    fitChart();
+  }
+  examples.value = '';
+};
+
+const create = byId('create') as HTMLDialogElement;
+const form = byId('create-form') as HTMLFormElement;
+byId('new').onclick = () => create.showModal();
+byId('create-cancel').onclick = () => create.close();
+form.onsubmit = () => {
+  const v = new FormData(form);
+  const title = String(v.get('title')).trim() || 'Sans titre';
+  try {
+    const p = newPattern(title, Number(v.get('stitches')), Number(v.get('rows')), v.get('construction') === 'round' ? 'round' : 'flat');
+    open(title, writePattern(p));
+    fitChart();
+  } catch (x) {
+    if (!(x instanceof EditRefused)) throw x;
+    say(x.message);
+  }
+};
+
+// ----- Vue du milieu -----
+
+const views = { chart: 'Diagramme', fabric: 'Tricot' } as const;
+const viewTabs = (Object.keys(views) as State['view'][]).map((view) =>
+  h('button', { className: 'tab', textContent: views[view], onclick: () => store.set({ view }) }));
+byId('view-tabs').append(...viewTabs);
+store.subscribe((s, p) => {
+  if (s.view === p?.view) return;
+  (Object.keys(views) as State['view'][]).forEach((view, i) => {
+    viewTabs[i]?.classList.toggle('on', s.view === view);
+    byId(view).classList.toggle('away', s.view !== view);
+    byId(`${view}-tools`).hidden = s.view !== view;
+  });
+});
+
+// ----- En-tete -----
+
+const pieces = byId('pieces') as HTMLSelectElement;
+pieces.onchange = () => store.set({ piece: Number(pieces.value), selection: EMPTY });
+const sizes = byId('sizes') as HTMLSelectElement;
+const variants = byId('variants') as HTMLSelectElement;
+const gauge = byId('gauge') as HTMLInputElement;
+/** Relit le meme patron dans une autre taille, un autre fil ou avec un autre echantillon. */
+function reread(change: OpenOptions): void {
+  const { doc, piece, pdf } = store.state;
+  store.open(reopen(doc, { phrases: book.all, ...change }), piece, pdf);
+  say('');
+}
+sizes.onchange = () => reread({ size: Number(sizes.value) });
+variants.onchange = () => reread({ variant: Number(variants.value) });
+gauge.onchange = () => {
+  if (gauge.value !== '' && gauge.checkValidity()) reread({ rowsPer10: Number(gauge.value) });
+};
+
+function choices(select: HTMLSelectElement, labels: readonly string[], current: number): void {
+  select.replaceChildren(...labels.map((textContent, i) => h('option', { textContent, value: String(i) })));
+  select.value = String(current);
+  const label = select.closest('label');
+  if (label) label.hidden = labels.length < 2;
+}
+
+store.subscribe((s: State, p) => {
+  if (s.doc !== p?.doc) {
+    if (p) remember(s.doc);
+    const title = s.doc.pattern?.title || s.doc.name;
+    byId('title').textContent = title;
+    document.title = `${title} — Mailleur ami`;
+    choices(sizes, s.doc.sizes, s.doc.size);
+    choices(variants, s.doc.variants, s.doc.variant);
+    (gauge.parentElement as HTMLElement).hidden = !s.doc.skipped;
+    gauge.value = s.doc.rowsPer10 === undefined ? '' : String(Math.round(s.doc.rowsPer10 * 10) / 10);
+  }
+  if (s.doc !== p?.doc || s.piece !== p.piece) {
+    choices(pieces, s.doc.fabrics.map((f, i) => f.piece || `pièce ${i + 1}`), s.piece);
+  }
+});
+
+// ----- Export -----
+
+const menu = byId('export') as HTMLDetailsElement;
+const printed = byId('print');
+const exports: [string, (s: State) => void | Promise<void>][] = [
+  ['Patron (JSON)', exportJson], ['Texte', exportText], ['Diagramme SVG', exportSvg], ['Diagramme PNG', exportPng],
+  ['Tricot SVG', exportFabricSvg], ['Tricot PNG', exportFabricPng],
+  ['Traductions (JSON)', () => exportPhrases(book.all)],
+  ['Imprimer, PDF…', (s) => {
+    fillPrint(s, printed);
+    window.print();
+  }],
+];
+byId('export-menu').append(...exports.map(([textContent, run]) => h('button', { textContent, onclick: async () => {
+  menu.open = false;
+  try {
+    await run(store.state);
+  } catch (e) {
+    say(`Export impossible : ${(e as Error).message}`);
+  }
+} })));
+window.addEventListener('beforeprint', () => fillPrint(store.state, printed));
+document.addEventListener('click', (e) => {
+  if (!menu.contains(e.target as Node)) menu.open = false;
+});
+
+document.addEventListener('keydown', (e) => {
+  const { target } = e;
+  if (document.querySelector('dialog[open]') || target instanceof HTMLInputElement || target instanceof HTMLSelectElement) return;
+  if (e.key === 'Escape') store.select(EMPTY, 'panel');
+  else if (store.state.follow) {
+    // Aucune modification en suivi ; espace et entree gardent leur role sur un bouton.
+    const pressed = target instanceof HTMLElement && target.closest('button, summary') !== null;
+    if (['ArrowUp', 'PageDown'].includes(e.key) || (!pressed && [' ', 'Enter'].includes(e.key))) follow.move(1);
+    else if (['ArrowDown', 'PageUp', 'Backspace'].includes(e.key)) follow.move(-1);
+    else return;
+  }
+  else if (e.key === 'Delete' || e.key === 'Backspace') editor.remove();
+  else if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+    const key = e.key.toLowerCase();
+    // Du texte choisi dans la page se copie comme partout.
+    const words = !(window.getSelection()?.isCollapsed ?? true);
+    if (key === 'z' && !e.shiftKey) editor.undo();
+    else if (key === 'y' || key === 'z') editor.redo();
+    else if (key === 'c' && !words) editor.copy();
+    else if (key === 'v') editor.paste();
+    else return;
+  } else return;
+  e.preventDefault();
+});

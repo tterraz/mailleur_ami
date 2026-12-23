@@ -1,0 +1,17 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Compte annoncé faux",
+  "pieces": [
+    {
+      "name": "châle",
+      "construction": "flat",
+      "castOn": {"n": 3},
+      "rows": [
+        {"repeat": [{"row": [{"st": "k"}, {"st": "kfb"}, {"st": "k", "until": 0}]}], "times": 3},
+        {"row": [{"st": "k"}, {"st": "kfb"}, {"st": "k", "until": 0}], "count": 8},
+        {"row": [{"st": "k", "until": 0}]}
+      ]
+    }
+  ]
+}

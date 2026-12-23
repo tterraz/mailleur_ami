@@ -1,0 +1,67 @@
+# Application (T4)
+
+Modifier un patron : `doc/EDITION.md`. Le suivre en tricotant : `doc/SUIVI.md`.
+
+Une page web sans dépendance, lisible hors ligne : `npm run build` écrit `dist/mailleur_ami.html` (un seul fichier,
+environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
+
+## Ce qu'elle fait
+
+- **Ouvrir** un patron : bouton, fichier déposé sur la page, ou exemple embarqué. JSON natif ou texte (français ou
+  anglais, langue reconnue). Un PDF est lu dans la page, sans rien envoyer, et montré dans l'onglet PDF (`doc/PDF.md`). Le dernier patron ouvert revient au
+  lancement suivant (stockage du navigateur).
+- **Texte** : patron réécrit en français ou en anglais (`FR`, `EN`), ou texte du fichier (`Original`, lignes signalées
+  en rose).
+- **Diagramme** : zoom (−, +, Ctrl + molette), `Ajuster` à la largeur ; ouvert sur la première maille, en bas à droite.
+- **Tricot** : la pièce dessinée maille à maille, sélection et édition comprises (`doc/RENDU.md`).
+- **Sélection partagée** entre le texte, le diagramme et le tricot (bleu), avec les mailles qu'une modification changerait en même
+  temps (jaune : les répétitions).
+- **Contrôle** : comptes de la pièce, erreurs et avertissements ; un clic montre l'endroit (ligne du texte d'origine,
+  ou morceau du patron réécrit, souligné en rouge).
+- **Teintes des fils** : le crayon à côté d'un fil (`doc/EDITION.md`). Elles sont gardées à part des modifications (`dyes` de
+  `document.ts`) : elles restent dans une autre taille ou un autre échantillon, et au lancement suivant. Rouvrir le fichier d'un PDF les
+  oublie ; l'export JSON les garde.
+- **Légende** : un clic sur un symbole choisit toutes ses mailles.
+- **Exporter** : patron JSON, texte dans la langue affichée, diagramme SVG ou PNG (avec titre et légende), tricot SVG ou PNG ;
+  « Imprimer, PDF… » passe par l'impression du navigateur (texte, puis le diagramme de chaque pièce, en feuilles s'il est grand).
+
+| Geste | Effet |
+|---|---|
+| clic sur une case | cette maille (une torsade entière) |
+| glisser (souris, stylet) | rectangle de cases ; au doigt, glisser fait défiler |
+| Maj + clic | rectangle depuis la dernière case cliquée |
+| Ctrl + clic | ajouter, ou retirer si déjà choisi |
+| clic sur le numéro d'un rang ou d'une colonne | rang ou colonne entière (Maj : jusqu'à un autre) |
+| clic dans le texte | toutes les mailles de ce morceau, répétitions comprises (point, `*…*`, rang, « Répéter les rangs… », pièce) |
+| Échap, clic à côté | rien |
+
+## Code
+
+- `src/app/` : logique sans affichage, testée par `npm test`. `document.ts` : patron ouvert (source, tailles, tricot
+  et diagramme de chaque pièce, diagnostics). `selection.ts` : la sélection est un **ensemble de nœuds du graphe de
+  mailles** d'une pièce ; passages texte → nœuds (`selectPath`), cases → nœuds (`selectCells`), nœuds → cases
+  (`cellRuns`), nœuds → texte (`sourceKeys`), description en clair.
+- `src/web/` : page. `store.ts` : état unique et abonnement ; `text_view.ts`, `chart_view.ts`, `fabric_view.ts`, `side_view.ts`, `tools_view.ts` : une vue
+  chacune, qui ne parlent qu'à l'état ; `follow_view.ts` : suivi ; `files.ts` : exports, dernier patron ; `print.ts` : impression ; `examples.ts` : patrons des
+  tests embarqués ; `main.ts` : en-tête et mise en place. Types vérifiés à part (`src/web/tsconfig.json`, seul à
+  connaître le DOM).
+- `src/text/write.ts`, `writeLines` : le texte en morceaux, chacun avec le chemin JSON de l'élément qu'il écrit ;
+  `writeText` en est la réunion.
+- `src/chart/svg.ts` : `chartGeometry`, `cellOrigin`, `cellAt` (case ↔ position), `legendItems`. Le diagramme reste une
+  seule image ; la sélection est un calque au-dessus.
+- `tools/build.ts` : assemblage par esbuild (seule dépendance de construction ajoutée).
+
+## Vérifié (2026-12-22)
+
+`npm test` (dont chaque morceau du texte rattaché à un élément réel et chaque point tricoté à un
+morceau, sur les 11 patrons justes, en FR et EN) ; `npm run test:ui` : scénarios `lecture` (15 étapes) et
+`edition` (10 étapes) dans Firefox sans affichage (`tests/ui/`, WebDriver BiDi, sans dépendance ; images avec
+`MAILLEUR_CAPTURES=dossier`). Scarlet Cardigan en 5XL
+(67 rangs de 192 mailles, 12 900 cases) : changement de taille 0,15 s, zoom 0,07 s, sélection 5 ms.
+
+Non essayé : Chrome, Safari, vraie tablette (défilement et toucher), impression réelle.
+
+## Pas encore
+
+Diagramme d'un motif seul, marqueurs sur le diagramme, variantes par grosseur de fil au choix (la
+lecture les connaît, pas l'application), numéros de rangs et de colonnes toujours visibles sur un grand diagramme.

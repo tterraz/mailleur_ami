@@ -1,0 +1,6 @@
+# Rib with edges
+
+CO 26 sts.
+Row 1 (RS): *K2, p2; rep from * to last 2 sts, k2.
+Row 2 (WS): *P2, k2; rep from * to last 2 sts, p2.
+Rep rows 1-2 4 more times.

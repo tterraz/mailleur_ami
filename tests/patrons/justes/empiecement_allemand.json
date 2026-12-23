@@ -1,0 +1,61 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Empiècement à rangs raccourcis",
+  "notes": "Rangs raccourcis à l'allemande et ligne de mailles élevées au milieu, sur le modèle d'un dos de gilet.",
+  "pieces": [
+    {
+      "name": "dos",
+      "construction": "flat",
+      "castOn": {"n": 30},
+      "firstSide": "WS",
+      "rows": [
+        {
+          "row": [{"st": "sl", "n": 8}, {"st": "p", "n": 7}, {"st": "pm"}, {"st": "p", "n": 7}],
+          "side": "WS",
+          "turn": true
+        },
+        {
+          "row": [
+            {"st": "k", "until": 0, "before": "marker"},
+            {"st": "sm"},
+            {"st": "sl-wyib", "n": 2},
+            {"st": "k"},
+            {"st": "k", "until": 8}
+          ],
+          "side": "RS",
+          "turn": true
+        },
+        {"row": [{"st": "p", "until": 8}], "side": "WS", "turn": true},
+        {
+          "repeat": [
+            {
+              "row": [
+                {"st": "k", "until": 0, "before": "marker"},
+                {"st": "sm"},
+                {"st": "sl-wyib", "n": 2},
+                {"st": "k"},
+                {"st": "k", "until": -2, "before": "gap"}
+              ],
+              "side": "RS",
+              "turn": true
+            },
+            {"row": [{"st": "p", "until": -2, "before": "gap"}], "side": "WS", "turn": true}
+          ],
+          "times": 3
+        },
+        {
+          "row": [
+            {"st": "k", "until": 0, "before": "marker"},
+            {"st": "sm"},
+            {"st": "sl-wyib", "n": 2},
+            {"st": "k"},
+            {"st": "k", "until": 0}
+          ],
+          "side": "RS"
+        },
+        {"row": [{"st": "p", "until": 0}], "side": "WS", "count": 30}
+      ]
+    }
+  ]
+}

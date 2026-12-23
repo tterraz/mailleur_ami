@@ -1,0 +1,13 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Mailles qui manquent",
+  "pieces": [
+    {
+      "name": "échantillon",
+      "construction": "flat",
+      "castOn": {"n": 10},
+      "rows": [{"row": [{"st": "k", "until": 0}]}, {"row": [{"st": "k", "n": 8}, {"st": "k2tog"}, {"st": "k"}]}]
+    }
+  ]
+}

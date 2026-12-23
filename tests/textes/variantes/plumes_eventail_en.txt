@@ -1,0 +1,10 @@
+# Feather and Fan
+
+Multiple of 18 sts.
+
+Cast on 36 stitches.
+Row 1 (RS): Knit.
+Row 2 (WS): Purl.
+Row 3: *(K2tog) three times, (yo, k1) 6 times, (k2tog) 3 times; repeat from * to end of row. (36 sts)
+Row 4: Knit across.
+Repeat Rows 1-4 twice more.

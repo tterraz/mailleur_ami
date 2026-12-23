@@ -1,0 +1,51 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Chaussette à talon rapporté",
+  "notes": "Très petite chaussette : le talon est tricoté après coup, à la place d'un fil de récupération.",
+  "pieces": [
+    {
+      "name": "pied",
+      "construction": "round",
+      "castOn": {"n": 16},
+      "rows": [
+        {"repeat": [{"row": [{"st": "k", "until": 0}]}], "times": 4},
+        {"row": [{"st": "waste", "n": 8}, {"st": "k", "until": 0}], "count": 16},
+        {"repeat": [{"row": [{"st": "k", "until": 0}]}], "times": 6},
+        {
+          "row": [{"rep": [{"st": "k"}, {"st": "ssk"}, {"st": "k", "n": 2}, {"st": "k2tog"}, {"st": "k"}], "times": 2}],
+          "count": 12
+        },
+        {"row": [{"st": "k", "until": 0}]},
+        {"row": [{"rep": [{"st": "k"}, {"st": "ssk"}, {"st": "k2tog"}, {"st": "k"}], "times": 2}], "count": 8}
+      ]
+    },
+    {
+      "name": "talon",
+      "construction": "round",
+      "rows": [
+        {"row": [{"st": "k", "until": 0}], "count": 18},
+        {"row": [{"rep": [{"st": "ssk"}, {"st": "k", "n": 5}, {"st": "k2tog"}], "times": 2}], "count": 14},
+        {"row": [{"rep": [{"st": "ssk"}, {"st": "k", "n": 3}, {"st": "k2tog"}], "times": 2}], "count": 10}
+      ],
+      "start": [
+        {"take": "waste-below", "of": "pied", "n": 8},
+        {"take": "pick-up", "n": 1},
+        {"take": "waste-above", "of": "pied", "n": 8},
+        {"take": "pick-up", "n": 1}
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "join": "graft",
+      "a": {"take": "needle", "of": "pied", "n": 4},
+      "b": {"take": "needle", "of": "pied", "n": 4, "after": 4}
+    },
+    {
+      "join": "graft",
+      "a": {"take": "needle", "of": "talon", "n": 5},
+      "b": {"take": "needle", "of": "talon", "n": 5, "after": 5}
+    }
+  ]
+}

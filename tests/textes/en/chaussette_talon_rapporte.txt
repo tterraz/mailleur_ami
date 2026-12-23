@@ -1,0 +1,23 @@
+# Chaussette à talon rapporté
+
+Très petite chaussette : le talon est tricoté après coup, à la place d'un fil de récupération.
+
+## pied
+
+CO 16 sts and join in the round.
+Rnds 1-4: k to end.
+Rnd 5: waste k8, k to end. (16 sts)
+Rnds 6-11: k to end.
+Rnd 12: [k1, ssk, k2, k2tog, k1] 2 times. (12 sts)
+Rnd 13: k to end.
+Rnd 14: [k1, ssk, k2tog, k1] 2 times. (8 sts)
+
+## talon
+
+Start in the round: 8 sts below waste yarn of "pied"; 1 st picked up; 8 sts above waste yarn of "pied"; 1 st picked up.
+Rnd 1: k to end. (18 sts)
+Rnd 2: [ssk, k5, k2tog] 2 times. (14 sts)
+Rnd 3: [ssk, k3, k2tog] 2 times. (10 sts)
+
+Graft: 4 sts from needle of "pied"; 4 sts from needle of "pied", after 4 sts.
+Graft: 5 sts from needle of "talon"; 5 sts from needle of "talon", after 5 sts.

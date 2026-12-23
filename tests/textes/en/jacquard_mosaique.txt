@@ -1,0 +1,11 @@
+# Jacquard et mosaïque
+
+Yarn A: bleu, #1f3a5f.
+Yarn B: écru, #f2e8cf.
+
+## tube
+
+CO 8 sts in A and join in the round.
+Main yarn: A.
+Rnd 1: *k1, k1 in B; rep from * to end.
+Rnd 2 in B: *sl1 wyib, k1; rep from * to end.

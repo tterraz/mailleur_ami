@@ -1,0 +1,18 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Châle triangle au point mousse",
+  "pieces": [
+    {
+      "name": "châle",
+      "construction": "flat",
+      "castOn": {"n": 3},
+      "rows": [
+        {"repeat": [{"row": [{"st": "k"}, {"st": "kfb"}, {"st": "k", "until": 0}]}], "times": 3},
+        {"row": [{"st": "k"}, {"st": "kfb"}, {"st": "k", "until": 0}], "count": 7},
+        {"repeat": [{"row": [{"st": "k"}, {"st": "kfb"}, {"st": "k", "until": 0}]}], "times": 6},
+        {"row": [{"st": "bo", "until": 0}], "count": 0}
+      ]
+    }
+  ]
+}

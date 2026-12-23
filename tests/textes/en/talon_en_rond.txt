@@ -1,0 +1,13 @@
+# Rabat de talon sur un tricot en rond
+
+Talon en allers et retours sur la moitie des mailles, puis reprise en rond.
+
+## chaussette
+
+CO 8 sts and join in the round.
+Rnd 1: k to end.
+Rnd 2 (RS): sl1 wyib, k3, turn.
+Rnd 3 (WS): sl1 wyif, p3.
+Rep rnds 2-3 once more.
+Rnd 6 (RS): k to end. (8 sts)
+Rnd 7 (RS): k to end. (8 sts)

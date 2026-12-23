@@ -1,0 +1,9 @@
+# Rangs raccourcis
+
+## échantillon
+
+Monter 10 m.
+Rang 1 (end.) : m. end. jusqu'à la fin.
+Rang 2 (env.) : 6 m. end., tourner. (10 m.)
+Rang 3 (end.) : m. end. jusqu'à la fin.
+Rang 4 (env.) : m. end. jusqu'à la fin. (10 m.)

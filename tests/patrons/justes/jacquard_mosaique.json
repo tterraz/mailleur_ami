@@ -1,0 +1,18 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Jacquard et mosaïque",
+  "yarns": {"A": {"color": "#1f3a5f", "name": "bleu"}, "B": {"color": "#f2e8cf", "name": "écru"}},
+  "pieces": [
+    {
+      "name": "tube",
+      "construction": "round",
+      "castOn": {"n": 8, "yarn": "A"},
+      "yarn": "A",
+      "rows": [
+        {"row": [{"rep": [{"st": "k"}, {"st": "k", "yarn": "B"}], "until": 0}]},
+        {"row": [{"rep": [{"st": "sl-wyib"}, {"st": "k"}], "until": 0}], "yarn": "B"}
+      ]
+    }
+  ]
+}

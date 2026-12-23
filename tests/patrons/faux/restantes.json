@@ -1,0 +1,8 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Mailles non tricotées",
+  "pieces": [
+    {"name": "échantillon", "construction": "flat", "castOn": {"n": 10}, "rows": [{"row": [{"st": "k", "n": 8}]}]}
+  ]
+}

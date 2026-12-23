@@ -1,0 +1,17 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Tour de cou à montage provisoire",
+  "notes": "Bande tricotée à plat, fermée en anneau maille à maille.",
+  "pieces": [
+    {
+      "name": "bande",
+      "construction": "flat",
+      "castOn": {"n": 8, "method": "montage provisoire"},
+      "rows": [{"repeat": [{"row": [{"st": "k", "until": 0}]}], "times": 12}]
+    }
+  ],
+  "joins": [
+    {"join": "graft", "a": {"take": "needle", "of": "bande", "n": 8}, "b": {"take": "cast-on", "of": "bande", "n": 8}}
+  ]
+}

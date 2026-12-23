@@ -1,0 +1,11 @@
+# Jacquard et mosaïque
+
+Fil A : bleu, #1f3a5f.
+Fil B : écru, #f2e8cf.
+
+## tube
+
+Monter 8 m. en A et fermer en rond.
+Fil principal : A.
+Tour 1 : *1 m. end., 1 m. end. en B*, rép. de * à * jusqu'à la fin.
+Tour 2 en B : *gl. 1 m. fil derr., 1 m. end.*, rép. de * à * jusqu'à la fin.

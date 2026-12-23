@@ -1,0 +1,18 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Côtes 2/2",
+  "pieces": [
+    {
+      "name": "écharpe",
+      "construction": "flat",
+      "castOn": {"n": 24},
+      "rows": [
+        {
+          "repeat": [{"row": [{"rep": [{"st": "k", "n": 2}, {"st": "p", "n": 2}], "until": 0}], "count": 24}],
+          "times": 10
+        }
+      ]
+    }
+  ]
+}

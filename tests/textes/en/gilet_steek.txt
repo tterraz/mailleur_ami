@@ -1,0 +1,33 @@
+# Gilet à steek
+
+Très petit gilet tricoté en rond, coupé devant ; deux mailles de chaque côté de la coupe pour le rentré.
+
+## corps
+
+CO 20 sts and join in the round.
+Steek cut at start of round.
+Rnds 1-16: k to end.
+Rnd 17: BO 2 sts, k16, BO 2 sts. (16 sts)
+
+## bande droite
+
+Start: 12 sts picked up along right edge of "corps", rows 1-16, 2 sts in.
+Row 1 (WS): *p2, k2; rep from * to end.
+Row 2: *p2, k2; rep from * to end.
+BO all sts.
+
+## bande gauche
+
+Start: 12 sts picked up along left edge of "corps", rows 1-16, 2 sts in.
+Row 1 (WS): *p2, k2; rep from * to end.
+Row 2: *p2, k2; rep from * to end.
+BO all sts.
+
+## encolure
+
+Start: 2 sts from needle of "corps"; 4 sts from needle of "corps", after 6 sts; 2 sts from needle of "corps", after 14 sts.
+Row 1 (WS): k to end. (8 sts)
+BO all sts.
+
+Three-needle bind-off: 2 sts from needle of "corps", after 2 sts; 2 sts from needle of "corps", after 4 sts.
+Three-needle bind-off: 2 sts from needle of "corps", after 10 sts; 2 sts from needle of "corps", after 12 sts.

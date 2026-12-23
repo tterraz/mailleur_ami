@@ -1,0 +1,63 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Gilet à steek",
+  "notes": "Très petit gilet tricoté en rond, coupé devant ; deux mailles de chaque côté de la coupe pour le rentré.",
+  "pieces": [
+    {
+      "name": "corps",
+      "construction": "round",
+      "castOn": {"n": 20},
+      "rows": [
+        {"repeat": [{"row": [{"st": "k", "until": 0}]}], "times": 16},
+        {"row": [{"st": "bo", "n": 2}, {"st": "k", "n": 16}, {"st": "bo", "n": 2}], "count": 16}
+      ],
+      "cut": true
+    },
+    {
+      "name": "bande droite",
+      "construction": "flat",
+      "rows": [
+        {"row": [{"rep": [{"st": "p", "n": 2}, {"st": "k", "n": 2}], "until": 0}], "side": "WS"},
+        {"row": [{"rep": [{"st": "p", "n": 2}, {"st": "k", "n": 2}], "until": 0}]},
+        {"row": [{"st": "bo", "until": 0}]}
+      ],
+      "start": [{"take": "right-edge", "of": "corps", "n": 12, "rows": [1, 16], "inset": 2}],
+      "firstSide": "WS"
+    },
+    {
+      "name": "bande gauche",
+      "construction": "flat",
+      "rows": [
+        {"row": [{"rep": [{"st": "p", "n": 2}, {"st": "k", "n": 2}], "until": 0}], "side": "WS"},
+        {"row": [{"rep": [{"st": "p", "n": 2}, {"st": "k", "n": 2}], "until": 0}]},
+        {"row": [{"st": "bo", "until": 0}]}
+      ],
+      "start": [{"take": "left-edge", "of": "corps", "n": 12, "rows": [1, 16], "inset": 2}],
+      "firstSide": "WS"
+    },
+    {
+      "name": "encolure",
+      "construction": "flat",
+      "rows": [{"row": [{"st": "k", "until": 0}], "side": "WS", "count": 8}, {"row": [{"st": "bo", "until": 0}]}],
+      "start": [
+        {"take": "needle", "of": "corps", "n": 2},
+        {"take": "needle", "of": "corps", "n": 4, "after": 6},
+        {"take": "needle", "of": "corps", "n": 2, "after": 14}
+      ],
+      "firstSide": "WS"
+    }
+  ],
+  "joins": [
+    {
+      "join": "three-needle",
+      "a": {"take": "needle", "of": "corps", "n": 2, "after": 2},
+      "b": {"take": "needle", "of": "corps", "n": 2, "after": 4}
+    },
+    {
+      "join": "three-needle",
+      "a": {"take": "needle", "of": "corps", "n": 2, "after": 10},
+      "b": {"take": "needle", "of": "corps", "n": 2, "after": 12}
+    }
+  ]
+}

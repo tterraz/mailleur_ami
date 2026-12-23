@@ -1,0 +1,23 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Torsade 2/2 sur fond envers",
+  "pieces": [
+    {
+      "name": "échantillon",
+      "construction": "flat",
+      "castOn": {"n": 12},
+      "rows": [
+        {
+          "repeat": [
+            {"row": [{"st": "p", "n": 4}, {"st": "2/2LC"}, {"st": "p", "n": 4}], "side": "RS"},
+            {"row": [{"st": "k", "n": 4}, {"st": "p", "n": 4}, {"st": "k", "n": 4}], "side": "WS"},
+            {"row": [{"st": "p", "n": 4}, {"st": "k", "n": 4}, {"st": "p", "n": 4}], "side": "RS"},
+            {"row": [{"st": "k", "n": 4}, {"st": "p", "n": 4}, {"st": "k", "n": 4}], "side": "WS", "count": 12}
+          ],
+          "times": 4
+        }
+      ]
+    }
+  ]
+}

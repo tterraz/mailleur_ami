@@ -1,0 +1,123 @@
+// Patron ouvert dans l'application : source lue (JSON natif ou texte), tricot et diagramme de chaque piece. Sans
+// dependance a l'affichage.
+
+import { layoutChart } from '../chart/index.ts';
+import type { Chart } from '../chart/index.ts';
+import { dyeYarns } from '../edit/create.ts';
+import { assemble, readPattern } from '../model/index.ts';
+import type { Assembly, Diagnostic, Fabric, Pattern } from '../model/index.ts';
+import { colourNote, detectLanguage, readProse, readText } from '../text/index.ts';
+import type { Lang, Phrase, Skipped, Translated } from '../text/index.ts';
+
+export interface PatternDocument {
+  /** Nom du fichier, sans extension. */
+  name: string;
+  /** Texte du fichier ouvert. */
+  source: string;
+  kind: 'json' | 'text';
+  /** Langue d'un patron ecrit ; francais pour un patron JSON. */
+  lang: Lang;
+  /** Tailles proposees par un patron ecrit, et rang de la taille lue. */
+  sizes: string[];
+  size: number;
+  /** Grosseurs de fil proposees, et rang de celle lue. */
+  variants: string[];
+  variant: number;
+  /** Absent si la source est illisible. */
+  pattern?: Pattern;
+  /** Une entree par piece du patron. */
+  fabrics: Fabric[];
+  charts: Chart[];
+  /** Diagnostics de la lecture. */
+  reading: Diagnostic[];
+  /** Lecture puis controle des comptes de chaque piece. */
+  diagnostics: Diagnostic[];
+  /** Patron tire d'un PDF : page de chaque ligne de `source`. */
+  pages?: number[];
+  /** Patron publie : phrases laissees de cote, phrases traduites, rangs pour 10 cm qui convertissent les longueurs. */
+  skipped?: Skipped[];
+  translated?: Translated[];
+  rowsPer10?: number;
+  /** Rangs pour 10 cm donnes par l'utilisateur, a la place de l'echantillon. */
+  gauge?: number;
+  /** Teintes choisies par l'utilisateur, par nom de fil ; elles restent quand le patron est relu. */
+  dyes?: Record<string, string>;
+  /** Vrai si le patron a ete modifie depuis l'ouverture : il differe de `source`. */
+  edited: boolean;
+}
+
+export interface OpenOptions {
+  /** Rang de la taille retenue ; absent : la premiere, avec un avertissement. */
+  size?: number;
+  /** Rang de la grosseur de fil retenue. */
+  variant?: number;
+  lang?: Lang;
+  pages?: number[];
+  /** A la place de l'echantillon du patron. */
+  rowsPer10?: number;
+  /** Teintes choisies, par nom de fil. */
+  dyes?: Record<string, string>;
+  /** Traductions retenues, pour un patron publie. */
+  phrases?: readonly Phrase[];
+}
+
+/** Lit un patron (JSON s'il commence par une accolade, texte sinon), le tricote et met en page ses diagrammes. */
+export function openDocument(fileName: string, source: string, opts: OpenOptions = {}): PatternDocument {
+  const name = fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]*$/, '');
+  const kind = /^\uFEFF?\s*\{/.test(source) ? 'json' : 'text';
+  const doc: PatternDocument = { name, source, kind, lang: opts.lang ?? 'fr', sizes: [], size: opts.size ?? 0, variants: [], variant: opts.variant ?? 0, fabrics: [],
+    charts: [], reading: [], diagnostics: [], edited: false, ...(opts.pages ? { pages: opts.pages } : {}),
+    ...(opts.rowsPer10 === undefined ? {} : { gauge: opts.rowsPer10 }), ...(opts.dyes ? { dyes: opts.dyes } : {}) };
+  if (kind === 'json') {
+    const r = readPattern(source.replace(/^\uFEFF/, ''));
+    doc.reading = r.diagnostics;
+    if (r.pattern) doc.pattern = r.pattern;
+  } else {
+    doc.lang = opts.lang ?? detectLanguage(source);
+    // L'outil ecrit toujours « # Titre » : un texte sans titre vient d'ailleurs, il est lu comme un patron publie.
+    const read = opts.pages || !/^#\s/m.test(source) ? readProse : readText;
+    const r = read(source, doc.lang, { ...(opts.size === undefined ? {} : { size: opts.size }),
+      ...(opts.variant === undefined ? {} : { variant: opts.variant }),
+      ...(opts.rowsPer10 === undefined ? {} : { rowsPer10: opts.rowsPer10 }),
+      ...(opts.phrases ? { phrases: opts.phrases } : {}) });
+    if (r.skipped) doc.skipped = r.skipped;
+    if (r.translated) doc.translated = r.translated;
+    if (r.rowsPer10 !== undefined) doc.rowsPer10 = r.rowsPer10;
+    doc.reading = r.diagnostics;
+    doc.sizes = r.sizes ?? [];
+    doc.variants = r.variants ?? [];
+    if (r.pattern) doc.pattern = r.pattern;
+  }
+  if (opts.dyes) {
+    const { dyes } = opts;
+    doc.reading = doc.reading.flatMap((d) => colourNote(d, dyes));
+    if (doc.pattern) doc.pattern = dyeYarns(doc.pattern, dyes);
+  }
+  return doc.pattern ? { ...knitted(doc, doc.pattern, assemble(doc.pattern)), edited: false } : { ...doc, diagnostics: doc.reading };
+}
+
+/** Relit la source d'un patron en changeant sa taille, son echantillon ou les traductions ; ses modifications n'y sont plus. */
+export function reopen(doc: PatternDocument, change: OpenOptions): PatternDocument {
+  return { ...openDocument(doc.name, doc.source, { size: doc.size, variant: doc.variant, lang: doc.lang, ...(doc.pages ? { pages: doc.pages } : {}),
+    ...(doc.gauge === undefined ? {} : { rowsPer10: doc.gauge }), ...(doc.dyes ? { dyes: doc.dyes } : {}), ...change }), name: doc.name };
+}
+
+function knitted(doc: PatternDocument, pattern: Pattern, { fabrics, joins }: Assembly): PatternDocument {
+  return { ...doc, pattern, fabrics, charts: fabrics.map(layoutChart), edited: true,
+    diagnostics: [...doc.reading, ...fabrics.flatMap((f) => f.diagnostics), ...joins] };
+}
+
+/** Meme document avec un patron modifie ; `made` : son tricot, s'il est deja calcule. */
+export function withPattern(doc: PatternDocument, pattern: Pattern, made = assemble(pattern)): PatternDocument {
+  return knitted(doc, pattern, made);
+}
+
+/** Change la teinte d'un fil. Ce n'est pas une modification du patron : les mailles, donc tricot et diagramme, restent les memes. */
+export function dyeYarn(doc: PatternDocument, yarn: string, color: string): PatternDocument {
+  if (!doc.pattern) return doc;
+  const dyes = { ...doc.dyes, [yarn]: color };
+  const pattern = dyeYarns(doc.pattern, dyes);
+  const next = { ...doc, dyes, pattern, reading: doc.reading.flatMap((d) => colourNote(d, dyes)), diagnostics: doc.diagnostics.flatMap((d) => colourNote(d, dyes)) };
+  // un fil qui n'avait pas de nom en prend un : chaque boucle le porte
+  return pattern.pieces === doc.pattern.pieces ? next : { ...knitted(next, pattern, assemble(pattern)), edited: doc.edited };
+}

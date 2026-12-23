@@ -1,0 +1,17 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Rabattages",
+  "pieces": [
+    {
+      "name": "échantillon",
+      "construction": "flat",
+      "castOn": {"n": 20},
+      "rows": [
+        {"row": [{"st": "bo", "n": 5}, {"st": "k", "until": 0}], "count": 15},
+        {"row": [{"st": "p", "until": 0}], "count": 15},
+        {"row": [{"st": "bo", "until": 0}], "count": 0}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Empiècement à rangs raccourcis
+
+Rangs raccourcis à l'allemande et ligne de mailles élevées au milieu, sur le modèle d'un dos de gilet.
+
+## dos
+
+CO 30 sts.
+Row 1 (WS): sl8, p7, pm, p7, turn.
+Row 2 (RS): k to marker, sm, sl2 wyib, k1, k to last 8 sts, turn.
+Row 3 (WS): p to last 8 sts, turn.
+Row 4 (RS): k to marker, sm, sl2 wyib, k1, k to 2 sts after gap, turn.
+Row 5 (WS): p to 2 sts after gap, turn.
+Rep rows 4-5 2 more times.
+Row 10 (RS): k to marker, sm, sl2 wyib, k1, k to end.
+Row 11 (WS): p to end. (30 sts)

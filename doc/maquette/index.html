@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mailleur ami — maquette de l'interface</title>
+<style>
+  :root { --bg: #f6f3ee; --panel: #fff; --line: #ddd6cb; --ink: #2b2b2b; --accent: #c0392b; --soft: #8a7f72; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--ink); background: var(--bg); height: 100vh;
+    display: grid; grid-template-rows: 48px 1fr 28px; }
+  header { display: flex; align-items: center; gap: 14px; padding: 0 14px; background: #3d3430; color: #f6f3ee; }
+  header b { font-size: 17px; letter-spacing: .5px; }
+  header .sep { flex: 1; }
+  header select, header button { font: inherit; background: #574b45; color: #f6f3ee; border: 0; border-radius: 4px; padding: 4px 8px; }
+  main { display: grid; grid-template-columns: 340px 1fr 230px; gap: 10px; padding: 10px; min-height: 0; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; min-height: 0; }
+  section h2 { margin: 0; padding: 8px 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--soft);
+    border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  section h2 .tabs { margin-left: auto; display: flex; gap: 4px; }
+  .tab { font-size: 12px; text-transform: none; letter-spacing: 0; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink); }
+  .tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .text { padding: 10px 12px; overflow: auto; font: 13px/1.55 ui-monospace, monospace; }
+  .text p { margin: 0 0 6px; }
+  .text .cur { background: #fdecc8; outline: 2px solid #f0c060; border-radius: 3px; }
+  .text .ok { color: #2e7d32; }
+  .chart { overflow: auto; padding: 8px; position: relative; }
+  .chart img { display: block; }
+  .sel { position: absolute; left: 408px; top: 219px; width: 60px; height: 21px; border: 2px dashed #1565c0; background: rgba(21,101,192,.08); }
+  .render { height: 190px; border-top: 1px solid var(--line); display: grid; place-items: center; color: var(--soft);
+    background: repeating-linear-gradient(90deg, #f3e9dc 0 10px, #eadcc8 10px 20px); }
+  .palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px; }
+  .st { border: 1px solid var(--line); border-radius: 4px; aspect-ratio: 1; display: grid; place-items: center; font-size: 17px; background: #fff; }
+  .st.on { outline: 2px solid #1565c0; }
+  .side h3 { margin: 10px 12px 4px; font-size: 12px; color: var(--soft); text-transform: uppercase; }
+  .diag { margin: 0 12px; padding: 6px 8px; border-radius: 4px; font-size: 12.5px; }
+  .diag.good { background: #e8f5e9; color: #2e7d32; }
+  .diag.warn { background: #fff3e0; color: #b45f06; }
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 12px; }
+  .tools button { font: inherit; font-size: 12.5px; border: 1px solid var(--line); background: #faf8f4; border-radius: 4px; padding: 4px 8px; }
+  footer { display: flex; gap: 18px; align-items: center; padding: 0 14px; font-size: 12px; color: var(--soft); border-top: 1px solid var(--line); background: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <b>Mailleur ami</b>
+  <span>Point plumes et éventail (old shale)</span>
+  <span class="sep"></span>
+  <label>Pièce <select><option>échantillon</option></select></label>
+  <label>Taille <select><option>unique</option></select></label>
+  <label>Langue <select><option>Français</option><option>English</option></select></label>
+  <button>Ouvrir un PDF…</button>
+  <button>Exporter</button>
+</header>
+<main>
+  <section>
+    <h2>Patron écrit <span class="tabs"><span class="tab on">FR</span><span class="tab">EN</span><span class="tab">PDF</span></span></h2>
+    <div class="text">
+      <p>Multiple de 18 mailles.</p>
+      <p><b>Monter 36 m.</b></p>
+      <p>Rang 1 (end.) : m. end. jusqu'à la fin. (36 m.)</p>
+      <p>Rang 2 (env.) : m. env. jusqu'à la fin.</p>
+      <p class="cur">Rang 3 (end.) : *[2 m. ens. à l'end.] 3 fois, [1 jeté, 1 m. end.] 6 fois, [2 m. ens. à l'end.] 3 fois*, rép. de * à * jusqu'à la fin. (36 m.)</p>
+      <p>Rang 4 (env.) : m. end. jusqu'à la fin. (36 m.)</p>
+      <p>Répéter les rangs 1 à 4 encore 2 fois.</p>
+      <p class="ok">✓ 12 rangs, comptes justes</p>
+    </div>
+  </section>
+  <section>
+    <h2>Diagramme <span class="tabs"><span class="tab on">Tricot entier</span><span class="tab">Motif seul</span><span class="tab">Rendu 2D</span></span></h2>
+    <div class="chart"><img src="diagramme.svg" alt="diagramme"><div class="sel"></div></div>
+    <div class="render">Rendu du tricot (T5) : mailles dessinées, sélection partagée avec le diagramme</div>
+  </section>
+  <section class="side">
+    <h2>Points</h2>
+    <div class="palette">
+      <div class="st on">□</div><div class="st">•</div><div class="st">○</div><div class="st">╱</div>
+      <div class="st">╲</div><div class="st">Λ</div><div class="st">V</div><div class="st">⬬</div>
+      <div class="st">ML</div><div class="st">MR</div><div class="st">Y</div><div class="st">⤨</div>
+    </div>
+    <div class="tools">
+      <button>Insérer</button><button>Supprimer</button><button>Copier</button><button>Répétition</button>
+      <button>↶ Annuler</button><button>↷ Refaire</button>
+    </div>
+    <h3>Sélection</h3>
+    <div class="diag warn">Rang 3, mailles 16 à 18 : 2 m. ens. à l'end. ×3</div>
+    <h3>Contrôle</h3>
+    <div class="diag good">Comptes justes : 36 m. à chaque rang</div>
+    <h3>Suivi (T7)</h3>
+    <div class="tools"><button>◀ Rang</button><button>Rang 3 / 12</button><button>Rang ▶</button></div>
+  </section>
+</main>
+<footer>
+  <span>Maquette statique, 2026-12-20 : aucune action n'est branchée</span>
+  <span>Diagramme réel produit par src/cli/diagramme.ts</span>
+</footer>
+</body>
+</html>

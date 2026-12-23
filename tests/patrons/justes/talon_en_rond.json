@@ -1,0 +1,25 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Rabat de talon sur un tricot en rond",
+  "notes": "Talon en allers et retours sur la moitie des mailles, puis reprise en rond.",
+  "pieces": [
+    {
+      "name": "chaussette",
+      "construction": "round",
+      "castOn": {"n": 8},
+      "rows": [
+        {"row": [{"st": "k", "until": 0}]},
+        {
+          "repeat": [
+            {"row": [{"st": "sl-wyib"}, {"st": "k", "n": 3}], "side": "RS", "turn": true},
+            {"row": [{"st": "sl-wyif"}, {"st": "p", "n": 3}], "side": "WS"}
+          ],
+          "times": 2
+        },
+        {"row": [{"st": "k", "until": 0}], "side": "RS", "count": 8},
+        {"row": [{"st": "k", "until": 0}], "side": "RS", "count": 8}
+      ]
+    }
+  ]
+}

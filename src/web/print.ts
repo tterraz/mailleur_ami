@@ -1,0 +1,47 @@
+// Page imprimee, ou enregistree en PDF par le navigateur : patron ecrit, puis diagramme et legende de chaque piece. Un
+// grand diagramme est decoupe en feuilles lisibles, numerotees comme l'original.
+
+import { chartParts, chartSvg, legendSvg } from '../chart/index.ts';
+import type { Chart, ChartPart } from '../chart/index.ts';
+import { writeText } from '../text/index.ts';
+import { h } from './dom.ts';
+import type { State } from './store.ts';
+
+/** Case imprimee, en pixels CSS (96 par pouce) : 4 mm. */
+const CELL = 15;
+/** Cases d'une feuille A4 en hauteur ; `chartParts` en admet un quart de plus pour la derniere. */
+const [COLUMNS, ROWS] = [40, 60];
+/** Au-dela, un diagramme n'est imprime qu'en vue d'ensemble. */
+const SHEETS = 24;
+
+function figure(svg: string, caption: string): HTMLElement {
+  const drawing = h('div');
+  drawing.innerHTML = svg;
+  return h('figure', {}, h('figcaption', { textContent: caption }), drawing);
+}
+
+function sheet(chart: Chart, p: ChartPart): string {
+  const range = (a: number, b: number): string => (a === b ? `${a}` : `${a} à ${b}`);
+  const word = chart.construction === 'round' ? 'tours' : 'rangs';
+  return `${word} ${range(chart.rows[p.r0]?.number ?? 0, chart.rows[p.r1]?.number ?? 0)}, colonnes ${range(chart.width - p.x1, chart.width - p.x0)}`;
+}
+
+export function fillPrint(s: State, host: HTMLElement): void {
+  const { pattern, charts } = s.doc;
+  if (!pattern) return;
+  const colors = pattern.yarns ? { yarns: pattern.yarns } : {};
+  host.replaceChildren(h('pre', { textContent: writeText(pattern, s.lang).replace(/^#+ /gm, '') }), ...charts.flatMap((chart) => {
+    if (chart.rows.length === 0) return [];
+    const title = chart.piece || pattern.title;
+    const parts = chartParts(chart, COLUMNS, ROWS);
+    const drawn = (part: ChartPart): string => chartSvg(chart, { cell: CELL, lang: s.lang, part, ...colors });
+    const whole = { x0: 0, x1: chart.width - 1, r0: 0, r1: chart.rows.length - 1 };
+    const sheets = parts.length > SHEETS
+      ? [figure(drawn(whole), `${title} — vue d'ensemble (trop grand pour ${parts.length} feuilles : exporter le diagramme en SVG pour le détail)`)]
+      : parts.map((p, i) => figure(drawn(p), parts.length === 1 ? title : `${title} — feuille ${i + 1} sur ${parts.length} : ${sheet(chart, p)}`));
+    const legend = h('div', { className: 'legend' });
+    legend.innerHTML = legendSvg(chart, s.lang, CELL);
+    sheets[sheets.length - 1]?.append(legend);
+    return sheets;
+  }));
+}

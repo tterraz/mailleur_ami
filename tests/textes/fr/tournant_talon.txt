@@ -1,0 +1,13 @@
+# Tournant de talon
+
+Talon de 20 mailles, il en reste 12.
+
+## talon
+
+Monter 20 m.
+Rang 1 (env.) : gl. 1 m., 10 m. env., 2 m. ens. à l'env., 1 m. env., tourner.
+Rang 2 (end.) : gl. 1 m., 3 m. end., 1 surjet simple, 1 m. end., tourner.
+Rang 3 (env.) : gl. 1 m., m. env. jusqu'à 1 m. avant le trou, 2 m. ens. à l'env., 1 m. env., tourner.
+Rang 4 (end.) : gl. 1 m., m. end. jusqu'à 1 m. avant le trou, 1 surjet simple, 1 m. end., tourner.
+Répéter les rangs 3 à 4 encore 2 fois.
+Rang 9 : m. end. jusqu'à la fin. (12 m.)

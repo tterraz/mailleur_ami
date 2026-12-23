@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.log
+.DS_Store
+# patrons PDF de test : jamais dans le dépôt
+patrons_pdf/

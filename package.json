@@ -1,0 +1,24 @@
+{
+  "name": "mailleur-ami",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Outil de tricot : patron ecrit, diagramme, rendu, edition a la souris",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "check": "tsc --noEmit && tsc --noEmit -p src/web",
+    "build": "node tools/build.ts",
+    "dev": "node tools/build.ts --watch",
+    "test:ui": "node tools/build.ts && node --test \"tests/ui/*.ui.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "pdfjs-dist": "^6.5.438",
+    "typescript": "^7.1.2"
+  }
+}

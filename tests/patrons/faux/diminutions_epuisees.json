@@ -1,0 +1,21 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Diminutions répétées trop de fois",
+  "pieces": [
+    {
+      "name": "pointe",
+      "construction": "flat",
+      "castOn": {"n": 10},
+      "rows": [
+        {
+          "repeat": [
+            {"row": [{"st": "k"}, {"st": "ssk"}, {"st": "k", "until": 3}, {"st": "k2tog"}, {"st": "k"}], "side": "RS"},
+            {"row": [{"st": "p", "until": 0}], "side": "WS"}
+          ],
+          "times": 5
+        }
+      ]
+    }
+  ]
+}

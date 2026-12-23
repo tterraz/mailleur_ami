@@ -1,0 +1,37 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Point plumes et éventail (old shale)",
+  "notes": "Multiple de 18 mailles.",
+  "pieces": [
+    {
+      "name": "échantillon",
+      "construction": "flat",
+      "castOn": {"n": 36},
+      "rows": [
+        {
+          "repeat": [
+            {"row": [{"st": "k", "until": 0}], "side": "RS", "count": 36},
+            {"row": [{"st": "p", "until": 0}], "side": "WS"},
+            {
+              "row": [
+                {
+                  "rep": [
+                    {"st": "k2tog", "n": 3},
+                    {"rep": [{"st": "yo"}, {"st": "k"}], "times": 6},
+                    {"st": "k2tog", "n": 3}
+                  ],
+                  "until": 0
+                }
+              ],
+              "side": "RS",
+              "count": 36
+            },
+            {"row": [{"st": "k", "until": 0}], "side": "WS", "count": 36}
+          ],
+          "times": 3
+        }
+      ]
+    }
+  ]
+}

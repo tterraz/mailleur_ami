@@ -1,0 +1,13 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Côtes 2/2 sur 26 mailles",
+  "pieces": [
+    {
+      "name": "écharpe",
+      "construction": "flat",
+      "castOn": {"n": 26},
+      "rows": [{"row": [{"rep": [{"st": "k", "n": 2}, {"st": "p", "n": 2}], "until": 0}]}]
+    }
+  ]
+}

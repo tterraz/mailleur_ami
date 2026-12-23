@@ -1,0 +1,12 @@
+# Point plumes et éventail (old shale)
+
+Multiple de 18 mailles.
+
+## échantillon
+
+CO 36 sts.
+Row 1 (RS): k to end. (36 sts)
+Row 2 (WS): p to end.
+Row 3 (RS): *[k2tog] 3 times, [yo, k1] 6 times, [k2tog] 3 times; rep from * to end. (36 sts)
+Row 4 (WS): k to end. (36 sts)
+Rep rows 1-4 2 more times.

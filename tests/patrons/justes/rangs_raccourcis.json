@@ -1,0 +1,18 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Rangs raccourcis",
+  "pieces": [
+    {
+      "name": "échantillon",
+      "construction": "flat",
+      "castOn": {"n": 10},
+      "rows": [
+        {"row": [{"st": "k", "until": 0}], "side": "RS"},
+        {"row": [{"st": "k", "n": 6}], "side": "WS", "turn": true, "count": 10},
+        {"row": [{"st": "k", "until": 0}], "side": "RS"},
+        {"row": [{"st": "k", "until": 0}], "side": "WS", "count": 10}
+      ]
+    }
+  ]
+}

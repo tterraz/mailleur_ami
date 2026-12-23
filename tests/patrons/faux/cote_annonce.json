@@ -1,0 +1,13 @@
+{
+  "format": "mailleur-ami",
+  "version": 1,
+  "title": "Côté annoncé faux",
+  "pieces": [
+    {
+      "name": "échantillon",
+      "construction": "flat",
+      "castOn": {"n": 4},
+      "rows": [{"row": [{"st": "k", "until": 0}], "side": "RS"}, {"row": [{"st": "k", "until": 0}], "side": "RS"}]
+    }
+  ]
+}

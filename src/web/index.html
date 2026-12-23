@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mailleur ami</title>
+<!-- Contient pdf.js, (c) Mozilla Foundation, licence Apache 2.0 : https://www.apache.org/licenses/LICENSE-2.0 -->
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <b>Mailleur ami</b>
+  <span id="title"></span>
+  <label>Pièce <select id="pieces"></select></label>
+  <label>Taille <select id="sizes"></select></label>
+  <label>Fil <select id="variants"></select></label>
+  <label title="Échantillon : convertit les longueurs du patron en rangs">Rangs pour 10 cm <input id="gauge" type="number" min="1" max="200" step="0.1"></label>
+  <button id="follow-toggle" title="Tricoter rang par rang, avancement gardé">Suivre</button>
+  <select id="examples" aria-label="Exemples"></select>
+  <button id="new">Nouveau…</button>
+  <button id="open">Ouvrir…</button>
+  <input id="file" type="file" accept=".json,.txt,.pdf" hidden>
+  <details id="export"><summary>Exporter</summary><div id="export-menu"></div></details>
+</header>
+<main>
+  <section>
+    <h2>Patron écrit <span id="text-tabs" class="tabs"></span></h2>
+    <div id="text"></div>
+    <div id="pdf" hidden></div>
+  </section>
+  <section>
+    <h2><span id="view-tabs" class="views"></span> <span id="chart-tools" class="tabs"></span><span id="fabric-tools" class="tabs" hidden></span></h2>
+    <div id="views">
+      <div id="chart"></div>
+      <div id="fabric" class="away"></div>
+    </div>
+  </section>
+  <section id="follow" hidden></section>
+  <section id="side">
+    <h2>Points</h2>
+    <div id="tools"></div>
+    <h2>Sélection</h2>
+    <div id="selection"></div>
+    <h2>Contrôle</h2>
+    <div id="check"></div>
+    <h2>Légende</h2>
+    <div id="legend"></div>
+  </section>
+</main>
+<footer id="status" role="status"></footer>
+<dialog id="create">
+  <form id="create-form" method="dialog">
+    <label>Titre <input name="title" value="Sans titre"></label>
+    <label>Mailles <input name="stitches" type="number" min="1" max="1000" value="24" required></label>
+    <label>Rangs <input name="rows" type="number" min="1" max="2000" value="12" required></label>
+    <label>Tricot <select name="construction"><option value="flat">à plat</option><option value="round">en rond</option></select></label>
+    <p class="hint">En jersey, à modifier ensuite.</p>
+    <menu><button id="create-cancel" type="button">Annuler</button><button id="create-ok">Créer</button></menu>
+  </form>
+</dialog>
+<dialog id="translate">
+  <form id="translate-form">
+    <p id="translate-phrase"></p>
+    <label for="translate-text">Traduction, en <span id="translate-lang"></span> comme le patron, une instruction par ligne</label>
+    <textarea id="translate-text" rows="5" spellcheck="false"></textarea>
+    <div id="translate-problems"></div>
+    <details><summary>Exemples</summary><pre id="translate-examples"></pre></details>
+    <p class="hint">Retenue pour les autres patrons. Un nombre qui figure aussi dans la phrase suit la taille.</p>
+    <menu><button id="translate-forget" type="button">Oublier la traduction</button><button id="translate-ignore" type="button">Pas une instruction</button>
+      <button id="translate-cancel" type="button">Annuler</button><button id="translate-ok">Traduire</button></menu>
+  </form>
+</dialog>
+<div id="print"></div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
