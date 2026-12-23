@@ -158,7 +158,8 @@ d'échange si l'un convient, pas refaire un outil qui existe déjà en libre.
   gilets, chaussettes, châles) d'après l'échantillon et une taille aux mesures modifiables, avec le point au choix. Menu d'accueil à la
   place des exemples. Reste : `doc/BASES.md`, « Suite ».
 - **T6a faite** (2026-12-23, `doc/RENDU.md`, « Tricots en rond, en volume ») : l'onglet Tricot montre l'ouvrage assemblé, porté (corps
-  invisible) ou étalé au sol ; une pièce en rond n'est plus montrée dépliée. Restent : pulls cousus, exports et impression en volume.
+  invisible) ou étalé au sol ; une pièce en rond n'est plus montrée dépliée. Ouvrages de « Nouveau… » et 16 des 22 vrais PDF.
+  Restent : exports et impression en volume, poncho en deux panneaux, essai sur un vrai téléphone, comparaison à un vrai tricot.
 - **T4b fait** (2026-12-22, `doc/EDITION.md`) : édition à la souris et au clavier (palette, fils, supprimer, doubler,
   répéter, copier et coller, annuler et refaire, nouveau patron). **Décision** : une modification touche toutes les
   répétitions ; « Détacher » en sépare une. Règle : le rang modifié prend toujours les mêmes mailles au rang d'en

@@ -127,6 +127,16 @@ Limites : poncho en deux panneaux (4898) et empiècement lu en partie
 pièce en rond dépliée ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
 graphique ou sur tablette.
 
+### Régler la pose d'un ouvrage
+
+- **Le départ compte** : le calcul s'arrête avant l'équilibre complet (120 tours, 144 pour un grand ouvrage). Un défaut vient d'abord d'une pièce
+  partie au mauvais endroit : col enfilé sur un bras, bord posé trop loin. Mesurer les mailles les plus tendues avant de toucher aux réglages.
+- **Hauteur** : dos et devant cousus partent 5 cm plus haut (`HUNG`), ce qui détend les épaules ; les gilets et les pulls à corps en rond, non : ils s'emmêlent.
+- **Bras** : une maille n'est repoussée que par les parties du corps données par `meets`. Épaules tombantes : si le devant ignore le bras, il plisse
+  contre la manche ou l'emmanchure bâille ; bras trop bas (moins de 0,8 rad), l'épaule fait des bosses.
+- **Devants qui se croisent** : l'écart de hauteur atteint 1,7 maille, un décalage fixe ne suffit pas ; `overlap` enfonce chaque maille sous ce qui
+  la couvre, au moment du dessin seulement.
+
 ## Essayé puis écarté
 
 - Vue « En volume » d'une pièce seule, gonflée sans corps, et mannequin visible : retirés à la demande de l'utilisateur.
@@ -142,7 +152,7 @@ graphique ou sur tablette.
 - Diminution à côté d'un jeté : trois brins superposés, à agrandir pour les suivre. L'ombre déborde en gris au bord de la pièce.
 - Pas de roulottage du jersey ni de côtes qui se referment.
 - Proportions fixes : l'échantillon du patron n'est pas pris en compte.
-- Pièces à plat montrées une par une, sans leur assemblage ; les mailles d'un bord tricotées à côté (`beside`) ne sont pas dessinées.
+- Dessin à plat : pièces montrées une par une, sans leur assemblage ; les mailles d'un bord tricotées à côté (`beside`) ne sont pas dessinées.
 - Fil de jacquard : les brins qui passent derrière ne sont pas suivis d'une couleur à l'autre.
 - Pas encore comparé à des photos d'échantillons réels ; non essayé avec carte graphique, sur tablette, ni hors de Firefox.
 
