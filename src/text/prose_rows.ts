@@ -10,7 +10,7 @@ import type { Item, Pattern, Row, Side, StitchItem } from '../model/pattern.ts';
 import { stitch } from '../model/stitches.ts';
 import type { Lang } from './lexicon.ts';
 import { PLAIN, LENGTH, NUM, PROSE } from './prose_lexicon.ts';
-import { decimals, pickInGroups, pickOrdinals, pickShort, pickSpread, pickWays } from './prose_sizes.ts';
+import { decimals, pickInGroups, pickLong, pickOrdinals, pickShort, pickSpread, pickWays } from './prose_sizes.ts';
 import { Reader } from './read.ts';
 import type { Draft, ReadOptions, Skipped } from './read.ts';
 import { firstStitches, foldRows, merged, unfoldRows } from './row_tools.ts';
@@ -92,9 +92,14 @@ export abstract class ProseRows extends Reader {
     return undefined;
   }
 
+  /** De meme dans une liste ou il y en a une de trop, apres le texte `before`. */
+  protected eitherLong(_: string, __: string, ___: string): string | undefined {
+    return undefined;
+  }
+
   override resolve(raw: string): string {
     if (this.resolved) return raw;
-    let s = decimals(raw);
+    let s = decimals(raw).replace(/\b(sts?)\(s\)/gi, 'sts');
     const n = this.sizes?.length ?? 0;
     if (n >= 4 && this.size !== undefined) s = pickSpread(s, n, this.size);
     const at = this.only?.indexOf(this.size ?? 0) ?? -1;
@@ -105,6 +110,8 @@ export abstract class ProseRows extends Reader {
     if (this.size !== undefined) {
       s = pickShort(s, n, this.size, (list, value) => this.report('warning', 'short-list',
         `« ${list} » : ${n - 1} valeurs pour ${n} tailles, ${value} pris pour celle-ci`), (_, a, b) => this.either(a, b));
+      s = pickLong(s, n, this.size, (list, value) => this.report('warning', 'long-list',
+        `« ${list} » : ${n + 1} valeurs pour ${n} tailles, ${value} pris pour celle-ci`), (before, a, b) => this.eitherLong(before, a, b));
     }
     if (n >= 2 && this.size !== undefined) s = pickInGroups(pickOrdinals(pickWays(s, n, this.size), n, this.size), n, this.size);
     // « 35 (35) (34) 34 (33) » : n nombres de suite, meme si une parenthese est mal placee

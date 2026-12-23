@@ -46,6 +46,7 @@ export function symbolSvg(id: string, x: number, y: number, w: number, h: number
     case 'sk2p': return line([P(0.35, 0.2), P(0.85, 0.8)]) + line([P(0.15, 0.25), P(0.6, 0.8)]);
     case 's2kp': return line([P(0.2, 0.8), P(0.5, 0.2), P(0.8, 0.8)]) + line([P(0.5, 0.2), P(0.5, 0.8)]);
     case 'kfb': return line([P(0.5, 0.85), P(0.5, 0.5)]) + line([P(0.22, 0.18), P(0.5, 0.5), P(0.78, 0.18)]);
+    case 'pfb': return line([P(0.5, 0.85), P(0.5, 0.5)]) + line([P(0.22, 0.18), P(0.5, 0.5), P(0.78, 0.18)]) + dot(0.5, 0.25, 0.08);
     case 'kpk': return line([P(0.15, 0.2), P(0.5, 0.85), P(0.85, 0.2)]) + line([P(0.5, 0.85), P(0.5, 0.2)]);
     case 'pkp': return line([P(0.15, 0.2), P(0.5, 0.85), P(0.85, 0.2)]) + line([P(0.5, 0.85), P(0.5, 0.2)]) + dot(0.85, 0.75, 0.07);
     case 'm1l': return line([P(0.25, 0.8), P(0.25, 0.25), P(0.5, 0.55), P(0.75, 0.25), P(0.75, 0.8)]) + line([P(0.1, 0.4), P(0.25, 0.25)]);

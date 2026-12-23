@@ -71,6 +71,24 @@ export function pickShort(s: string, n: number, i: number, said: (list: string, 
   });
 }
 
+/**
+ * « 0 (0, 0, 0, 1, 1, 0) » pour six tailles : une valeur de trop. Elle ne compte pas si les deux qui peuvent aller a la taille
+ * `i`, la sienne et la suivante, sont egales ; sinon `either` choisit, d'apres le texte qui precede. `said` recoit chaque liste raccourcie.
+ */
+export function pickLong(s: string, n: number, i: number, said: (list: string, value: string) => void,
+  either: (before: string, a: string, b: string) => string | undefined = () => undefined): string {
+  if (n < 5) return s;
+  const list = new RegExp(String.raw`(?<![\d.,])${NUM}\s*\(\s*${NUM}(?:\s*,\s*${NUM}){${n - 1}}\s*\)`, 'g');
+  return s.replace(list, (all: string, at: number) => {
+    const v = all.match(new RegExp(NUM, 'g')) as string[];
+    const [own, next] = [v[i], v[i + 1]] as [string, string];
+    const value = own === next ? own : either(s.slice(0, at), own, next);
+    if (value === undefined) return all;
+    said(all, value);
+    return value;
+  });
+}
+
 /** Nom d'une taille en lettres, seul ou double : « XS/S », « 2XL », « 4/5XL », « XXL+ », « Medium ». */
 const NAME = String.raw`(?:(?:extra[ -])?(?:small|medium|large)|(?:\d\/)?\d?X{0,4}[SML](?:\/\d?X{0,4}[SML])?\+?)`;
 const NAMES = String.raw`(?:${NAME}|X(?=\s*,))(?:\s*[,;–-]\s*${NAME})*`;

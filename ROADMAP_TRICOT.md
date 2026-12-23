@@ -200,10 +200,11 @@ d'échange si l'un convient, pas refaire un outil qui existe déjà en libre.
   (`prose_raglan.ts`, `prose_hem.ts` ; pull Cascade DK699 dans ses sept tailles), puis **jacquard en image et empiècement rond**
   (`src/pdf/coloured.ts`, `prose_ring.ts`, `prose_colour.ts`, `prose_yoke.ts` ; pull Cascade W901 dans ses six tailles), puis **pull de haut en bas
   commencé à plat** (`prose_topdown.ts` ; Cascade W817 dans ses neuf tailles), puis **panneaux entre marqueurs et épaules en rangs
-  raccourcis** (`prose_zones.ts`, `prose_shoulders.ts` ; Cascade C402 dans ses huit tailles, sans erreur) ; deux patrons
-  anglais encore en petite partie ;
+  raccourcis** (`prose_zones.ts`, `prose_shoulders.ts` ; Cascade C402 dans ses huit tailles, sans erreur), puis **motif par ses
+  rangs, pouce, passages repris** (`prose_pattern.ts`, `prose_thumb.ts`, `prose_given.ts` ; Red Heart RHK0115 sans erreur) et **bas séparé
+  en deux** (`prose_split.ts` ; Cascade A421 dans ses dix tailles) ;
   Léopold en petite partie (`doc/PDF.md`, « Résultat »). Suite au choix :
-  ces deux patrons (RHK0115, A421 ; `doc/PDF.md`, « Suite »). **T7 fait** (`doc/SUIVI.md` : mode « Suivre »,
+  d'autres patrons jamais vus (`doc/PDF.md`, « Suite »). **T7 fait** (`doc/SUIVI.md` : mode « Suivre »,
   avancement gardé, repères, impression en feuilles) ; reste à l'essayer sur un ouvrage et une vraie tablette. Contrôle : `../outils_mailleur/verifier.sh` et `nouveaux.sh` (hors dépôt) ;
   aspect du tricot : `../outils_mailleur/planche.sh`. L'avis de l'utilisateur sur la seconde version du dessin (devant,
   derrière) n'est pas encore donné en détail.

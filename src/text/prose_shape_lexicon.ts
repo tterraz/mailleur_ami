@@ -146,6 +146,10 @@ export const ROW_FORMS: Record<'en' | 'fr', [RegExp, string][]> = {
     [/\b(place|remove|slip|sl)\s+(?:marker\s+[A-D]|M[A-D])\b/g, '$1 marker'],
     [/\b(to|before)\s+(?:marker\s+[A-D]|M[A-D])\b/g, '$1 marker'],
     [/\bto\s+the\s+last\s+(\d+\s+(?:sts|stitches))\b(?!\s+(?:on|of))/gi, 'to last $1'],
+    // « to the last 0 st(s), k0 st(s) » dans cette taille ; « rep from * to the last st. », sans rien apres : toutes les mailles
+    [/\bto\s+(?:the\s+)?last\s+0\s+sts?\s*,\s*[kp]\s?0(?:\s+sts?)?/gi, 'to end'],
+    [/\bto\s+the\s+last\s+st(?:itch)?(?=\s*(?:\.|$))/gi, 'to end'],
+    [/\bto\s+the\s+last\s+st(?:itch)?\b(?!\s+(?:on|of|before))/gi, 'to last 1 st'],
     [/\b([kp]\s?\d+)\s+(?:back|front|sleeve|body)\s+(?:sts|stitches)\b/gi, '$1'],
     [/\bkfbl\b/gi, 'kfb'],
     // « SS, K2, YO-2x, K2tog, K » : notations des bordures de chale

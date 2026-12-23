@@ -5,7 +5,7 @@ import { isItemRepeat } from '../model/pattern.ts';
 import type { Item, Row, Source } from '../model/pattern.ts';
 import type { Lang } from './lexicon.ts';
 import type { Collar } from './prose_collar.ts';
-import { ProseYoke } from './prose_yoke.ts';
+import { ProseSplit } from './prose_split.ts';
 import type { Draft } from './read.ts';
 
 interface Words {
@@ -68,6 +68,8 @@ const TOP: Record<Lang, Words> = {
       [/^loosely\s+(?=bo\b|bind\s+off\b|cast\s+off\b)/i, ''],
       [/^(?:pm|place\s+(?:a\s+)?marker)\s*,\s*(?=cont\w*\b)/i, ''],
       [/^(?:cont\w*\s+)?(?:using|with|change\s+to)\s+(?:the\s+)?(?:smallest|smaller|middle|largest|larger)\s+(?:size\s+needles?|needles?(?:\s+sizes?)?)(?:\s+in\s+your\s+(?:right|left)\s+hand)?\s*(?:,\s*(?:and\s+)?|\s+and\s+)(?=(?:k|knit|work|p|purl)\b)/i, ''],
+      [/\b(\d+)\s+x\s+(\d+)(?=\s+rib)/gi, '$1x$2'],
+      [/^(?:switch|change)\s+to\s+(?:the\s+)?(?:us\s+)?(?:size\s+)?\d+(?:\.\d+)?(?:\s*mm)?\s+(?:\w+\s+)?needles?\s*(?:,\s*(?:and\s+)?|\s+and\s+)(?=(?:k|knit|work|p|purl)\b)/i, ''],
       [/^cont\w*\s+(?:to\s+knit|knitting)\s+(?:(?:the\s+)?(?:sweater\s+)?(?:body|sleeves?)\s+)?(?:in\s+(?:the\s+round|rnds?|rounds?)\s+)?(?=until\b)/i, 'Work even '],
     ],
     yoke: 'Yoke',
@@ -95,7 +97,7 @@ const TOP: Record<Lang, Words> = {
   },
 };
 
-export abstract class ProseTopDown extends ProseYoke {
+export abstract class ProseTopDown extends ProseSplit {
   /** Mailles relevees de part et d'autre de la premiere manche. */
   private under: { begin: number; end: number } | undefined;
 
@@ -104,8 +106,8 @@ export abstract class ProseTopDown extends ProseYoke {
   }
 
   /** Paragraphe lu d'un seul tenant ; faux si ce n'en est pas un. */
-  protected opened(s: string): boolean {
-    return this.markingRow(s) || this.closedNeck(s) || this.atMarkers(s) || this.told(s);
+  protected override opened(s: string): boolean {
+    return this.markingRow(s) || this.closedNeck(s) || this.atMarkers(s) || this.told(s) || super.opened(s);
   }
 
   /** Phrase ramenee a une tournure deja lue. */
@@ -118,7 +120,8 @@ export abstract class ProseTopDown extends ProseYoke {
   }
 
   /** « repeat from * to last marker » : le nombre de fois, d'apres les marqueurs poses. */
-  protected toLastMarker(raw: string): string {
+  protected override toLastMarker(told: string): string {
+    const raw = super.toLastMarker(told);
     const { top } = this;
     const m = top.toLast.exec(raw);
     if (!m) return raw;

@@ -95,7 +95,8 @@ export abstract class ProseNamed extends ProseGraft {
 
   /** « K evenly until piece measures 7 inches » : jersey en rond ; a plat, la suite des rangs s'ils sont unis. */
   private knitUntil(s: string): boolean {
-    const until = NAMED[this.lang].knitUntil?.exec(s)?.[1];
+    // longueur suivie de « or … less than… » : l'autre choix, laisse a qui tricote, est retire
+    const until = NAMED[this.lang].knitUntil?.exec(s)?.[1]?.replace(/\s*,?\s+or\s+[\d.]+\s*\S+\s+less\s+than\b.*$/i, '');
     const d = this.current();
     if (until === undefined || !d.castOn) return false;
     if (d.piece.construction === 'round') this.sentence(`Work in stockinette st ${until}`);
