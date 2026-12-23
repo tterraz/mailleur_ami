@@ -279,7 +279,7 @@ export function readUntilTail(k: string, lang: Lang): number | undefined {
   const m = lang === 'en'
     ? /^(?:to end(?: of (?:row|rnd|round))?|across|around|back to (?:the )?beginning(?: of .*)?|to last (\w+) (?:sts?|stitch(?:es)?)|to last st(?:itch)?|until (\w+) (?:sts?|stitch(?:es)?) remains?)$/
       .exec(k)
-    : /^jusqu'(?:a la fin(?: du (?:rang|tour))?|aux (\w+) dernieres m(?:ailles)?|a la derniere m(?:aille)?|a (\w+) m(?:ailles)? de la fin)$/
+    : /^jusqu'(?:a la fin(?: du (?:rang|tour))?|aux (\w+) dernieres m(?:ailles)?|a la derniere m(?:aille)?|a (\w+) m(?:ailles?)? de la fin(?: du (?:rang|tour))?)$/
       .exec(k);
   if (!m) return undefined;
   const n = m[1] ?? m[2];

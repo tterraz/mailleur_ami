@@ -12,7 +12,7 @@ import { passages, rowLine, sentences } from './prose_line.ts';
 import type { Alternate } from './prose_line.ts';
 import { houseSizes, houseText, isHouse } from './house.ts';
 import { isNoro, noroText } from './noro.ts';
-import { ProseGiven } from './prose_given.ts';
+import { ProseVneck } from './prose_vneck.ts';
 import { SHAPE } from './prose_shape_lexicon.ts';
 import { allSizes, bustSizes, countedSizes, onlySentences, onlySizes, statedSizes, titleSizes } from './prose_sizes.ts';
 import { YARNS } from './prose_yarns_lexicon.ts';
@@ -20,7 +20,7 @@ import { SLIP_FIRST } from './read.ts';
 import { unfoldRows } from './row_tools.ts';
 import type { Draft, ReadOptions, TextResult, Translated } from './read.ts';
 
-class ProseReader extends ProseGiven {
+class ProseReader extends ProseVneck {
   /** Section sans instruction (abreviations, fournitures…). */
   private about = false;
   /** Vrai si c'est une liste (abreviations, materiel), ou un rang n'a pas sa place. */
@@ -481,6 +481,7 @@ class ProseReader extends ProseGiven {
 
   private paragraph(raw: string): void {
     let s = raw.trim().replace(/^(?:-+>|→)\s*/, '');
+    if (/^-{3,}$/.test(s)) this.ruled();
     if (s === '' || /^-+$/.test(s)) return;
     if (/^#\s/.test(s)) {
       super.lineOf(s);

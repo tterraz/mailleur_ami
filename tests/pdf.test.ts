@@ -63,6 +63,35 @@ test('pied « page 2 », et liste de tailles coupee entre « 0 » et « (4, 5) �
   assert.doesNotMatch(text, /VEST/);
 });
 
+test('grands titres d\'une colonne a la hauteur des lignes de l\'autre : les colonnes ne se melent pas', async () => {
+  const lines = (name: string, n: number, x: number, y: number, more: string): ReturnType<typeof column> => column(x, y, Array.from({ length: n }, (_, i) => `${name} ${i} ${more}`), 24);
+  const all = await read(makePdf([[{ x: 310, y: 653, text: 'Big sleeve', size: 32 }, { x: 310, y: 617, text: 'Cuffs', size: 32 },
+    ...lines('right', 10, 310, 580, 'some more words of text.'), ...lines('left', 12, 40, 700, 'some more words of a longer line of text, up to it a.')]]));
+  const names = (name: string, n: number): string[] => Array.from({ length: n }, (_, i) => `${name} ${i}`);
+  assert.deepEqual(all.map((s) => s.split(' ').slice(0, 2).join(' ')), [...names('left', 12), '# Big', '# Cuffs', ...names('right', 10)]);
+});
+
+test('titres a lettres espacees : leurs mots retrouves dans le sommaire, sur une ligne ou deux', async () => {
+  const contents = column(40, 700, ['The left sleeve ........ 2', 'Body ........ 3', 'From cuff to elbow ........ 4'], 24);
+  const page = (...titles: string[]): ReturnType<typeof column> => [...titles.map((text, i) => ({ x: 60, y: 760 - 24 * i, text, size: 18 })),
+    ...column(40, 680, ['Some words of a plain paragraph here.', 'More words of a plain paragraph here.', 'The last words of it are written here.'])];
+  const heads = (await read(makePdf([contents, page('T h e l e f t s l e e v e'), page('B o d y'), page('F r o m c u f f', 't o e l b o w')]))).filter((s) => s.startsWith('#'));
+  assert.deepEqual(heads, ['# The left sleeve', '# Body', '# From cuff to elbow']);
+});
+
+test('fleches, traits et comptes sans point : un paragraphe chacun', async () => {
+  const lines = ['Work 3 repeats of rows 1 and 2 as they are written below this line:', '-->Row 1 (RS): Knit all the stitches that are on the needle, then turn', '-->Row 2 (WS): purl',
+    '--------------------', 'Then knit across the whole row until there are no more than 24 sts', 'Purl one row over all of them, without any other change, and turn.'];
+  assert.deepEqual(await read(makePdf([column(40, 700, lines, 12)])), lines);
+});
+
+test('pied de page a une hauteur differente sur chaque page ; valeurs par taille coupees par un changement de page', async () => {
+  const foot = 'Somebody and the others, a yarn shop by the sea';
+  const page = (i: number, text: string[]): ReturnType<typeof column> => [...column(40, 700, text), ...column(40, 30 + 9 * i, [`${foot} ${i}`])];
+  const all = await read(makePdf([page(1, ['Continue in the round for (10;12) [14;16]']), page(2, ['{18;20} rounds, then bind off all the stitches.']), page(3, ['The end of the pattern.'])]));
+  assert.deepEqual(all, ['Continue in the round for (10;12) [14;16] {18;20} rounds, then bind off all the stitches.', 'The end of the pattern.']);
+});
+
 test('PDF sans texte, ou qui n\'en est pas un : refuse', async () => {
   await assert.rejects(pdfText(bytes(makePdf([[]])), 'x'), /aucun texte/);
   await assert.rejects(pdfText(bytes('%PDF-1.4 rien'), 'x'));
@@ -99,6 +128,12 @@ test('echantillon en pouces, sans hauteur de rang : suppose et signale', () => {
   const r = readProse('Gauge: 32sts = 4"\nCO 40 sts and join in the round.\nWork [K1, P1] ribbing for 1".', 'en');
   assert.deepEqual(r.diagnostics.map((d) => d.code), ['gauge-rows', 'measure-rows', 'missing-title']);
   assert.equal(Math.round(r.rowsPer10 ?? 0), 42);
+});
+
+test('echantillon sans longueur, a cote de la grosseur des aiguilles : 10 cm supposes', () => {
+  const { rowsPer10, diagnostics } = readProse('Worked on 4 mm needles, with 20 sts and 27 rows in stockinette stitch.\nCast on 8 sts.\nRow 1: Knit.\n', 'en');
+  assert.equal(rowsPer10, 27);
+  assert.deepEqual(diagnostics.map((d) => d.code).filter((c) => c.startsWith('gauge')), ['gauge-rows']);
 });
 
 test('cotes a plat : chaque maille suit celle d\'en dessous, quel que soit le reste', () => {

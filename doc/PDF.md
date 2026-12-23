@@ -11,11 +11,11 @@ rangs des deux côtés dans `halves.ts`), col relié et coutures dans `prose_sea
 `prose_ends.ts` (tournures dans `prose_sides_lexicon.ts` et `prose_ends_lexicon.ts`), fils et motif répété dans `prose_yarns.ts`, rangs
 annoncés ensemble dans `prose_groups.ts` (tournures des deux dans `prose_yarns_lexicon.ts`), bords façonnés pendant que le motif
 continue dans `prose_along.ts` (tournures dans `prose_along_lexicon.ts`), patrons de marques françaises dans `house.ts`,
-`prose_steps.ts`, `prose_bands.ts`, `prose_walk.ts`, `prose_trims.ts` et `prose_graft.ts`, notation de Knitting Fever (NORO) dans `noro.ts`, rangs nommés dans `prose_named.ts`, raglan en rond décrit par ses parties dans `prose_raglan.ts` (tournures dans `prose_raglan_lexicon.ts`), ourlets et rabattage en i-cord dans `prose_hem.ts`, tours et jacquard d'un tricot en rond dans `prose_ring.ts` et `prose_colour.ts` (couleurs nommées : `yarn_colours.ts`), empiècement rond dans `prose_yoke.ts`, motif formé par ses premiers rangs et rangs en partie dans le motif dans `prose_pattern.ts` (tournures, avec celles du pouce, dans `prose_pattern_lexicon.ts`), pouce d'une moufle dans `prose_thumb.ts`, passages entre étoiles repris dans `prose_given.ts`, pull de haut en bas commencé à plat dans `prose_topdown.ts`, bas séparé en deux dans `prose_split.ts` (tournures dans `prose_split_lexicon.ts`) (tournures dans `prose_steps_lexicon.ts`, `prose_walk_lexicon.ts` et `prose_trims_lexicon.ts`), tailles dans `prose_sizes.ts`, mise en forme d'un rang dans `prose_line.ts`, rangs construits dans
+`prose_steps.ts`, `prose_bands.ts`, `prose_walk.ts`, `prose_trims.ts` et `prose_graft.ts`, notation de Knitting Fever (NORO) dans `noro.ts`, rangs nommés dans `prose_named.ts`, raglan en rond décrit par ses parties dans `prose_raglan.ts` (tournures dans `prose_raglan_lexicon.ts`), ourlets et rabattage en i-cord dans `prose_hem.ts`, tours et jacquard d'un tricot en rond dans `prose_ring.ts` et `prose_colour.ts` (couleurs nommées : `yarn_colours.ts`), empiècement rond dans `prose_yoke.ts`, motif formé par ses premiers rangs et rangs en partie dans le motif dans `prose_pattern.ts` (tournures, avec celles du pouce, dans `prose_pattern_lexicon.ts`), pouce d'une moufle dans `prose_thumb.ts`, passages entre étoiles repris dans `prose_given.ts`, pull de haut en bas commencé à plat dans `prose_topdown.ts`, tours comptés depuis un marqueur dans `prose_flow.ts` (fil des points : `flow.ts`) et encolure en V dans `prose_vneck.ts` (tournures des deux dans `prose_flow_lexicon.ts`), bas séparé en deux dans `prose_split.ts` (tournures dans `prose_split_lexicon.ts`) (tournures dans `prose_steps_lexicon.ts`, `prose_walk_lexicon.ts` et `prose_trims_lexicon.ts`), tailles dans `prose_sizes.ts`, mise en forme d'un rang dans `prose_line.ts`, rangs construits dans
 `row_tools.ts`), `src/text/phrases.ts` (traductions),
 `src/web/pdf.ts` (affichage), `src/web/translate.ts` et `phrase_book.ts` (fenêtre et mémoire des traductions).
 Tests : `tests/pdf.test.ts`, `tests/prose_rows.test.ts`, `tests/prose_heel.test.ts`, `tests/prose_stitches.test.ts`,
-`tests/prose_edges.test.ts`, `tests/prose_shape.test.ts`, `tests/prose_panel.test.ts`, `tests/prose_halves.test.ts`, `tests/prose_seams.test.ts`, `tests/prose_border.test.ts`, `tests/prose_sides.test.ts`, `tests/prose_yarns.test.ts`, `tests/prose_along.test.ts`, `tests/prose_flat.test.ts`, `tests/prose_picot.test.ts`, `tests/prose_ends.test.ts`, `tests/house.test.ts`, `tests/prose_trims.test.ts`, `tests/prose_walk.test.ts`, `tests/double.test.ts`, `tests/prose_graft.test.ts`, `tests/noro.test.ts`, `tests/prose_named.test.ts`, `tests/prose_raglan.test.ts`, `tests/prose_yoke.test.ts`, `tests/prose_topdown.test.ts`, `tests/prose_pattern.test.ts`, `tests/prose_split.test.ts`, `tests/phrases.test.ts`, scénarios `tests/ui/pdf.ui.ts` et `phrases.ui.ts`, sur des PDF fabriqués (`tests/pdf_maker.ts`) : les vrais
+`tests/prose_edges.test.ts`, `tests/prose_shape.test.ts`, `tests/prose_panel.test.ts`, `tests/prose_halves.test.ts`, `tests/prose_seams.test.ts`, `tests/prose_border.test.ts`, `tests/prose_sides.test.ts`, `tests/prose_yarns.test.ts`, `tests/prose_along.test.ts`, `tests/prose_flat.test.ts`, `tests/prose_picot.test.ts`, `tests/prose_ends.test.ts`, `tests/house.test.ts`, `tests/prose_trims.test.ts`, `tests/prose_walk.test.ts`, `tests/double.test.ts`, `tests/prose_graft.test.ts`, `tests/noro.test.ts`, `tests/prose_named.test.ts`, `tests/prose_raglan.test.ts`, `tests/prose_yoke.test.ts`, `tests/prose_topdown.test.ts`, `tests/prose_pattern.test.ts`, `tests/prose_split.test.ts`, `tests/prose_flow.test.ts`, `tests/phrases.test.ts`, scénarios `tests/ui/pdf.ui.ts` et `phrases.ui.ts`, sur des PDF fabriqués (`tests/pdf_maker.ts`) : les vrais
 patrons restent hors du dépôt (`patrons_pdf/`).
 
 ## Décision D7 (révisée le 2026-12-22)
@@ -74,6 +74,12 @@ Rep rounds 1-2 8 more times.
 marges seulement), paragraphes, titres (taille ou police). `extract.ts` en fait un texte d'un paragraphe par ligne, titres
 en `###`, avec la page de chaque ligne. Titres écrits deux fois au même endroit ou à lettres espacées, mots coupés en fin de
 ligne et phrases qui passent d'une colonne à l'autre sont recollés.
+
+Un grand titre à la hauteur des lignes de la colonne voisine reste dans sa colonne (`shared` : la hauteur commune à deux morceaux
+est celle du plus petit quand l'autre fait plus du double) ; sinon la ligne semble traverser la page, la coupe en bandes, et les
+phrases des deux colonnes se mêlent. Les mots d'un titre à lettres espacées sont retrouvés dans le même texte écrit ailleurs
+(sommaire). Flèche (« --> »), trait et compte de mailles sans point commencent ou finissent un paragraphe ; une même longue ligne au
+bord de trois pages est un pied de page, quelle que soit sa hauteur.
 
 ## Diagrammes en image (`src/pdf/drawn.ts`)
 
@@ -329,7 +335,7 @@ rang reprend le sien, avec son fil.
   la dernière ;
 - gilet ouvert (`prose_seams.ts`, `HalfFront`) : chaque devant donne une épaule, une emmanchure et un bord du milieu, poche
   comprise ; « Coudre l'arrondi des manches…, puis faire les coutures » : les deux ;
-- « Poser la bordure n° 1 le long d'un devant et la bordure n° 2… » : mailles en attente
+- « Poser la bordure n° 1 le long d'un devant… » : mailles en attente
   cousues au bord, réparties selon les longueurs ; refusé hors de 0,5 à 1,25 maille par rang. Le « premier » devant est
   le gauche (choix de l'outil). Une bordure d'emmanchure est cousue à gauche seulement, comme une manche écrite une fois ;
 - `prose_walk.ts`, rangs décrits un par un : « rabattre 4 m., tricoter 5 m., rabattre les 20 m. suivantes… », « Au
@@ -376,7 +382,7 @@ rang reprend le sien, avec son fil.
 - « For sizes XS and S only, … 52 (54) sts » au milieu d'un paragraphe (`onlySentences`, `prose_sizes.ts`) : lu pour ces tailles, avec
   leurs valeurs, retiré pour les autres ;
 - tours d'un tricot en rond (`prose_ring.ts`) : « SM » en tête du tour (son début, que le modèle connaît déjà) ; « * SM, SSK, k to 2 sts
-  before next marker, K2tog; rep from *… » ; fil après les mailles (« K1 Y, K1 O ») ; « K for 4 more rnds, then rep inc
+  before marker, K2tog; rep from *… » ; fil après les mailles (« K1 Y, K1 O ») ; « K for 4 more rnds, then rep inc
   row… and every 5th rnd after until there are 40 sts » ; phrase collée au rang (« … K 4 rnds. ») ;
 - jacquard cité (`prose_colour.ts`) : « beg at right of … chart, rep 6 sts of rnd 1… », « Work even until 12 rnds of
   chart… », « work Rnds 13-17 of Chart over 42 sts » entre des mailles de bord ; les rangs écrits au milieu comptent parmi
@@ -419,6 +425,17 @@ rang reprend le sien, avec son fil.
 - montage non compris : toujours une erreur, jamais une pièce perdue en silence ;
 - tour séparé en devant et dos à plat (`prose_split.ts`), encolure reprise sur un montage provisoire, listes d'une valeur de trop
   (`prose_sizes.ts`, `pickLong`) : la valeur qui laisse des motifs entiers ;
+- tours comptés depuis un marqueur (`prose_flow.ts`) : quand le marqueur atteint « devient » le début du tour, et que chaque tour
+  s'arrête une maille avant lui, `flow.ts` suit le fil des points maille par maille et le recoupe en tours qui commencent au bout du
+  rang à plat ; les points ne changent pas, le tour entamé en jersey n'est pas compté. Un geste impossible (marqueur absent, maille à
+  cheval) est une erreur ; les largeurs annoncées « entre marqueurs » sont vérifiées ;
+- manches mises en attente d'un marqueur à l'autre, dit pas à pas ; reprises avec les mailles relevées sous le bras ; diminutions
+  « tous les n tours jusqu'au tour t » arrêtées au compte annoncé, erreur si t vient trop tôt pour l'atteindre ;
+- encolure en V (`prose_vneck.ts`) : bordure relevée à raison de tant de mailles pour tant de rangs, maille endroit au centre du V,
+  diminutions de part et d'autre aux tours pairs ; nombre de mailles calculé par l'outil, à vérifier ;
+- autre façon de faire (« Pour une variante… », col châle à la place de la bordure) : laissée de côté jusqu'au trait ou au titre
+  suivant, avec un avertissement ; mailles que le patron ne dit pas de rabattre : laissées sur l'aiguille, et dit ;
+- échantillon sans longueur (« 20 mailles sur 27 rangs ») : 10 cm supposés, avec un avertissement ;
 - non lus : longueur laissée au choix (« 1.5 inches less than desired sleeve length ») ; fond de poche cousu sur l'envers, tresses décoratives.
 
 Une tournure nouvelle s'ajoute dans les tables `PROSE` (reconnaître) `EDGE` (bordures) ou `PLAIN` (ramener à une forme déjà lue) de
@@ -433,7 +450,7 @@ Une tournure nouvelle s'ajoute dans les tables `PROSE` (reconnaître) `EDGE` (bo
 `HEM` (ourlets, i-cord) en tête de `prose_hem.ts`, `RING`, `COLOUR`, `YOKE` (tours, jacquard, empiècement) en tête de `prose_ring.ts`,
 `prose_colour.ts`, `prose_yoke.ts`, `TOP` (pull de haut en bas) en tête de `prose_topdown.ts`,
 `ZONES` (panneaux entre marqueurs) de `prose_zones_lexicon.ts`, `SHOULDERS` (corps séparé, épaules) de `prose_shoulders_lexicon.ts`,
-`PATTERN` (motif par ses rangs, pouce) de `prose_pattern_lexicon.ts`, `GIVEN` (passages entre étoiles) en tête de `prose_given.ts`, `SPLIT` (bas séparé) de `prose_split_lexicon.ts`, `POINTS`, `PHRASES`, `WORDS` (NORO) de `noro.ts`.
+`PATTERN` (motif par ses rangs, pouce) de `prose_pattern_lexicon.ts`, `GIVEN` (passages entre étoiles) en tête de `prose_given.ts`, `SPLIT` (bas séparé) de `prose_split_lexicon.ts`, `FLOW` (tours depuis un marqueur, encolure en V) de `prose_flow_lexicon.ts`, `POINTS`, `PHRASES`, `WORDS` (NORO) de `noro.ts`.
 
 ## Ajouter une règle
 
@@ -463,7 +480,7 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 | Pull Bernat, de haut en bas (jamais vu), six tailles | en entier dans cinq tailles : empiècement, corps, manche, col | XL : le patron se contredit (52 mailles en attente d'un côté, 54 de l'autre) : signalé ; seconde manche non écrite |
 | Raglan Søstrene Grene, de bas en haut (jamais vu), trois tailles | corps, deux manches, réunion : tous les nombres annoncés retrouvés | diminutions du raglan (énoncé ambigu) et col « à la hauteur voulue » : 3 phrases |
 | Châle Cascade A458 (jamais vu) | en entier | nombre de répétitions, « 53” ou la taille voulue » : 1 phrase |
-| Léopold, raglan à col V, français et anglais (jamais vu), 18 tailles | début de l'empiècement | la suite : phrases mêlées par la mise en page, 7 et 12 erreurs en XS |
+| Léopold, raglan à col V, français et anglais (jamais vu), 18 tailles | tout, dans les deux langues : empiècement, corps, deux manches, bordure d'encolure ; largeurs entre marqueurs et mailles des manches retrouvées ; sans erreur dans treize tailles | cinq tailles (M, M+, L+, XXL, 3XL+) : le patron se contredit, ses manches n'ont pas assez de tours pour leurs diminutions : une erreur ; variantes cintrée et col châle laissées de côté ; aucun rabattage dit ; anglais : « jusqu'au marqueur » pour « une maille avant », signalé |
 | Pull à torsades Cascade DK847 (jamais vu), six tailles | manche, dos et devant entiers, torsades, encolures et épaules comprises (chaque côté finit à zéro maille dans les six tailles) ; col relié à l'encolure ; coutures des épaules, de la manche et des côtés | rangs 9 et 10 des panneaux (trous, énoncé ambigu) : 4 phrases à traduire ; au-delà de M, un nombre donné pour la seule taille S est signalé à tort ; M, L et 2XL : le rang de diminutions du col ne tombe pas juste (156 et 168 mailles pour un multiple de 12 plus 6), le patron se contredit : signalé |
 | Châle à dentelle Cascade DK834 (jamais vu) | en entier, sans erreur : son diagramme dessiné corrige les rangs 9 et 13 du texte, faux dès que le motif se répète ; bordure reliée, elle prend les 301 mailles du châle en 602 rangs | rien |
 | Pull Red Heart RHK0129 (jamais vu), quatre tailles | en entier, assemblé : dos, devant, manches et leur tête, grand col relié à l'encolure, toutes les coutures ; comptes annoncés retrouvés ; dos, devant et manches comparés rang par rang au motif de 20 rangs, sans écart | rien (aucune erreur) |
@@ -492,8 +509,7 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 
 ## Suite
 
-1. Autres patrons jamais vus : tous ceux essayés sont lus, sauf Léopold (phrases mêlées par la mise en page : à
-   reprendre dans l'extraction, `src/pdf/`, pas dans les règles). Gilet ouvert des autres
-   patrons (seuls ceux de marques françaises sont assemblés).
+1. Autres patrons jamais vus : tous ceux essayés sont lus. Gilet ouvert des autres patrons (seuls ceux de marques françaises
+   sont assemblés). Variantes d'un patron (corps cintré, col châle en rangs raccourcis) : à choisir, au lieu de les laisser de côté.
 2. Diagrammes en tracés ou en police de tricot (aucun dans les PDF essayés) ; symboles donnés par l'utilisateur pour ceux que
    l'outil ne connaît pas.

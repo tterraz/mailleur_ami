@@ -21,6 +21,9 @@ const ROWS_PER_STITCH = 4 / 3;
 /** Mots d'un nom, au singulier. */
 const stem = (s: string): string => s.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w !== '').map((w) => w.replace(/s$/, '')).join(' ');
 
+/** Grosseur des aiguilles, dans une phrase qui donne aussi l'echantillon : « 4 mm » n'est pas ce qu'il mesure. */
+const NEEDLES = /(?<![\d.,])1?\d(?:[.,]\d+)?\s*mm\b/gi;
+
 export abstract class ProseRows extends Reader {
   protected readonly p: (typeof PROSE)['en'] | (typeof PROSE)['fr'];
   readonly skipped: Skipped[] = [];
@@ -154,9 +157,10 @@ export abstract class ProseRows extends Reader {
 
   private gaugeLine(s: string): void {
     const cm = /(\d+(?:[.,]\d+)?)\s*cm\b/i.exec(s);
-    const inch = LENGTH.exec(s);
+    const inch = LENGTH.exec(s.replace(NEEDLES, ''));
     const over = cm ? Number((cm[1] as string).replace(',', '.')) : inch ? centimetres(inch) : 10;
     const rows = this.p.row.exec(s);
+    if (rows && !cm && !inch) this.report('warning', 'gauge-rows', `échantillon sans longueur : ${rows[1] as string} rangs pour 10 cm supposés`);
     // « 32 sts (24 sts)(20 sts) » : un nombre par grosseur de fil
     const each = [...s.matchAll(new RegExp(this.p.stitch, 'gi'))];
     const sts = each[each.length === this.variants.length ? this.opts.variant ?? 0 : 0];

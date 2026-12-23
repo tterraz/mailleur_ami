@@ -99,7 +99,7 @@ const TOP: Record<Lang, Words> = {
 
 export abstract class ProseTopDown extends ProseSplit {
   /** Mailles relevees de part et d'autre de la premiere manche. */
-  private under: { begin: number; end: number } | undefined;
+  protected under: { begin: number; end: number } | undefined;
 
   private get top(): Words {
     return TOP[this.lang];
@@ -234,10 +234,14 @@ export abstract class ProseTopDown extends ProseSplit {
 
   /** « Repeat this section for other sleeve. » : copie de la premiere, sur les autres mailles en attente. */
   private otherSleeve(s: string): boolean {
-    if (!this.top.other.test(s)) return false;
+    return this.top.other.test(s) && (this.copySleeve() || this.lost(s));
+  }
+
+  /** L'autre manche, sur les autres mailles en attente ; faux si la piece en cours n'est pas la premiere. */
+  protected copySleeve(): boolean {
     const { sleevesOff: split, under } = this;
     const from = this.current();
-    if (!split || !under || from.piece.start === undefined || split.held.length < 2) return this.lost(s);
+    if (!split || !under || from.piece.start === undefined || split.held.length < 2) return false;
     const d = this.draft(`${from.piece.name} (2)`);
     d.castOn = true;
     d.piece = { ...structuredClone(from.piece), name: d.piece.name, start: this.sleeveSources(split, 1, under.begin, under.end) };

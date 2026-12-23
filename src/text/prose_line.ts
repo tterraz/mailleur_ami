@@ -66,7 +66,7 @@ function header(s: string, lang: Lang): { text: string; alternate?: Omit<Alterna
   const others = en ? String.raw`and\s+(?:all\s+|every\s+)?(?:other\s+)?(?:foll\w*\s+)?(alt\w*|even|odd|ws|rs)\b(?:\s+(?:${word}))?`
     : String.raw`et\s+tous\s+les\s+(?:autres\s+)?(?:${word})\s+(pairs|impairs|envers|endroit)\b`;
   // « (WS): purl »
-  s = s.replace(en ? /^\((rs|ws)\)\s*:/i : /^\((end|env)\w*\.?\)\s*:/i, en ? 'Next row ($1):' : 'Rang suivant ($1) :');
+  s = s.replace(en ? /^\((rs|ws)\)\s*:/i : /^\((end|env)\w*\.?(?:\s+du\s+travail)?\)\s*:/i, en ? 'Next row ($1):' : 'Rang suivant ($1) :');
   // « Next rnd, inc rnd (shown as rnd 10 on chart): », « Next rnd, dec rnd (8 decs total): »
   s = s.replace(new RegExp(String.raw`^((?:next\s+(?:${word})|(?:${word})\s+suivant)[^:(]*)\((?![^)]*\b(?:rs|ws|right|wrong|end\w*|env\w*)\b)[^)]*\)\s*:`, 'i'), '$1:');
   // « Round 10 (increase round): », « Rang 5 (rang d'augmentations) : »
