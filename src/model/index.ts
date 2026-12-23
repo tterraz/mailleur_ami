@@ -1,6 +1,7 @@
 export * from './assembly.ts';
 export * from './diagnostics.ts';
 export * from './fabric.ts';
+export * from './gauge.ts';
 export * from './io.ts';
 export * from './path.ts';
 export * from './pattern.ts';

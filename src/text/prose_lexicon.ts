@@ -12,7 +12,7 @@ export const PROSE = {
     /** Grosseurs de fil, une parenthese chacune. */
     weights: /^(?:yarn )?weights?\s*:\s*((?:\([^()]+\)\s*){2,})$/i,
     row: /(\d+)\s*(?:rows|rnds|rounds)/i,
-    stitch: /(\d+)\s*(?:sts?|stitches)/i,
+    stitch: /(\d+(?:[.,]\d+)?)\s*(?:sts?|stitches)/i,
     /** Sections sans instruction de tricot. */
     about: /^(?:abbreviations?|materials?|size guide|about\b.*|notes?|finishing|grafting|gauge|needles?|yarn|buttonholes?)\s*:?$/i,
     drop: [/,?\s*slipping\s+(?:all\s+|the\s+)?markers(?:\s+as\s+you\s+(?:come\s+to|go)(?:\s+them)?)?/gi, /\s*\(\d+\s+sts?\s+(?:inc|dec)(?:reased)?\.?\)/gi,
@@ -57,7 +57,7 @@ export const PROSE = {
     gauge: /^[ée]chantillon\s*:|^un carr[ée] de\b/i,
     weights: /^(?:grosseurs?|[ée]paisseurs?)(?: de fil)?\s*:\s*((?:\([^()]+\)\s*){2,})$/i,
     row: /(\d+)\s*(?:rangs|rgs|tours)/i,
-    stitch: /(\d+)\s*(?:m\b\.?|mailles)/i,
+    stitch: /(\d+(?:[.,]\d+)?)\s*(?:m\b\.?|mailles)/i,
     about: /^(?:abr[ée]viations?|mat[ée]riel|fournitures|guide des tailles|les augmentations et les diminutions|notes?|finitions?|laine|aiguilles?|boutonni[èe]res?)\s*:?$/i,
     drop: [/\ben\s+tours\s+de\s+(?=c[ôo]tes)/i, /\s*\(voir (?:la )?vid[ée]o[^)]*\)/gi, /\s+ou (?:à |jusqu['’]à )?la longueur désirée/gi, /\s+à partir du rang de montage(?: du dos)?/gi],
     castOn: /^(?:(?:avec|en utilisant)\b.*?)?(?:joignez un nouveau fil et |commenc(?:er|ez) par )?mont(?:er|ez)\s+(\d+)\b(.*)$/i,

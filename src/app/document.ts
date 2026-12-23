@@ -97,7 +97,8 @@ export function openDocument(fileName: string, source: string, opts: OpenOptions
     doc.reading = r.diagnostics;
     doc.sizes = r.sizes ?? [];
     doc.variants = r.variants ?? [];
-    if (r.pattern) doc.pattern = r.pattern;
+    // Sans titre, le patron exporte en texte ne se relirait pas
+    if (r.pattern) doc.pattern = r.pattern.title ? r.pattern : { ...r.pattern, title: name };
   }
   if (opts.dyes) {
     const { dyes } = opts;

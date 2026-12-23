@@ -4,6 +4,7 @@
 import type { Diagnostic } from '../model/diagnostics.ts';
 import { consumption, knitPiece } from '../model/fabric.ts';
 import type { Fabric } from '../model/fabric.ts';
+import { gaugeNote } from '../model/gauge.ts';
 import { FORMAT, VERSION } from '../model/pattern.ts';
 import { isItemRepeat } from '../model/pattern.ts';
 import type { Item, Pattern, Row, Side, StitchItem } from '../model/pattern.ts';
@@ -132,6 +133,9 @@ export abstract class ProseRows extends Reader {
   /** Rangs pour 10 cm du premier echantillon, que l'application montre. */
   protected firstGauge: number | undefined;
 
+  /** Premier echantillon du patron, tel qu'il le donne, pour 10 cm : pour ses notes. */
+  private swatch: { sts: number; rows?: number } | undefined;
+
   /** Nom de l'ouvrage dont `s` est l'echantillon. */
   protected gaugeOf(s: string): string | undefined {
     const name = /^(\p{L}[\p{L} '’-]{1,28}?)\s*:/u.exec(s)?.[1];
@@ -164,14 +168,21 @@ export abstract class ProseRows extends Reader {
     // « 32 sts (24 sts)(20 sts) » : un nombre par grosseur de fil
     const each = [...s.matchAll(new RegExp(this.p.stitch, 'gi'))];
     const sts = each[each.length === this.variants.length ? this.opts.variant ?? 0 : 0];
-    if (rows && sts) this.perRow = Number(sts[1]) / Number(rows[1]);
+    const n = sts && Number((sts[1] as string).replace(',', '.'));
+    if (rows && n) this.perRow = n / Number(rows[1]);
+    if (n) this.swatch ??= { sts: n * 10 / over, ...(rows ? { rows: Number(rows[1]) * 10 / over } : {}) };
     if (this.opts.rowsPer10 !== undefined) return;
     if (rows) this.rows = Number(rows[1]) * 10 / over;
-    else if (sts) {
-      this.rows = Number(sts[1]) * ROWS_PER_STITCH * 10 / over;
+    else if (n) {
+      this.rows = n * ROWS_PER_STITCH * 10 / over;
       this.report('warning', 'gauge-rows', `échantillon sans hauteur de rang : ${Math.round(this.rows)} rangs pour 10 cm supposés, d'après ${
-        sts[1] as string} mailles`);
+        String(n).replace('.', ',')} mailles`);
     }
+  }
+
+  override finish(): void {
+    super.finish();
+    if (this.swatch) this.notes.push(gaugeNote(this.swatch.sts, this.opts.rowsPer10 ?? this.swatch.rows));
   }
 
   /** Rangs pour une longueur ; signale la conversion, ou son impossibilite. */

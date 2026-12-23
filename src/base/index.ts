@@ -1,7 +1,7 @@
 // Patrons de base, calcules d'apres un echantillon et des mesures ; a modifier ensuite. Decrits dans doc/BASES.md.
 
 import { MAIN_YARN } from '../edit/create.ts';
-import { FORMAT, VERSION } from '../model/index.ts';
+import { FORMAT, VERSION, gaugeNote } from '../model/index.ts';
 import type { Pattern } from '../model/index.ts';
 import { BLANKET, COWL, HAT, HEADBAND, SCARF } from './accessories.ts';
 import { MITTENS, MITTS } from './hands.ts';
@@ -44,7 +44,7 @@ export function basePattern(base: Base, values: Values, gauge: Gauge, { title = 
   const { texture, stripes } = style;
   need(stripes === undefined || (Number.isInteger(stripes.rows) && stripes.rows >= 1), 'Rayures : 1 rang au moins.');
   const { pieces, joins, facts } = base.build(values, gauge, style);
-  const notes = [`Échantillon : ${comma(gauge.sts)} m. et ${comma(gauge.rows)} rangs = 10 cm.`,
+  const notes = [gaugeNote(gauge.sts, gauge.rows),
     `Mesures (cm) : ${base.fields.map((f) => `${f.label.toLowerCase()} ${comma(values[f.key] as number)}`).join(', ')}.`, ...facts,
     ...(texture === JERSEY ? [] : [`Échantillon à mesurer ${texture.title.startsWith('Point') ? 'au' : 'en'} ${texture.title.toLowerCase()}.`])];
   const yarns = stripes && { [MAIN_YARN]: { color: MAIN, name: 'fil principal' }, B: { color: stripes.color, name: 'rayures' } };

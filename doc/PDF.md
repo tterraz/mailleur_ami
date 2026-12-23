@@ -114,7 +114,8 @@ Tests : `tests/pdf_charts.test.ts`, `tests/prose_yoke.test.ts` (jacquard), sur d
 toujours un). Chaque phrase est lue, signalée « à traduire », ou laissée de côté. Règles ajoutées, en français et en
 anglais :
 
-- échantillon ; longueurs → rangs ; s'il manque les rangs, 4/3 du nombre de mailles, signalé ;
+- échantillon ; longueurs → rangs ; s'il manque les rangs, 4/3 du nombre de mailles, signalé ; il devient une note du patron lu
+  (« Échantillon : 20 m. et 28 rangs = 10 cm. »), d'où le tricot en 3D tire la taille du corps ;
 - côtes, jersey, point mousse « sur 12 cm » ou « jusqu'à ce que le travail mesure 20 cm » ;
 - mailles relevées après une pièce finie : pièce à part, non reliée au bord, sauf les cas ci-dessous (col, emmanchure, bordure) ;
 - « il y a maintenant 120 m » : compte vérifié, erreur s'il diffère ;
