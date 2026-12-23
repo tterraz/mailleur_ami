@@ -7,7 +7,7 @@ const HEAD_FR = String.raw`(?:(?:rang|rg|tour|tr)\s+(?:suivant|\d+)|\d+\s*(?:er|
 export const SHAPE = {
   en: {
     /** Coupe un paragraphe avant un rang, ou avant une phrase qui ne fait plus partie du rang. */
-    cut: new RegExp(String.raw`(?<=[.:)])\s+(?=${HEAD_EN})|(?<=[.)])\s+(?=(?:rep(?:eat)?\s+(?:the\s+|these\s+)?(?:last|rows?|rnds?|rounds?)\b|(?:work|knit)\s+even\b|keeping\s+in\s+pat|cont(?:inue)?\b|change\s+to\b|working\s+(?:both|each)\s+side|(?:bind|cast)\s+off\b(?!\s+\d)|(?:sew|seam|set\s+in|weave\s+in)\b))`, 'gi'),
+    cut: new RegExp(String.raw`(?<=[.:)])\s+(?=${HEAD_EN})|(?<=[.)])\s+(?=(?:rep(?:eat)?\s+(?:the\s+|these\s+)?(?:last|rows?|rnds?|rounds?)\b|(?:work|knit)\s+even\b|keeping\s+(?:in|cont\w*\s+of)\s+pat|these\s+\d+\s+(?:rows|rnds|rounds)\s+form\b|break\s+(?:yarn\b|[A-Z]\s*\.)|graft\b|cont(?:inue)?\b|change\s+to\b|working\s+(?:both|each)\s+side|(?:bind|cast)\s+off\b(?!\s+\d)|(?:sew|seam|set\s+in|weave\s+in)\b))`, 'gi'),
     /** Groupes : 1 nombre de rangs, 2 mot, 3 suite. */
     repLast: /^rep(?:eat)?\s+(?:(?:the\s+)?last|these)\s+(?:(\w+)\s+)?(rows?|rnds?|rounds?)\b(?!\s*\d+\s*(?:-|to|and)\s*\d)\s*(.*)$/i,
     times: /\b(\w+)\s+(?:more\s+)?times?\b|\b(once|twice)\b/gi,
@@ -73,7 +73,7 @@ export const SHAPE = {
     noTitle: /\b(?:follows|following|note|repeat|rep|times|sizes?)\b/i,
   },
   fr: {
-    cut: new RegExp(String.raw`(?<=[.:)])\s+(?=${HEAD_FR})|(?<=[.)])\s+(?=(?:r[ée]p[ée]t(?:er|ez)\s+(?:les|ces|le)\s|continue[rz]\b|poursuiv(?:re|ez)\b|rabatt(?:re|ez)\s+(?!\d)|(?:coudre|cousez|rentrer|rentrez)\b))`, 'gi'),
+    cut: new RegExp(String.raw`(?<=[.:)])\s+(?=${HEAD_FR})|(?<=[.)])\s+(?=(?:r[ée]p[ée]t(?:er|ez)\s+(?:les|ces|le)\s|ces\s+\d+\s+(?:rangs|rgs|tours)\s+forment\b|(?:casser|couper)\s+(?:le\s+fil\b|[A-Z]\s*\.)|continue[rz]\b|poursuiv(?:re|ez)\b|rabatt(?:re|ez)\s+(?!\d)|(?:coudre|cousez|rentrer|rentrez)\b))`, 'gi'),
     repLast: /^r[ée]p(?:[ée]t(?:er|ez)|\.)?\s+(?:(?:les|ces)\s+(?:(\w+)\s+)?(?:derniers\s+)?|(?:le|ce)\s+(?:dernier\s+)?)(rangs?|rgs?|tours?|tr)\b(?!\s+\d)\s*(.*)$/i,
     times: /\b(\w+)\s+(?:autres\s+)?fois\b/gi,
     more: /\bencore\b|\bde plus\b|\bautres\b/i,

@@ -4,7 +4,7 @@
 import { isItemRepeat } from '../model/pattern.ts';
 import type { Item, Row } from '../model/pattern.ts';
 import { key, readNumber, readStitch } from './lexicon.ts';
-import { rowLine } from './prose_line.ts';
+import { passages, rowLine } from './prose_line.ts';
 import { advanced, fit, layoutRow, layoutWidth, madeBy, shapedRow, used } from './panel.ts';
 import type { Layout, Part, Plain } from './panel.ts';
 import { differences, likeness, stitches } from './drawn_rows.ts';
@@ -15,6 +15,7 @@ import { ProseShape } from './prose_shape.ts';
 import type { Way } from './prose_shape.ts';
 import { SHAPE } from './prose_shape_lexicon.ts';
 import { rowNumbers } from './prose_stitches.ts';
+import { YARNS } from './prose_yarns_lexicon.ts';
 import { STITCHES } from './prose_lexicon.ts';
 import type { Draft } from './read.ts';
 import { asTheyAppear } from './row_tools.ts';
@@ -99,7 +100,7 @@ export abstract class ProsePanel extends ProseShape {
         if (head?.[2] !== undefined) open.sts = [0, Number(head[2])];
         else if (head) open.sts = [Number(head[3]), Number(head[4])];
         this.panels.push(open);
-        if (/\)$/.test(s) && !/:/.test(s)) this.defines.add(line); // « Torsades (panneau de 20 m.) » : un titre sans deux-points
+        if (/\)\.?$/.test(s) && !/:/.test(s)) this.defines.add(line); // « Torsades (panneau de 20 m.) » : un titre sans deux-points
         return;
       }
       if (!open) return;
@@ -108,17 +109,27 @@ export abstract class ProsePanel extends ProseShape {
         open = undefined;
         return;
       }
-      const row = t.defRow.exec(rowLine(s, this.lang).text);
-      if (row) {
-        const [n = 0] = rowNumbers(row[1] as string);
-        const seen = open.lines.length;
-        if (seen > 0 && n === 1) open = undefined; // une autre numerotation commence
-        else {
-          open.lines.push({ line, text: s });
+      // plusieurs rangs dans la meme ligne, et la phrase qui finit le panneau
+      const parts = passages(s, this.lang);
+      const last = parts.length > 1 && q.again.test(parts[parts.length - 1] as string) ? parts.pop() : undefined;
+      const found = parts.map((x) => this.ranked(x)).map((text) => ({ text, row: t.defRow.exec(rowLine(text, this.lang).text) }));
+      if (found.length > 0 && found.every((x) => x.row)) {
+        for (const { text, row } of found) {
+          const [n = 0] = rowNumbers(row?.[1] as string);
+          if (open && open.lines.length > 0 && n === 1) open = undefined; // une autre numerotation commence
+          if (!open) break;
+          open.lines.push({ line, text });
           this.defines.add(line);
         }
+        if (last !== undefined) open = undefined;
       } else if (/^###/.test(raw) || this.p.castOn.test(s)) open = undefined;
     });
+  }
+
+  /** « 3rd and 5th rows: … » → « Rows 3, 5: … ». */
+  private ranked(s: string): string {
+    const m = YARNS[this.lang].ordinals.exec(s);
+    return m ? `${m[2] as string} ${((m[1] as string).match(/\d+/g) ?? []).join(', ')}${m[3] as string}: ${m[4] as string}` : s;
   }
 
   /** Vrai si la ligne en cours sert a une definition, lue seulement si un rang la cite. */
@@ -642,7 +653,8 @@ export abstract class ProsePanel extends ProseShape {
   protected override since(s: string): number {
     if (this.layoutNow() && this.q.rib.test(SHAPE[this.lang].from.exec(s)?.[1] ?? '')) {
       const rows = this.rowsIn(this.current());
-      const ribbed = rows.findIndex((r) => !r.row.some((i) => isItemRepeat(i) && i.rep.length > 1));
+      const ribs = (r: Row): boolean => r.row.some((i) => isItemRepeat(i) && i.until !== undefined && i.rep.length > 1 && i.rep.every((x) => !isItemRepeat(x) && /^[kp]/.test(x.st)));
+      const ribbed = rows.findIndex((r) => !ribs(r));
       return rows.length - Math.max(0, ribbed);
     }
     return super.since(s);

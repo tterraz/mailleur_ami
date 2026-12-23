@@ -673,7 +673,7 @@ export class Reader {
       row.note = this.heading;
       this.heading = undefined;
     }
-    if (numbered && ids[0] === '1' && side === 'WS' && d.piece.construction === 'flat' && d.spans.length === 0) {
+    if ((numbered ? ids[0] === '1' : ids.length === 0) && side === 'WS' && d.piece.construction === 'flat' && d.spans.length === 0) {
       d.piece.firstSide = 'WS';
     }
     const labels = ids.map((x) => this.label(prefix, x));

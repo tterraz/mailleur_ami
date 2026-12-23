@@ -3,7 +3,7 @@
 export const PANEL = {
   en: {
     /** Titre d'un panneau : (1) nom, (2) mailles, ou (3) multiple et (4) reste. */
-    head: /^((?:[\w'-]+ ){0,4}(?:panel|pat(?:tern)?|cables?|chart|motif)(?: \w+)?)\s*(?::\s*|\((?=[^():]*\)$))(?:(?:(?:panel\s+)?of|(?:worked\s+)?over)\s+(\d+)\s+(?:sts?|stitches)\b|mult(?:iple)?\.?\s+of\s+(\d+)\s+(?:sts?\s+|stitches\s+)?(?:plus|\+)\s*(\d+))/i,
+    head: /^((?:[\w'-]+ ){0,4}(?:panel|pat(?:tern)?|cables?|chart|motif)(?: \w+)?)\s*(?::\s*|\((?=[^():]*\)\.?$))(?:(?:(?:panel\s+)?of|(?:worked\s+)?over)\s+(\d+)\s+(?:sts?|stitches)\b|mult(?:iple)?\.?\s+of\s+(\d+)\s+(?:sts?\s+|stitches\s+)?(?:plus|\+)\s*(\d+))/i,
     /** Titre d'un diagramme ecrit rang par rang : (1) nom. */
     chart: /^(?:written\s+)?instructions\s+(?:for|of)\s+(?:the\s+)?(.*\bchart\b.*?)\s*:?$/i,
     /** Titre d'un diagramme lu dans une image du PDF (`src/pdf/`) : (1) nom. */
@@ -11,7 +11,7 @@ export const PANEL = {
     /** Teintes des jacquards lus dans des images : (1) « C1 #a09f92, C2 #17707f ». */
     colours: /^###\s+chart\s+colours\s*:\s*(C1\s.+)$/i,
     /** Fin d'un panneau : ses rangs se repetent. */
-    again: /^rep(?:eat)?\s+(?:rows?|rnds?|rounds?)\s+1\s*(?:-|–|to)\s*(\d+)\s+(?:for|to form)\b/i,
+    again: /^rep(?:eat)?\s+(?:rows?|rnds?|rounds?)\s+1\s*(?:-|–|to)\s*(\d+)\s+(?:for|to form)\b|^these\s+(\d+)\s+(?:rows|rnds|rounds)\s+form\b/i,
     /** Rang egal a un autre : (1) numero. */
     same: /^(?:(?:work\s+)?(?:the\s+)?(?:same\s+as|as)\s+(?:for\s+)?|rep(?:eat)?\s+)(?:row|rnd|round)\s+(\d+)\.?$/i,
     /** Croisement nomme par le patron : (1) nom, (2) mailles en attente, (3) devant ou derriere, (4, 5) points, (6, 7) points de l'aiguille auxiliaire. */
@@ -37,11 +37,11 @@ export const PANEL = {
     rib: /\brib/i,
   },
   fr: {
-    head: /^((?:[\p{L}'’-]+ ){0,4}?(?:panneau|motif|torsades?|diagramme)(?: [\p{L}\d'’ -]+?)?)\s*(?::\s*|\((?=[^():]*\)$))(?:(?:panneau\s+)?(?:sur|de)\s+(\d+)\s+m(?:ailles)?\b|multiple\s+de\s+(\d+)\s*(?:m(?:ailles)?\.?\s*)?(?:plus|\+)\s*(\d+))/iu,
+    head: /^((?:[\p{L}'’-]+ ){0,4}?(?:panneau|motif|torsades?|diagramme)(?: [\p{L}\d'’ -]+?)?)\s*(?::\s*|\((?=[^():]*\)\.?$))(?:(?:panneau\s+)?(?:sur|de)\s+(\d+)\s+m(?:ailles)?\b|multiple\s+de\s+(\d+)\s*(?:m(?:ailles)?\.?\s*)?(?:plus|\+)\s*(\d+))/iu,
     chart: /^(?:explications|instructions)\s+(?:[ée]crites\s+)?(?:du|pour\s+le)\s+(diagramme\b.*?)\s*:?$/i,
     drawn: /^###\s+diagramme\s+dessin[ée]\s*:\s*(.+)$/i,
     colours: /^###\s+couleurs\s+des\s+diagrammes\s*:\s*(C1\s.+)$/i,
-    again: /^r[ée]p[ée]t(?:er|ez)\s+(?:les\s+)?(?:rangs|rgs|tours)\s+1\s*(?:-|–|à)\s*(\d+)\s+pour\b/i,
+    again: /^r[ée]p[ée]t(?:er|ez)\s+(?:les\s+)?(?:rangs|rgs|tours)\s+1\s*(?:-|–|à)\s*(\d+)\s+pour\b|^ces\s+(\d+)\s+(?:rangs|rgs|tours)\s+forment\b/i,
     same: /^(?:(?:tricoter\s+)?comme\s+(?:le|au)|r[ée]p[ée]ter\s+le)\s+(?:rang|rg|tour)\s+(\d+)\.?$/i,
     cross: /^(?:[\p{L} ]*\()?([\p{Lu}\d/]{2,8})\)?\s*(?:sur\s+\d+\s+m(?:ailles)?\.?)?\s*[:–=-]\s*gliss(?:er|ez)\s+(\d+)\s+m(?:ailles)?\.?\s+sur\s+(?:une?\s+|l['’])?aig(?:uille)?\.?\s+(?:à\s+torsades?|auxiliaire)[ ,]+(?:et\s+)?(?:(?:tenir|laisser|placer)\s+)?(devant|derri[èe]re)\b[^;,.]*[;,.]\s*(?:tricoter\s+)?()(\d+)\s+m\S*\s+end.*?()(\d+)\s+m\S*\s+(?:end\S*\s+)?de\s+l['’]aig/iu,
     front: /devant/i,

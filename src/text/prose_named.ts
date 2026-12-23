@@ -23,14 +23,14 @@ const FR_ROW = String.raw`(?:rangs?|rgs?|tours?)`;
 
 const NAMED: Record<Lang, Words> = {
   en: {
-    head: new RegExp(String.raw`^\(?((?:[\p{L}/-]+\s+){0,4}?(?:increas(?:e|ing)|decreas(?:e|ing)|inc|dec|set[\s-]?up)\s+${EN_ROW}(?:\s+\d+)?)\s*(?:\((rs|ws)\))?\s*\)?\s*:\s*(?=\S)`, 'iu'),
+    head: new RegExp(String.raw`^\(?((?:[\p{L}/-]+\s+){0,4}?(?:increas(?:e|ing)|decreas(?:e|ing)|inc|dec|set[\s-]?up|foundation)\s+${EN_ROW}(?:\s+\d+)?)\s*(?:\((rs|ws)\))?\s*\)?\s*:\s*(?=\S)`, 'iu'),
     next: (side) => `Next row${side === undefined ? '' : ` (${side})`}: `,
     rep: new RegExp(String.raw`^(?:(?:working|continuing|cont|work|continue)\s+(?:even\s+)?in\s+[^,]+,\s*)?rep(?:eat)?\s+(?:the\s+)?((?:[\p{L}/-]+\s+){0,4}?(?:increase|decrease|inc|dec)\s+${EN_ROW}(?:\s+\d+)?)(?:\s+every\s+(?:foll\w*\s+)?(?:(\d+)(?:st|nd|rd|th)|(other|alt\w*))\s+${EN_ROW})?\s*,?\s*(?:(once|twice|\w+\s+(?:more\s+)?times?)(?:\s+more)?|until\s+(?:there\s+are\s+)?(\d+)\s+st\w*(?:\s+rem\w*)?)(?=\s*(?:[-–—.=(]|$))`, 'iu'),
     once: /^once$/i,
     knitUntil: /^(?:k|knit)\s+(?:even(?:ly)?\s+|in\s+(?:rnds?|rounds?)\s+|(?:every|each)\s+(?:rnds?|rounds?)\s+)?(until\s.*\bmeasures?\b.*)$/i,
   },
   fr: {
-    head: new RegExp(String.raw`^(${FR_ROW}\s+(?:d['’]\s*aug|de\s+dim|de\s+mise\s+en\s+place)\p{L}*\.?(?:\s+\d+)?)\s*(?:\((end|env)[^)]*\))?\s*:\s*(?=\S)`, 'iu'),
+    head: new RegExp(String.raw`^(${FR_ROW}\s+(?:d['’]\s*aug|de\s+dim|de\s+mise\s+en\s+place|de\s+base)\p{L}*\.?(?:\s+\d+)?)\s*(?:\((end|env)[^)]*\))?\s*:\s*(?=\S)`, 'iu'),
     next: (side) => `Rang suivant${side === undefined ? '' : ` (${/^end/i.test(side) ? 'endroit' : 'envers'})`} : `,
     rep: new RegExp(String.raw`^r[ée]p[ée]t(?:er|ez)\s+(?:le\s+|ce\s+)?(${FR_ROW}\s+(?:d['’]\s*aug|de\s+dim)\p{L}*\.?(?:\s+\d+)?)(?:\s+tous\s+les\s+(?:(\d+)|(deux))\s+${FR_ROW})?\s*,?\s*(?:(?:encore\s+)?(\w+\s+fois)(?:\s+(?:de\s+plus|encore))?|jusqu['’]à\s+(?:ce\s+qu['’]il\s+reste\s+|obtenir\s+)?(\d+)\s*m\p{L}*)(?=\s*(?:[-–—.=(,]|$))`, 'iu'),
     once: /^une\s+fois$/i,

@@ -12,7 +12,7 @@ import { passages, rowLine, sentences } from './prose_line.ts';
 import type { Alternate } from './prose_line.ts';
 import { houseSizes, houseText, isHouse } from './house.ts';
 import { isNoro, noroText } from './noro.ts';
-import { ProseShoulders } from './prose_shoulders.ts';
+import { ProseGiven } from './prose_given.ts';
 import { SHAPE } from './prose_shape_lexicon.ts';
 import { allSizes, bustSizes, countedSizes, onlySentences, onlySizes, statedSizes, titleSizes } from './prose_sizes.ts';
 import { YARNS } from './prose_yarns_lexicon.ts';
@@ -20,7 +20,7 @@ import { SLIP_FIRST } from './read.ts';
 import { unfoldRows } from './row_tools.ts';
 import type { Draft, ReadOptions, TextResult, Translated } from './read.ts';
 
-class ProseReader extends ProseShoulders {
+class ProseReader extends ProseGiven {
   /** Section sans instruction (abreviations, fournitures…). */
   private about = false;
   /** Vrai si c'est une liste (abreviations, materiel), ou un rang n'a pas sa place. */
@@ -48,7 +48,8 @@ class ProseReader extends ProseShoulders {
     const a = this.alternate;
     const d = this.current();
     if (!a || a.draft !== d || next !== d.written + 2 || d.written % 2 === a.parity) return;
-    super.lineOf(`${a.word.replace(/s$/i, '')} ${d.written + 1}: ${a.text}`);
+    const row = `${a.word.replace(/s$/i, '')} ${d.written + 1}: ${a.text}`;
+    if (!this.patternRow(row)) super.lineOf(row);
   }
 
   /** Un rang : une seule erreur s'il est surtout incompris ; un rang sans rien de lu est tricote uni, a corriger. */
@@ -84,7 +85,11 @@ class ProseReader extends ProseShoulders {
       if (after !== '') for (const x of sentences(after)) this.sentence(x);
       return;
     }
-    if (this.divideRow(raw) || this.panelRow(raw) || this.shapedPanelRow(raw) || this.chartRow(s) || this.boBetween(s) || this.evenly(s) || this.assembled(s)) return;
+    if (this.patternRow(raw)) {
+      if (line.alternate) this.alternate = { ...line.alternate, draft: this.current() };
+      return;
+    }
+    if (this.oneTooMany(raw) || this.divideRow(raw) || this.panelRow(raw) || this.shapedPanelRow(raw) || this.chartRow(s) || this.boBetween(s) || this.evenly(s) || this.assembled(s)) return;
     this.titleSince = false;
     const at = this.diagnostics.length;
     // « There are now a total of 238 sts on the needle. » : compte verifie apres le rang
@@ -250,6 +255,7 @@ class ProseReader extends ProseShoulders {
       if (neck && this.current().piece.castOn) this.collar(neck);
       return;
     }
+    if (this.lostCastOn(s)) return;
     if (!this.started) {
       this.skip(s);
       return;
@@ -290,6 +296,13 @@ class ProseReader extends ProseShoulders {
       return;
     }
     this.skip(s);
+  }
+
+  /** Montage non compris : toute une piece manquerait, ou se confondrait avec la precedente ; jamais laisse sans erreur. */
+  private lostCastOn(s: string): boolean {
+    if (this.intro || !this.re.castOnLoose.test(s)) return false;
+    this.report('error', 'cast-on', this.inTranslation ? `montage non compris : « ${s} »` : `montage à traduire : « ${this.original ?? s} »`);
+    return true;
   }
 
   protected translationOf(phrase: string): string | undefined {
@@ -345,7 +358,7 @@ class ProseReader extends ProseShoulders {
     }
     const plain = /^###\s+(.+)$/.exec(s)?.[1];
     // « BODY », « CORPS (DEVANT ET DOS) », « bORDURE : » (lettrine) ; « Set up: », « Body: »
-    const capitals = plain === undefined && /^(?=(?:.*\p{Lu}){3})(?:(?:DOS|COL)\s*:?$|\p{L}[\p{Lu}\s'’()&/-]{3,}:?$)/u.test(s) && (/:$/.test(s) || /^\p{Lu}(?:.*\p{Lu}){3}/u.test(s) || /^(?:DOS|COL)$/.test(s)) ? s.replace(/\s*:$/, '').toUpperCase() : undefined;
+    const capitals = plain === undefined && /^(?=(?:.*\p{Lu}){3})(?:(?:DOS|COL|HAT)\s*:?$|\p{L}[\p{Lu}\s'’()&/-]{3,}:?$)/u.test(s) && (/:$/.test(s) || /^\p{Lu}(?:.*\p{Lu}){3}/u.test(s) || /^(?:DOS|COL|HAT)$/.test(s)) ? s.replace(/\s*:$/, '').toUpperCase() : undefined;
     const labelled = /^(\p{Lu}[\p{L} '’&-]{2,38}?)\s*:$/u.exec(s)?.[1];
     const short = labelled !== undefined && labelled.split(' ').length <= 5 && !g.noTitle.test(labelled)
       && (g.nameless.test(labelled) || !this.p.verb.test(labelled)) ? labelled : undefined;
@@ -359,6 +372,7 @@ class ProseReader extends ProseShoulders {
     this.about = this.p.about.test(name) || g.about.test(name);
     this.listed = g.listed.test(name);
     this.titleSince = true;
+    this.useGauge(name);
     if (this.holeSection(name)) this.about = false;
     else if (g.nameless.test(name)) {
       this.heading = undefined;
@@ -522,7 +536,7 @@ class ProseReader extends ProseShoulders {
       }
       return;
     }
-    if (this.p.gauge.test(s) || (this.rows === undefined && !this.started && !this.p.castOn.test(s) && this.p.row.test(s) && this.p.stitch.test(s) && LENGTH.test(s))) {
+    if (this.p.gauge.test(s) || (!this.started && this.gaugeOf(s) !== undefined) || (this.rows === undefined && !this.started && !this.p.castOn.test(s) && this.p.row.test(s) && this.p.stitch.test(s) && LENGTH.test(s))) {
       s = this.resolve(s);
       this.readGauge(s);
       return;
@@ -571,12 +585,12 @@ class ProseReader extends ProseShoulders {
   }
 
   override read(source: string): TextResult {
-    const text = this.lang === 'fr' && isNoro(source) ? noroText(source) : this.housed(source);
+    const text = this.withoutStars(this.lang === 'fr' && isNoro(source) ? noroText(source) : this.housed(source));
     if (!this.house) this.findSizes(text);
     this.scan(text);
     const r = super.read(text);
     return { ...r, skipped: this.skipped, translated: this.translated, ...(this.variants.length > 0 ? { variants: this.variants } : {}),
-      ...(this.rows === undefined ? {} : { rowsPer10: this.rows }) };
+      ...(this.rows === undefined ? {} : { rowsPer10: this.firstGauge ?? this.rows }) };
   }
 }
 

@@ -21,7 +21,7 @@ export function passages(s: string, lang: Lang): string[] {
 export function sentences(s: string): string[] {
   const out: string[] = [];
   let depth = 0;
-  for (const part of s.split(/(?<=[.!?]\)?)\s+(?=[\p{Lu}(\d])/u)) {
+  for (const part of s.split(/(?<=[.!?]\)?)(?<!\bU\.\s?S\.)\s+(?=[\p{Lu}(\d])/u)) {
     if (depth > 0) out.push(`${out.pop() as string} ${part}`);
     else out.push(part);
     depth = Math.max(0, depth + (part.match(/\(/g) ?? []).length - (part.match(/\)/g) ?? []).length);

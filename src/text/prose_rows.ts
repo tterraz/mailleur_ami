@@ -18,6 +18,9 @@ import { firstStitches, foldRows, merged, unfoldRows } from './row_tools.ts';
 /** Rangs pour une maille de haut, quand l'echantillon ne donne que les mailles : jersey courant. */
 const ROWS_PER_STITCH = 4 / 3;
 
+/** Mots d'un nom, au singulier. */
+const stem = (s: string): string => s.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w !== '').map((w) => w.replace(/s$/, '')).join(' ');
+
 export abstract class ProseRows extends Reader {
   protected readonly p: (typeof PROSE)['en'] | (typeof PROSE)['fr'];
   readonly skipped: Skipped[] = [];
@@ -114,7 +117,35 @@ export abstract class ProseRows extends Reader {
     return super.resolve(s);
   }
 
+  /** Echantillons propres a un ouvrage (« Hat: 17 sts and 23 rows = 4" ») : rangs pour 10 cm, par son nom. */
+  private readonly gauges = new Map<string, number>();
+  /** Rangs pour 10 cm du premier echantillon, que l'application montre. */
+  protected firstGauge: number | undefined;
+
+  /** Nom de l'ouvrage dont `s` est l'echantillon. */
+  protected gaugeOf(s: string): string | undefined {
+    const name = /^(\p{L}[\p{L} '’-]{1,28}?)\s*:/u.exec(s)?.[1];
+    return name !== undefined && !this.p.gauge.test(s) && this.p.row.test(s) && this.p.stitch.test(s) && LENGTH.test(s) ? stem(name) : undefined;
+  }
+
+  /** Une section commence : l'echantillon de son ouvrage, s'il a le sien (« MITTENS », « Right mitten »). */
+  protected useGauge(section: string): void {
+    const words = ` ${stem(section)} `;
+    for (const [name, rows] of this.gauges) if (words.includes(` ${name} `)) this.rows = rows;
+  }
+
   protected readGauge(s: string): void {
+    const own = this.gaugeOf(s);
+    const [before, each] = [this.rows, this.perRow];
+    this.gaugeLine(s);
+    if (own !== undefined && this.rows !== undefined && this.opts.rowsPer10 === undefined) {
+      this.gauges.set(own, this.rows);
+      if (before !== undefined) [this.rows, this.perRow] = [before, each];
+    }
+    this.firstGauge ??= this.rows;
+  }
+
+  private gaugeLine(s: string): void {
     const cm = /(\d+(?:[.,]\d+)?)\s*cm\b/i.exec(s);
     const inch = LENGTH.exec(s);
     const over = cm ? Number((cm[1] as string).replace(',', '.')) : inch ? centimetres(inch) : 10;

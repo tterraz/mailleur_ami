@@ -49,7 +49,7 @@ const EN: Record<string, Phrase> = {
   sk2p: { one: 'sk2p', aliases: ['sk2po', 'sl1 k2tog psso'] },
   s2kp: { one: 's2kp', aliases: ['s2kpo', 'cdd', 'sl2 k1 p2sso'] },
   sl: { one: 'sl1', many: 'sl{n}',
-    aliases: ['sl {n}', 'sl{n} pwise', 'sl {n} pwise', 'slip {n}', 'sl{n} kwise', 'slp {n}', 'slp{n}'] },
+    aliases: ['sl {n}', 'sl{n} pwise', 'sl {n} pwise', 'slip {n}', 'sl{n} kwise', 'slp {n}', 'slp{n}', 'sl{n}k', 'sl{n}p'] },
   'sl-wyib': { one: 'sl1 wyib', many: 'sl{n} wyib', aliases: ['sl {n} wyib', 'sl{n} pwise wyib', 'sl {n} pwise wyib'] },
   'sl-wyif': { one: 'sl1 wyif', many: 'sl{n} wyif', aliases: ['sl {n} wyif', 'sl{n} pwise wyif', 'sl {n} pwise wyif'] },
   co: { one: 'CO 1 st', many: 'CO {n} sts', aliases: ['cast on {n} sts', 'co {n}', 'cast on {n}'] },
@@ -202,9 +202,10 @@ function cable(k: string, lang: Lang): string | undefined {
   if (m) return `${m[1]}/${m[2]}${(m[3] as string).toUpperCase()}`;
   if (lang === 'en') {
     m = /^c(\d+)(f|b)$/.exec(k);
-    if (m && Number(m[1]) % 2 === 0 && Number(m[1]) >= 2) {
-      const h = Number(m[1]) / 2;
-      return `${h}/${h}${m[2] === 'f' ? 'LC' : 'RC'}`;
+    if (m && Number(m[1]) >= 2) {
+      // nombre impair : une maille de plus devant (« C5B » : 3 devant 2)
+      const over = Math.ceil(Number(m[1]) / 2);
+      return `${over}/${Number(m[1]) - over}${m[2] === 'f' ? 'LC' : 'RC'}`;
     }
     m = /^t(\d)(f|b)$/.exec(k);
     if (m && Number(m[1]) >= 3) return `2/${Number(m[1]) - 2}${m[2] === 'f' ? 'LPC' : 'RPC'}`;

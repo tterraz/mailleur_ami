@@ -66,7 +66,7 @@ export abstract class ProseYarns extends ProseRows {
     return parent && parent !== d ? this.runAt(parent, at, this.offset.get(d) ?? this.doneOf(parent)) : undefined;
   }
 
-  private yarnAt(d: Draft, at: number): string | undefined {
+  protected yarnAt(d: Draft, at: number): string | undefined {
     const s = this.runAt(d, at);
     return s?.unit[(at - s.at) % s.unit.length]?.yarn;
   }

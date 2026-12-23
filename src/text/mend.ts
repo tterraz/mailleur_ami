@@ -4,7 +4,7 @@
 import type { Item } from '../model/pattern.ts';
 import { stitch } from '../model/stitches.ts';
 import { flat } from './halves.ts';
-import { fit } from './panel.ts';
+import { fit, madeBy, used } from './panel.ts';
 import { foldItems, merged } from './row_tools.ts';
 
 const CROSS = /^([1-6])\/([1-6])(LC|RC|LPC|RPC)$/;
@@ -45,4 +45,16 @@ export function mended(items: readonly Item[], before: readonly Item[], n: numbe
     if (row) good.push({ items: row, from: st, to });
   });
   return good.length === 1 ? good[0] : undefined;
+}
+
+/** Repetition ecrite avec un point de trop : sans lui, elle tombe juste sur `live` mailles et en laisse `count`. */
+export function withoutOne(rep: readonly Item[], live: number, count: number): { items: Item[]; left: string } | undefined {
+  const width = used(rep);
+  if (width === undefined || live % width === 0) return undefined;
+  const good = rep.map((one, i) => ({ one, items: rep.filter((_, k) => k !== i) })).filter(({ items }) => {
+    const n = used(items);
+    return n !== undefined && n > 0 && live % n === 0 && madeBy(items) * live / n === count;
+  });
+  const [only] = good;
+  return good.length === 1 && only && 'st' in only.one ? { items: only.items, left: `${only.one.st}${(only.one.n ?? 1) > 1 ? ` × ${only.one.n as number}` : ''}` } : undefined;
 }
