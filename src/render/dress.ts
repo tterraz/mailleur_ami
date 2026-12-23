@@ -52,6 +52,8 @@ const LAP = 4;
 const HUNG = 5;
 /** Une bordure compte au plus cette part des mailles de l'ouvrage. */
 const TRIM = 0.1;
+/** Piece refermee en tube, reunie au cote du corps : plus basse que cette part de son tour, c'est une bordure et non une manche. */
+const BORDER = 0.2;
 /** Tour de buste d'un poncho en deux panneaux, en part de leur largeur. */
 const CAPE = 0.7;
 /** Tour de buste d'un adulte, en cm. */
@@ -230,9 +232,9 @@ function trunk(fabrics: readonly Fabric[]): Fabric | undefined {
   return big.nodes.some((n) => n.st === 'hold') && fabrics.filter((f) => f.construction === 'round').length === 2 ? big : undefined;
 }
 
-/** Mailles pour 10 cm, d'apres les notes du patron ; a defaut, celles qui mettent un poncho en deux panneaux a la taille d'un adulte. */
+/** Mailles pour 10 cm de l'ouvrage, d'apres les notes du patron ; a defaut, celles qui mettent un poncho en deux panneaux a la taille d'un adulte. */
 function gauge(p: Pattern, sewn: Panels | undefined): number {
-  const told = stitchesPer10(p.notes);
+  const told = stitchesPer10(p.notes, p.pieces.map((q) => q.name));
   if (told !== undefined) return told;
   return sewn?.cape ? (10 * CAPE * (rings(sewn.back).most + rings(sewn.front[0]!).most)) / (1.07 * ADULT) : 22;
 }
@@ -823,7 +825,7 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const body = fit.body = mannequin(measures(tallness(bust), bust), sewn.cape ? 0.2 : undefined);
     const spine = line([0, 0, 1], body.at.neck, [0, 0, 0]);
     const deep = (0.82 * around) / (2 * Math.PI);
-    const upper = PART.torso | PART.head | (parts.some((q) => q.tube && !sides.includes(q) && q.f.construction === 'flat') ? PART.armLeft | PART.armRight : 0);
+    const upper = PART.torso | PART.head | PART.armLeft | PART.armRight;
     // Il descend mieux sur les epaules qu'il n'y remonte ; mais ouvert devant, sa bordure doit rester sous la
     // tete, et monte sur un corps en rond, c'est ce corps qui remonterait
     const high = sewn.front.length > 1 || sewn.under ? 1 : HUNG;
@@ -887,9 +889,11 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
         fit.fair(q);
         continue;
       }
+      if (tall(q) < BORDER * rings(q.f).most) continue; // bordure d'emmanchure : elle suivra le bord
       const left = side > 0;
       const [a, b] = left ? [body.at.shoulderLeft, body.at.wristLeft] : [body.at.shoulderRight, body.at.wristRight];
       fit.follow(q, line([0, 0, 1], a, b), 1, left ? PART.armLeft : PART.armRight);
+      fit.clear(q, unit(add(b, a, -1)));
     }
     weight = WEIGHT;
   } else if (stand === 'torso' && gathered(fabrics)) {
@@ -934,11 +938,11 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
       fit.slip(early, spine, start, 1, 0, upper, deep);
       fit.follow(yoke, spine, 1, upper, deep);
     } else fit.slip(yoke, spine, down ? start : start + tall(yoke), down ? 1 : -1, Math.PI - back, upper, deep);
+    const over = sleeved(yoke);
     yoke.mesh.points.forEach((pt, i) => {
       const { row = 0, st = '' } = yoke.f.nodes[pt.node] ?? {};
-      // Le bras sort au bas de l'emmanchure : les mailles montees dessous et leurs voisines ne passent pas par-dessus lui
-      if (row > split || (row === split && st === 'co')) fit.meets[yoke.offset + i] = lower;
-      else if (row > ARMPIT * split) fit.meets[yoke.offset + i] = lower;
+      // Le bras sort au bas de l'emmanchure : les mailles montees dessous et leurs voisines ne passent pas par-dessus lui, la manche si
+      if (row > split || (row === split && st === 'co') || row > ARMPIT * split && !over.has(i)) fit.meets[yoke.offset + i] = lower;
     });
     if (below) fit.follow(below, spine, 1, lower, deep);
     for (const s of sleeves) {
@@ -1037,6 +1041,15 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const own = q.mesh.points.flatMap((pt, i) => (q.f.nodes[pt.node]?.row === row ? [q.tube!.height[i]!] : []));
     return own.length > 0 ? Math.max(...own) : tall(q);
   }
+}
+
+/** Mailles d'un empiecement laissees en attente pour les manches, et toutes celles d'en dessous. */
+function sleeved({ f, mesh }: Part): Set<number> {
+  const all = new Set(f.nodes.flatMap((n) => (n.st === 'hold' ? n.inputs.map((l) => mesh.ofLoop[l] ?? -1) : [])));
+  // Du dernier rang au premier : une maille vient toujours apres celles qu'elle prend
+  const below = mesh.links.filter((l) => l.dy !== 0).sort((a, b) => b.b - a.b);
+  for (const { a, b } of below) if (all.has(b)) all.add(a);
+  return all;
 }
 
 /** Fil de recuperation retire, dont une autre piece a repris les mailles : chaque maille du dessous, et celle du dessus dont elle est detachee. */

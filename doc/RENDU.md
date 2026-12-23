@@ -111,7 +111,7 @@ Corps en 5XL, Firefox sans carte graphique : premier dessin 3 s, en place 7,5 s,
 - **Pose** (`dress.ts`) : la pièce principale est enfilée, les autres partent des mailles auxquelles elles sont réunies, puis tout
   se met en place ensemble ; les mailles sont repoussées hors du corps (ADMM) et le tricot pèse. La taille du corps vient du
   nombre de mailles et de l'échantillon écrit dans les notes (`src/model/gauge.ts`), par les patrons de base comme par la lecture des PDF ;
-  à défaut, 22 mailles pour 10 cm, ou ce qui met un poncho en deux panneaux à la taille d'un adulte.
+  un ensemble (bonnet et moufles) a une ligne par ouvrage, qui le nomme (« Échantillon (Bonnet) : … »), et vaut pour les pièces de ce nom ; à défaut, 22 mailles pour 10 cm, ou ce qui met un poncho en deux panneaux à la taille d'un adulte.
 - **Au sol** (`laid`) : même départ, mais chaque maille est tenue sur la couche du devant ou du dos, selon le côté où elle regarde.
 - **Sommet fermé** (`drawn` de `dress.ts`) : les dernières mailles d'une pièce en rond (16 au plus, non reprises ailleurs) sont réunies,
   comme par le fil qu'on y passe pour serrer. Des tours de diminutions qui se suivent s'allongent (`DRAWN_ROW` de `mesh.ts`), sinon le
@@ -127,7 +127,7 @@ Une maille reprise par une autre pièce est dessinée d'après la maille qui la 
 
 Constructions posées : sans couture de haut en bas ou de bas en haut, commencée à plat puis fermée en rond (`opening`), dos et devant
 cousus ou montés sur un corps en rond (`panels`), gilet à deux devants (`cardigan`), fond de poche doublant un devant (`line`),
-bordure ou col relevé, ou cousu par son dernier rang, le long d'un bord (`edge`), i-cord le long d'un bord (`thread`),
+bordure ou col relevé, ou cousu par son dernier rang, le long d'un bord (`edge` ; bordure d'emmanchure comprise, même tricotée à plat puis refermée), i-cord le long d'un bord (`thread`),
 col à plat fermé par une couture, dressé autour du cou depuis l'encolure (`fair`), gilet commencé par les épaules, comme Scarlet
 (`shoulders`), parementure tricotée le long d'un bord (`band` ; tricot double : une seule épaisseur est dessinée). Un haut ouvert se ferme au milieu : le côté droit de qui le porte passe
 sur le gauche (`laps`). Épaules tombantes (Scarlet) : les devants passent sur le haut du bras, un peu écarté (`DROPPED`).
@@ -142,7 +142,7 @@ dessous, les côtés ouverts. Le col montant est dressé, pas rabattu ; les atta
 Un col ou une bordure dont la fin n'est pas lue n'empêche pas de montrer l'ouvrage (`readable`) : il est dessiné jusqu'où il est lu (DK847 : la
 bordure se répète par 12 mailles + 6, ce qui ne tombe pas juste dans trois de ses six tailles ; faute du patron).
 
-Limites : empiècement lu en partie (Søstrene), montré pièce par pièce ; plusieurs échantillons dans un patron : le premier vaut pour tout ; une pièce à plat n'est pas dessinée dans l'impression ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
+Limites : empiècement lu en partie, montré pièce par pièce ; mailles rabattues sous les bras que le patron ne dit pas de coudre (Søstrene) : laissées libres, l'écart reste sous 2 mailles environ ; une pièce à plat n'est pas dessinée dans l'impression ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
 graphique ou sur tablette.
 
 ### Régler la pose d'un ouvrage
@@ -166,7 +166,18 @@ graphique ou sur tablette.
 - **Gilet commencé par les épaules** (`shoulders`, Scarlet), au départ : le dernier rang du dos est mis de niveau (`levelled`), les panneaux passent
   devant ou derrière le bras (`aside` ; poussés vers l'extérieur, leurs mailles glissaient le long du bras et y restaient), la manche part du bord de
   l'emmanchure (`clear`, `root`). Écart le plus grand entre mailles voisines, XS : 34 → 1 ; les dix tailles sont à 1 au plus.
-  `aside`, `clear` et `root` essayés ensemble sur les pulls et gilets cousus : aucun gain, et 3544 et C402 se dégradent (1 → 18, 1,5 → 13) ; pas étendus.
+  `aside`, `clear` et `root` essayés ensemble sur les pulls et gilets cousus : aucun gain, et 3544 et C402 se dégradent (1 → 18, 1,5 → 13) ; `clear` seul
+  y est utile (voir « Tête de manche »).
+- **Bordure d'emmanchure** (3518, 4721) : tricotée à plat puis refermée, elle passait pour une manche, enfilée sur le bras où elle s'évasait et se
+  retournait. Une pièce plus basse que le cinquième de son tour (`BORDER` ; bordures lues : 0,11 au plus, manches : 1,1 au moins) suit le bord
+  (`edge`). Le bras reste à sa place dans l'emmanchure, même sans manche : sans lui, le bord s'enfonce dans l'épaule.
+- **Tête de manche** (pulls cousus) : enfilée sous le bord de l'emmanchure, la manche le retournait vers elle, et le calcul s'arrêtait avant que ce
+  creux ne s'efface. Elle part maintenant écartée le long du bras (`clear`), jusqu'à ne plus passer sous le bord. La tête de manche des patrons de base
+  n'y est pour rien : 0,98 à 1,08 fois la longueur du bord de l'emmanchure. Essayés sans gain : départ plus bas (`HUNG` 0 ou 2), `root` sur la
+  manche (elle se retourne). Reste un creux derrière l'épaule du DK847, net dans sa plus grande taille.
+- **Haut du bras d'un raglan** : juste au-dessus des mailles en attente, les derniers rangs de l'empiècement (`ARMPIT`) ignorent le bras, pour que le
+  dessous de bras passe sous lui ; les mailles de la manche, elles, doivent le rencontrer (`sleeved`), sinon elles rentrent dedans et font un bourrelet.
+- **Creux** : l'étirement ne les montre pas. Compter les liaisons où les normales de deux mailles voisines se rapprochent de plus de 15°.
 - **Talon rapporté** (chaussette depuis la pointe) : le fil de récupération retiré, les mailles du dessous et du dessus ne se tiennent plus (`opened`) ;
   laissées liées, le talon ne pouvait pas prendre sa poche. Il se place d'après ces mailles, non d'après leur rang, qui fait tout le tour.
   Écart le plus grand entre mailles voisines : 6,7 → 2,0.

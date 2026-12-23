@@ -4,7 +4,7 @@
 import type { Diagnostic } from '../model/diagnostics.ts';
 import { consumption, knitPiece } from '../model/fabric.ts';
 import type { Fabric } from '../model/fabric.ts';
-import { gaugeNote } from '../model/gauge.ts';
+import { gaugeNote, partOf } from '../model/gauge.ts';
 import { FORMAT, VERSION } from '../model/pattern.ts';
 import { isItemRepeat } from '../model/pattern.ts';
 import type { Item, Pattern, Row, Side, StitchItem } from '../model/pattern.ts';
@@ -18,9 +18,6 @@ import { firstStitches, foldRows, merged, unfoldRows } from './row_tools.ts';
 
 /** Rangs pour une maille de haut, quand l'echantillon ne donne que les mailles : jersey courant. */
 const ROWS_PER_STITCH = 4 / 3;
-
-/** Mots d'un nom, au singulier. */
-const stem = (s: string): string => s.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w !== '').map((w) => w.replace(/s$/, '')).join(' ');
 
 /** Grosseur des aiguilles, dans une phrase qui donne aussi l'echantillon : « 4 mm » n'est pas ce qu'il mesure. */
 const NEEDLES = /(?<![\d.,])1?\d(?:[.,]\d+)?\s*mm\b/gi;
@@ -128,30 +125,29 @@ export abstract class ProseRows extends Reader {
     return super.resolve(s);
   }
 
-  /** Echantillons propres a un ouvrage (« Hat: 17 sts and 23 rows = 4" ») : rangs pour 10 cm, par son nom. */
+  /** Rangs pour 10 cm propres a un ouvrage (« Hat: 17 sts and 23 rows = 4" »), par son nom. */
   private readonly gauges = new Map<string, number>();
   /** Rangs pour 10 cm du premier echantillon, que l'application montre. */
   protected firstGauge: number | undefined;
 
-  /** Premier echantillon du patron, tel qu'il le donne, pour 10 cm : pour ses notes. */
-  private swatch: { sts: number; rows?: number } | undefined;
+  /** Echantillons du patron, tels qu'il les donne, pour 10 cm : pour ses notes. */
+  private readonly swatches: { sts: number; rows: number | undefined; work: string | undefined }[] = [];
 
   /** Nom de l'ouvrage dont `s` est l'echantillon. */
   protected gaugeOf(s: string): string | undefined {
     const name = /^(\p{L}[\p{L} '’-]{1,28}?)\s*:/u.exec(s)?.[1];
-    return name !== undefined && !this.p.gauge.test(s) && this.p.row.test(s) && this.p.stitch.test(s) && LENGTH.test(s) ? stem(name) : undefined;
+    return name !== undefined && !this.p.gauge.test(s) && this.p.row.test(s) && this.p.stitch.test(s) && LENGTH.test(s) ? name : undefined;
   }
 
   /** Une section commence : l'echantillon de son ouvrage, s'il a le sien (« MITTENS », « Right mitten »). */
   protected useGauge(section: string): void {
-    const words = ` ${stem(section)} `;
-    for (const [name, rows] of this.gauges) if (words.includes(` ${name} `)) this.rows = rows;
+    for (const [work, rows] of this.gauges) if (partOf(work, section)) this.rows = rows;
   }
 
   protected readGauge(s: string): void {
     const own = this.gaugeOf(s);
     const [before, each] = [this.rows, this.perRow];
-    this.gaugeLine(s);
+    this.gaugeLine(s, own);
     if (own !== undefined && this.rows !== undefined && this.opts.rowsPer10 === undefined) {
       this.gauges.set(own, this.rows);
       if (before !== undefined) [this.rows, this.perRow] = [before, each];
@@ -159,7 +155,7 @@ export abstract class ProseRows extends Reader {
     this.firstGauge ??= this.rows;
   }
 
-  private gaugeLine(s: string): void {
+  private gaugeLine(s: string, work?: string): void {
     const cm = /(\d+(?:[.,]\d+)?)\s*cm\b/i.exec(s);
     const inch = LENGTH.exec(s.replace(NEEDLES, ''));
     const over = cm ? Number((cm[1] as string).replace(',', '.')) : inch ? centimetres(inch) : 10;
@@ -170,7 +166,7 @@ export abstract class ProseRows extends Reader {
     const sts = each[each.length === this.variants.length ? this.opts.variant ?? 0 : 0];
     const n = sts && Number((sts[1] as string).replace(',', '.'));
     if (rows && n) this.perRow = n / Number(rows[1]);
-    if (n) this.swatch ??= { sts: n * 10 / over, ...(rows ? { rows: Number(rows[1]) * 10 / over } : {}) };
+    if (n) this.swatches.push({ sts: n * 10 / over, rows: rows ? Number(rows[1]) * 10 / over : undefined, work });
     if (this.opts.rowsPer10 !== undefined) return;
     if (rows) this.rows = Number(rows[1]) * 10 / over;
     else if (n) {
@@ -182,7 +178,14 @@ export abstract class ProseRows extends Reader {
 
   override finish(): void {
     super.finish();
-    if (this.swatch) this.notes.push(gaugeNote(this.swatch.sts, this.opts.rowsPer10 ?? this.swatch.rows));
+    const [first, ...others] = this.swatches;
+    if (!first) return;
+    const knitted = (work: string | undefined): work is string => work !== undefined && this.drafts.some((d) => partOf(work, d.piece.name));
+    const own = others.filter(({ work }, i) => knitted(work) && work !== first.work && others.findIndex((x) => x.work === work) === i);
+    for (const { sts, rows, work } of [first, ...own]) {
+      // Un seul echantillon ne nomme pas son ouvrage
+      this.notes.push(gaugeNote(sts, this.opts.rowsPer10 ?? rows, own.length > 0 && knitted(work) ? work : undefined));
+    }
   }
 
   /** Rangs pour une longueur ; signale la conversion, ou son impossibilite. */

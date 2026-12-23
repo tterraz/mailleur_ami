@@ -653,6 +653,75 @@ test('le corps suit l\'echantillon : le meme pull en mailles deux fois plus larg
   close(neck(11), 154, 10, 'encolure en mailles deux fois plus larges');
 });
 
+test('ensemble : chaque ouvrage a le corps de son echantillon', () => {
+  const [hat, hand] = [made('hat', 'Enfant'), made('mittens', 'Enfant 4 ans')];
+  const start = (p: Pattern, i: number): Float64Array => {
+    const g = garments(p, assemble(p).fabrics)[i]!;
+    return (new Dressing(g.pattern, g.fabrics, g.stand) as unknown as { outfit: Outfit }).outfit.start.at;
+  };
+  const both: Pattern = { ...hat, pieces: [...hat.pieces, ...hand.pieces], joins: [...(hat.joins ?? []), ...(hand.joins ?? [])],
+    notes: [gaugeNote(11, 15, 'Bonnet'), gaugeNote(22, 30, 'Moufles')].join('\n') };
+  assert.deepEqual(start(both, 1), start(hand, 0), 'moufles');
+  assert.deepEqual(start(both, 0), start({ ...hat, notes: gaugeNote(11, 15) }, 0), 'bonnet');
+});
+
+/** Creux de l'ouvrage porte : liaisons ou le tricot se plie vers le corps de plus de 15 degres d'une maille a l'autre. */
+function hollows(p: Pattern): number {
+  const { fabrics } = assemble(p);
+  assert.deepEqual(fabrics.flatMap((f) => f.diagnostics), []);
+  const job = new Dressing(p, fabrics, standFor(p, fabrics));
+  for (let i = 0; i < MOST && !job.done; i++) job.step();
+  const { outfit: { links }, settling } = job as unknown as { outfit: Outfit; settling: { shape(): Shape } };
+  const { at, u, v } = settling.shape();
+  const normal = (i: number): V => {
+    const [a, b] = [three(u, i), three(v, i)];
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  };
+  return links.filter(({ a, b, dx, dy }) => {
+    const [m, n] = [normal(a), normal(b)];
+    return (dx !== 0 || dy !== 0) && dot(m, n) < Math.cos(Math.PI / 12) && dot(minus(n, m), minus(three(at, b), three(at, a))) < 0;
+  }).length;
+}
+
+test('bordure d\'emmanchure tricotee a plat, decrite une fois : elle suit le bord, sans pli', () => {
+  const vest = made('vest', 'Enfant 2 ans');
+  const name = 'Bord d\'emmanchure 1';
+  const sources = vest.pieces.find((q) => q.name === name)!.start as { n: number }[];
+  let after = 0;
+  // Cousue au bord par son dernier rang, puis refermee : une manche, a sa seule forme
+  const seams = sources.map((b) => ({ join: 'sew', a: { take: 'needle', of: name, n: b.n, after: (after += b.n) - b.n }, b }));
+  const band = { name, construction: 'flat', castOn: { n: after }, rows: [{ repeat: [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }], times: 4 }] };
+  const end = (take: string): object => ({ take, of: name, n: 8, rows: [1, 8] });
+  const p = { ...vest, pieces: vest.pieces.filter((q) => q.name !== 'Bord d\'emmanchure 2').map((q) => (q.name === name ? band : q)),
+    joins: [...vest.joins!, ...seams, { join: 'sew', a: end('right-edge'), b: end('left-edge') }] } as unknown as Pattern;
+  const n = hollows(p);
+  assert.ok(n < 10, `${n} creux`);
+});
+
+test('manche cousue : au depart, elle ne passe pas sous le bord de l\'emmanchure', () => {
+  const p = made('pull', 'Femme S');
+  const { fabrics } = assemble(p);
+  const { outfit: { links }, settling } = new Dressing(p, fabrics, 'torso') as unknown as { outfit: Outfit; settling: { shape(): Shape } };
+  const { at } = settling.shape();
+  const nodes = fabrics.flatMap((f) => buildMesh(f, f.construction === 'round').points.map((q) => ({ piece: f.piece, row: f.nodes[q.node]?.row ?? 0 })));
+  const middle = (piece: string, row: number): V => mean(nodes.flatMap((n, i) => (n.piece === piece && n.row === row ? [three(at, i)] : [])));
+  const out = ['Manche 1', 'Manche 2'].flatMap((name) => {
+    // Vers la main, le long du bras ; de combien chaque maille de la manche y depasse celle du bord ou elle se coud
+    const arm = minus(middle(name, 1), middle(name, 20));
+    return links.filter((l) => (nodes[l.a]!.piece === name) !== (nodes[l.b]!.piece === name)).map(({ a, b }) => {
+      const [sleeve, edge] = nodes[a]!.piece === name ? [a, b] : [b, a];
+      return dot(minus(three(at, sleeve), three(at, edge)), arm) / Math.hypot(...arm);
+    });
+  });
+  assert.ok(out.length > 100);
+  assert.ok(Math.min(...out) > -0.1, `manche de ${-Math.min(...out)} sous le bord`);
+});
+
+test('raglan de haut en bas : le bras porte la manche jusqu\'au bas de l\'empiecement, sans bourrelet', () => {
+  const n = hollows(made('raglan', 'Enfant 2 ans'));
+  assert.ok(n < 15, `${n} creux`);
+});
+
 /** Angles des mailles de l'aiguille apres chaque rang (0 : montage), dans l'ordre du tricot vu de l'endroit, pour une piece a plat enroulee. */
 function rolled(castOn: number, rows: object[]): number[][] {
   const [f] = knitPattern({ ...bonnet, pieces: [{ name: 'Piece', construction: 'flat', castOn: { n: castOn }, rows }], joins: [] } as unknown as Pattern) as [Fabric];
