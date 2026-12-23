@@ -254,7 +254,7 @@ class Knitter {
       this.fatal('nothing-below', `« ${d.fr.abbr} » au-dessus d'une maille montée : il n'y a pas de maille en dessous`, source.path);
     }
     const outputs = d.outputs.map((o) => this.newLoop(id, o, inputs, yarn));
-    this.fabric.nodes.push({ id, st: d.id, row: this.rowNumber, side: this.side(), inputs, outputs, ...(d.id === 'yobo' && yarn !== undefined ? { yarn } : {}), source });
+    this.fabric.nodes.push({ id, st: d.id, row: this.rowNumber, side: this.side(), inputs, outputs, ...(d.closes && yarn !== undefined ? { yarn } : {}), source });
     this.rowNodes.push(id);
     this.out.push(...outputs);
     return outputs;

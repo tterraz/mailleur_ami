@@ -51,6 +51,8 @@ export interface Span {
   /** Etiquettes du premier et du dernier rang (« 3 », « decreasing a ») ; absentes pour un rang sans numero. */
   firstLabel?: string;
   lastLabel?: string;
+  /** Etiquette du rang ou finit une repetition : « rangs 13 à 14 encore 2 fois » finit au rang 18. */
+  reached?: string;
 }
 
 export interface Draft {
@@ -754,7 +756,8 @@ export class Reader {
     const last = labels[labels.length - 1] as string;
     let k = d.spans.length - 1;
     while (k >= 0 && d.spans[k]?.firstLabel !== first) k--;
-    const before = k >= 0 && d.spans[d.spans.length - 1]?.lastLabel === last; // ces rangs viennent juste avant
+    const end = d.spans[d.spans.length - 1];
+    const before = k >= 0 && (end?.lastLabel === last || end?.reached === last); // ces rangs viennent juste avant
     let tail: { times?: number } | undefined;
     if (/\buntil\b|jusqu/i.test(tailText)) {
       const more = this.untilMeasure(m[5] as string, labels.length, before ? Reader.unfolded(d.spans.slice(k).map((g) => g.block)) : 0);
@@ -777,8 +780,8 @@ export class Reader {
     if (before) {
       const group = d.spans.splice(k);
       const blocks = group.map((g) => g.block);
-      d.spans.push({ block: { repeat: blocks, times: more + 1 }, firstLabel: first, lastLabel: last });
       d.next += Reader.unfolded(blocks) * more;
+      d.spans.push({ block: { repeat: blocks, times: more + 1 }, firstLabel: first, lastLabel: last, reached: this.label(prefix, String(d.next - 1)) });
       return;
     }
     // Rangs ecrits plus haut : on en tricote de nouveau une copie.

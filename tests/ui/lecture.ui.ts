@@ -3,9 +3,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { KEYS } from './firefox.ts';
-import { capture, cell, choose, click, count, drop, key, page, text } from './harness.ts';
+import { capture, cell, choose, click, count, drop, key, page, sample, text } from './harness.ts';
 
-test('page ouverte sur le premier exemple, sans selection', async () => {
+await sample('plumes_eventail');
+
+test('patron ouvert : comptes, aucune selection', async () => {
   assert.match(await text('#title'), /plumes/);
   assert.match(await text('#check'), /12 rangs, 36 m\. : comptes justes/);
   assert.equal(await count('.overlay rect'), 0);
@@ -55,7 +57,7 @@ test('zoom : la selection suit', async () => {
   const before = await page.eval<number>('document.querySelector(".overlay .sel").getBoundingClientRect().width');
   await click('.tab', '+');
   assert.ok(await page.eval<number>('document.querySelector(".overlay .sel").getBoundingClientRect().width') > before);
-  await click('.tab', 'Ajuster');
+  await click('.tab', 'Recadrer');
 });
 
 test('grand diagramme et notes longues : ouverts sur la premiere maille et sur la piece', async () => {
@@ -97,7 +99,7 @@ test('fichier qui n\'est pas un PDF lisible : dit, patron garde', async () => {
 });
 
 test('exports : fichiers produits', async () => {
-  await choose('examples', 'Bonnet');
+  await sample('bonnet');
   await page.eval(`(() => { window.sorties = []; const f = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () { if (!this.download) return f.call(this);
       window.sorties.push(fetch(this.href).then((r) => r.blob()).then((b) => [this.download, b.type, b.size])); };

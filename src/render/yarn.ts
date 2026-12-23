@@ -4,9 +4,10 @@
 // couche ; ses morceaux ont la meme teinte, sauf ceux du dos, dont le raccord est cache sous un autre brin.
 
 import type { Fabric, Loop, StitchNode } from '../model/fabric.ts';
-import { faceOf, parents, through } from './mesh.ts';
+import { faceOf, parents } from './mesh.ts';
 import type { Mesh } from './mesh.ts';
 import type { Layout } from './relax.ts';
+import { weave } from './weave.ts';
 
 /** Partie du brin. */
 export type Part = 'foot' | 'leg' | 'head' | 'float' | 'chain';
@@ -18,7 +19,12 @@ export const LAYER = {
   deep: 1,
   /** Bouts de ces brins qu'on voit dans la boucle d'en dessous. */
   under: 2,
+  /** Colonne envers d'une cote, au fond : tetes, puis pieds plus bas (`lowBump`). */
+  low: 2.5,
   head: 3, headOver: 4,
+  /** Jambes d'une maille endroit prise a l'envers au rang suivant : en creux, entre les bosses (point de riz, mousse). */
+  sunk: 4.5,
+  lowBump: 4.7,
   leg: 5, legOver: 6,
   /** Pieds des mailles envers. */
   bump: 7,
@@ -69,6 +75,8 @@ const HEAD = 0.2;
 /** Bout du fil au bord, depuis le milieu de la maille. */
 const EDGE = 0.42;
 const FOOT = 0.17;
+/** Entre deux mailles envers, l'arc du bas descend plus : il s'emboite dans l'arc du haut du rang d'en dessous. */
+const PURL_FOOT = 0.32;
 /** Un jete n'a pas de jambes a lui : son brin passe d'une voisine a l'autre au-dessus du jour. */
 const YARN_OVER = 0.5;
 /** Une diminution resserre les tetes qu'elle prend ensemble : part de leur ecart qui reste. */
@@ -82,6 +90,8 @@ const HALF = 0.5;
 const HIDDEN = 0.3;
 const TOP = 0.72;
 const JOINT = 0.04;
+/** Part du pied d'une maille envers cachee derriere sa voisine endroit. */
+const GRAIN = 0.3;
 
 interface P {
   x: number;
@@ -129,27 +139,15 @@ export function drawYarn(f: Fabric, mesh: Mesh, layout: Layout): Drawing {
   const { points, ofLoop } = mesh;
   const where = (i: number): P => ({ x: (layout.x[i] ?? 0) + MARGIN, y: (layout.y[i] ?? 0) + MARGIN });
   const angle = (i: number): number => layout.angle[i] ?? 0;
-  /** Boucle -> point tricote qui la prend. */
-  const taker = new Map<number, StitchNode>();
-  for (const { node } of points) for (const l of f.nodes[node]?.inputs ?? []) taker.set(l, f.nodes[node] as StitchNode);
-
-  /** Boucle lachee par la maille double qui la prend : un brin, sans maille. */
-  const dropped = (l: Loop): Loop | undefined => {
-    const t = f.loops[taker.get(l.id)?.outputs[0] ?? -1];
-    return t?.below && through(f, t) !== l.id ? t : undefined;
-  };
+  const { taker, dropped, over, next, roots, hollow } = weave(f, mesh);
 
   // Base de chaque point : la ou il traverse les boucles qu'il prend.
   const base = points.map((p, i): P => {
-    const l = p.loop === undefined ? undefined : f.loops[p.loop] as Loop;
-    const from = (l ? (l.below ? [through(f, l) ?? -1] : parents(l, beside)) : (f.nodes[p.node]?.inputs ?? [])).map((q) => ofLoop[q] ?? -1).filter((q) => q >= 0);
+    const { from, shift } = roots(p);
     if (from.length === 0) return new Frame(angle(i)).at(where(i), 0, -0.7);
     const sum = from.map(where).reduce((a, b) => ({ x: a.x + b.x, y: a.y + b.y }));
     const mean = { x: sum.x / from.length, y: sum.y / from.length };
-    // Plusieurs mailles dans une : cote a cote dans la meme boucle
-    const twins = l ? (f.nodes[p.node]?.outputs ?? []).filter((o) => f.loops[o]?.from[0] === l.from[0]) : [];
-    const k = p.loop === undefined ? 0 : twins.indexOf(p.loop) - (twins.length - 1) / 2;
-    return twins.length > 1 ? new Frame(angle(i)).at(mean, p.dir * k * 0.3, 0) : mean;
+    return shift === 0 ? mean : new Frame(angle(i)).at(mean, shift, 0);
   });
   /** Pied d'une maille dans sa colonne : une torsade prend ses boucles ailleurs, mais le fil du rang suit les colonnes. */
   const seat = points.map((p, i): P => (p.loop !== undefined && f.loops[p.loop]?.cross
@@ -164,22 +162,6 @@ export function drawYarn(f: Fabric, mesh: Mesh, layout: Layout): Drawing {
     const to = base[ofLoop[t.outputs[0] as number] ?? -1];
     return to ? { x: to.x + GATHER * (at.x - to.x), y: to.y + GATHER * (at.y - to.y) } : at;
   };
-  /** Vrai si la diminution qui prend cette boucle la met devant les autres. */
-  const over = (loop: number): boolean => {
-    const t = taker.get(loop);
-    const lean = t && f.loops[t.outputs[0] ?? -1]?.lean;
-    if (!t || !lean || t.inputs.length < 2) return false;
-    const k = t.inputs.filter((l) => !beside.has(l)).indexOf(loop);
-    const n = t.inputs.length;
-    const fromRight = t.side === 'WS' ? n - 1 - k : k;
-    return fromRight === (lean === 'right' ? n - 1 : lean === 'left' ? 0 : (n - 1) / 2);
-  };
-
-  const next = points.map(() => -1);
-  points.forEach((p, i) => {
-    if (p.before !== undefined) next[p.before] = i;
-  });
-
   points.forEach((p, i) => {
     const n = f.nodes[p.node] as StitchNode;
     const at = where(i);
@@ -196,9 +178,14 @@ export function drawYarn(f: Fabric, mesh: Mesh, layout: Layout): Drawing {
     const [before, after] = [p.before ?? -1, next[i] as number];
     const [left, right] = p.dir === -1 ? [after, before] : [before, after];
     /** Milieu du fil entre deux mailles voisines ; au bord, il s'arrete a une demi-maille. */
+    const purlAt = (j: number): boolean => {
+      const l = f.loops[points[j]?.loop ?? -1];
+      return l !== undefined && faceOf(f, l) === 'purl';
+    };
     const between = (j: number, side: 1 | -1): P => {
       const [o, own] = [seat[j], seat[i] as P];
-      return o ? new Frame((angle(i) + angle(j)) / 2).at({ x: (own.x + o.x) / 2, y: (own.y + o.y) / 2 }, 0, -FOOT) : fr.at(own, side * EDGE, -FOOT);
+      const drop = purlAt(i) && purlAt(j) ? PURL_FOOT : FOOT;
+      return o ? new Frame((angle(i) + angle(j)) / 2).at({ x: (own.x + o.x) / 2, y: (own.y + o.y) / 2 }, 0, -drop) : fr.at(own, side * EDGE, -FOOT);
     };
 
     // Lisiere : le fil remonte du dernier point du rang d'avant.
@@ -243,6 +230,13 @@ export function drawYarn(f: Fabric, mesh: Mesh, layout: Layout): Drawing {
     const cross = loop?.twisted === true ? -1 : 1;
     const isOver = end !== undefined && over(end);
     const purl = face === 'purl';
+    const taken = end === undefined ? undefined : f.loops[taker.get(end)?.outputs[0] ?? -1];
+    const sunk = !purl && !cable && taken !== undefined && faceOf(f, taken) === 'purl';
+    /** Voisine endroit : la bosse s'arrete a sa colonne, le fil passe derriere. */
+    const alone = (j: number): boolean => {
+      const l = f.loops[points[j]?.loop ?? -1];
+      return l !== undefined && faceOf(f, l) === 'knit';
+    };
     /** Mailles de devant d'une torsade : la premiere prise passe dessus. */
     const rank = loop ? 0.9 * (1 - (n.outputs.indexOf(loop.id) + 1) / (n.outputs.length + 1)) : 0;
     const tall = Math.hypot(h.x - b.x, h.y - b.y);
@@ -250,7 +244,7 @@ export function drawYarn(f: Fabric, mesh: Mesh, layout: Layout): Drawing {
     for (const side of [-1, 1] as const) {
       const neck = fr.at(b, side * open * cross, 0);
       const foot = between(side === -1 ? left : right, side);
-      const down = curve(foot, fr.at(foot, -side * 0.2, 0), fr.at(neck, side * cross * 0.04, -FOOT * 0.9), neck);
+      const down = curve(foot, fr.at(foot, -side * 0.2, 0), fr.at(neck, side * cross * 0.04, purl ? -PURL_FOOT * 0.7 : -FOOT * 0.9), neck);
       const shoulder = fh.at(h, side * SHOULDER, 0.02);
       const lean = { x: h.x - b.x, y: h.y - b.y };
       const up = cable ? curve(neck, { x: neck.x + lean.x * 0.15, y: neck.y + lean.y * 0.4 },
@@ -261,7 +255,9 @@ export function drawYarn(f: Fabric, mesh: Mesh, layout: Layout): Drawing {
         add('leg', LAYER.deep, up);
       } else if (purl) {
         // Pieds devant, puis la jambe passe sous la tete d'en dessous
-        add('foot', cable ? LAYER.under : LAYER.bump, down);
+        const cut = !cable && alone(side === -1 ? left : right) ? GRAIN : 0;
+        if (cut > 0) add('foot', LAYER.deep, slice(down, 0, cut + JOINT));
+        add('foot', cable ? LAYER.under : hollow[i] ? LAYER.lowBump : LAYER.bump, cut > 0 ? slice(down, cut, 1) : down);
         add('leg', LAYER.under, slice(up, 0, HIDDEN));
         add('leg', LAYER.deep, slice(up, HIDDEN - JOINT, 1));
       } else {
@@ -269,12 +265,12 @@ export function drawYarn(f: Fabric, mesh: Mesh, layout: Layout): Drawing {
         add('foot', LAYER.deep, slice(down, 0, HALF + JOINT));
         add('foot', LAYER.under, slice(down, HALF, 1));
         add('leg', isOver ? LAYER.headOver : LAYER.head, slice(up, TOP, 1));
-        add('leg', cable === 'front' ? LAYER.cable + rank : isOver ? LAYER.legOver : LAYER.leg, slice(up, 0, TOP + JOINT));
+        add('leg', cable === 'front' ? LAYER.cable + rank : isOver ? LAYER.legOver : sunk ? LAYER.sunk : LAYER.leg, slice(up, 0, TOP + JOINT));
       }
     }
     if (loop) {
       const [l, r] = [fh.at(h, -SHOULDER, 0.02), fh.at(h, SHOULDER, 0.02)];
-      add('head', isOver ? LAYER.headOver : LAYER.head, curve(l, fh.at(l, 0, HEAD * 1.3), fh.at(r, 0, HEAD * 1.3), r));
+      add('head', isOver ? LAYER.headOver : hollow[i] ? LAYER.low : LAYER.head, curve(l, fh.at(l, 0, HEAD * 1.3), fh.at(r, 0, HEAD * 1.3), r));
     } else {
       // Maille rabattue : chainette couchee sur la voisine
       const to = after >= 0 ? where(after) : fr.at(at, p.dir * 0.7, 0);

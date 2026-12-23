@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { KEYS } from './firefox.ts';
-import { capture, cell, choose, click, count, drop, key, page, pick, text } from './harness.ts';
+import { capture, cell, click, count, drop, enter, key, page, pick, sample, text } from './harness.ts';
+
+await enter();
 
 const lines = (): Promise<string[]> => page.eval('[...document.querySelectorAll("#text .line")].map((l) => l.textContent).filter((l) => /^(Monter|Rang|Tour|Rép)/.test(l))');
 const put = (name: string): Promise<void> => click(`.st[aria-label="${name}"]`);
@@ -121,11 +123,12 @@ test('teinte d\'un fil : changee partout sans toucher aux mailles, annulable, ga
 
 test('ouvrir un autre patron s\'annule ; patron modifie retrouve a la reouverture', async () => {
   const before = await lines();
-  await choose('examples', 'Bonnet');
+  await sample('bonnet');
   assert.match(await text('#title'), /Bonnet/);
   await key(KEYS.escape);
   await key('z', KEYS.control);
   assert.deepEqual(await lines(), before);
   await page.reload();
+  await enter();
   assert.deepEqual(await lines(), before);
 });

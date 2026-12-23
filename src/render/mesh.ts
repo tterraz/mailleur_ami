@@ -36,13 +36,19 @@ export type Face = 'knit' | 'purl' | 'plain';
 const ROW = 0.73;
 /** Un rang de point mousse : autant de cotes que de mailles dans un carre, deux rangs par cote. */
 const GARTER_ROW = 0.5;
+/** Point de riz : la maille change d'aspect d'un rang a l'autre et d'une colonne a l'autre. */
+const SEED_ROW = 0.54;
 /** Une maille glissee tire sur sa colonne. */
 const SLIP_ROW = 0.55;
+/** Tricot double, deux epaisseurs a la fois : un rang tricote une maille sur deux, le suivant les autres ; il en faut deux par tour. */
+const HALF_ROW = ROW / 2;
 /** Une maille double aussi : elle part du rang d'en dessous. */
 const DOUBLE_ROW = 0.45;
-/** Deux mailles voisines d'aspect different se rapprochent (cotes) ; etirees, elles s'ecartent. */
-const RIB = 0.85;
+/** Deux colonnes voisines d'aspect different se rapprochent (cotes) ; etirees, elles s'ecartent. */
+const RIB = 0.68;
 const CLOSED_ROW = 0.45;
+/** Un tour qui perd tant de mailles qu'un disque plat n'y suffit pas s'allonge, au plus jusque-la (sommet d'un bonnet). */
+const DRAWN_ROW = 1.3;
 /** Torsade : le croisement tire les mailles l'une vers l'autre (part de l'ecart gardee) et allonge le rang. */
 const CROSSED = 0.6;
 const CABLE_ROW = 0.95;
@@ -78,7 +84,8 @@ export function through(f: Fabric, l: Loop): number | undefined {
   return p && l.below && p.from.length === 1 && p.kind !== 'slip' ? through(f, p) : p?.id;
 }
 
-export function buildMesh(f: Fabric): Mesh {
+/** `closed` : piece en rond refermee, le fil passe d'un tour au suivant et sous les mailles en attente. */
+export function buildMesh(f: Fabric, closed = false): Mesh {
   const points: MeshPoint[] = [];
   const links: Link[] = [];
   const ofLoop = f.loops.map(() => -1);
@@ -86,14 +93,17 @@ export function buildMesh(f: Fabric): Mesh {
   const faces = f.loops.map((l) => faceOf(f, l));
 
   /** Point precedent du rang et son aspect ; undefined apres une coupure (montage, mailles en attente). */
-  let last: { point: number; face: Face; yo: boolean } | undefined;
+  let last: { point: number; face: Face; yo: boolean; steady: boolean } | undefined;
   /** -1 : on avance vers la gauche (rang endroit) ; 1 : vers la droite. */
   const place = (p: Omit<MeshPoint, 'dir' | 'before'>, face: Face, dir: 1 | -1): number => {
     const i = points.push({ ...p, dir, ...(last ? { before: last.point } : {}) }) - 1;
     const yo = p.loop !== undefined && f.loops[p.loop]?.kind === 'yarnover';
     const chained = f.nodes[p.node]?.st === 'yobo' || f.nodes[points[last?.point ?? -1]?.node ?? -1]?.st === 'yobo';
-    if (last) links.push({ a: last.point, b: i, dx: dir * (chained ? CHAINED : yo || last.yo ? EYELET : differ(last.face, face) ? RIB : 1), dy: 0 });
-    last = { point: i, face, yo };
+    const under = f.loops[f.loops[p.loop ?? -1]?.from[0] ?? -1];
+    /** Meme aspect que la maille d'en dessous : une cote ; au point de riz, rien ne se resserre. */
+    const steady = !under || !differ(faces[under.id] as Face, face);
+    if (last) links.push({ a: last.point, b: i, dx: dir * (chained ? CHAINED : yo || last.yo ? EYELET : differ(last.face, face) && (steady || last.steady) ? RIB : 1), dy: 0 });
+    last = { point: i, face, yo, steady };
     return i;
   };
 
@@ -101,6 +111,11 @@ export function buildMesh(f: Fabric): Mesh {
     const node = f.loops[id]?.node;
     if (node !== undefined) ofLoop[id] = place({ node, loop: id }, 'plain', -1);
   }
+  /** Hauteur que demande le tour en cours. */
+  let least = 0;
+  /** Le rang en cours glisse les mailles que le precedent a tricotees, et tricote les autres. */
+  let double = false;
+  const slipped = (id: number | undefined): boolean => f.loops[id ?? -1]?.kind === 'slip';
   const work = (n: StitchNode): void => {
     const dir = n.side === 'WS' ? 1 : -1;
     const inputs = n.inputs.filter((l) => !beside.has(l));
@@ -108,20 +123,22 @@ export function buildMesh(f: Fabric): Mesh {
     n.outputs.forEach((id, j) => {
       const l = f.loops[id] as Loop;
       const face = faces[id] as Face;
+      const after = f.loops[id + 1]; // au bord, la voisine est la suivante
+      const mixed = differ(last?.face ?? (after && f.nodes[after.node]?.row === n.row ? faces[after.id] as Face : 'plain'), face);
       const i = place({ node: n.id, loop: id }, face, dir);
       ofLoop[id] = i;
       for (const p of parents(l, beside)) {
         const from = ofLoop[p] ?? -1;
         if (from < 0) continue;
         const shift = (j - mid(n.outputs.length)) - (inputs.indexOf(p) - mid(inputs.length));
-        const dy = l.kind === 'slip' ? SLIP_ROW : l.below ? DOUBLE_ROW : differ(faces[p] as Face, face) ? GARTER_ROW : ROW;
+        const dy = double ? HALF_ROW : l.kind === 'slip' ? SLIP_ROW : l.below ? DOUBLE_ROW : differ(faces[p] as Face, face) ? (mixed ? SEED_ROW : GARTER_ROW) : ROW;
         const kept = l.cross ? CROSSED : l.from.length > 1 ? GATHERED : 1;
-        links.push({ a: from, b: i, dx: dir * shift * kept, dy: l.cross ? CABLE_ROW : dy });
+        links.push({ a: from, b: i, dx: dir * shift * kept, dy: l.cross ? CABLE_ROW : Math.max(dy, least) });
       }
     });
     if (n.outputs.length > 0) return;
     if (n.st === 'hold') {
-      last = undefined;
+      if (!closed) last = undefined;
       return;
     }
     const i = place({ node: n.id }, 'plain', dir);
@@ -130,11 +147,25 @@ export function buildMesh(f: Fabric): Mesh {
       if (from >= 0) links.push({ a: from, b: i, dx: -dir * (k - mid(inputs.length)), dy: CLOSED_ROW });
     });
   };
+  let turned = false;
+  /** Mailles perdues au tour d'avant. */
+  let before = 0;
   for (const r of f.rows) {
     if (!r.needle) break; // le calcul s'est arrete dans ce rang
-    last = undefined;
+    if (!closed || turned) last = undefined;
+    turned = r.turned;
+    const lost = closed && !r.turned ? r.nodes.reduce((s, id) => {
+      const n = f.nodes[id] as StitchNode;
+      return s + (n.outputs.length > 0 ? n.inputs.length - n.outputs.length : 0);
+    }, 0) : 0;
+    least = lost > 0 ? Math.min(DRAWN_ROW, lost / (2 * Math.PI) - (before > 0 ? 0 : ROW)) : 0; // un tour uni entre deux suffit d'ordinaire
+    before = lost;
+    const made = r.nodes.flatMap((id) => f.nodes[id]!.outputs.slice(0, 1)).map((id) => f.loops[id] as Loop);
+    const swaps = made.filter((l) => slipped(l.id) !== slipped(l.from[0])).length;
+    const share = made.filter((l) => slipped(l.id)).length / made.length;
+    double = swaps > 0.85 * made.length && share > 0.35 && share < 0.65;
     r.nodes.forEach((id, i) => {
-      if (i === r.crossed) last = undefined; // de l'autre cote du debut du tour
+      if (i === r.crossed && !closed) last = undefined; // de l'autre cote du debut du tour
       work(f.nodes[id] as StitchNode);
     });
   }

@@ -1,31 +1,63 @@
-// Fenetre « Nouveau… » : rectangle de jersey, ou patron de base calcule d'apres un echantillon et des mesures.
+// Fenetre « Nouveau… » : rectangle, ou patron de base calcule d'apres un echantillon et des mesures.
 
-import { BASES, basePattern } from '../base/index.ts';
-import type { Base, Values } from '../base/index.ts';
-import { EditRefused, newPattern } from '../edit/index.ts';
+import { yardage } from '../app/index.ts';
+import { BASES, JERSEY, PLAIN, RIBS, TEXTURES, basePattern, newPattern } from '../base/index.ts';
+import type { Base, Gauge, Style, Texture, Values } from '../base/index.ts';
+import { EditRefused, MAIN_YARN } from '../edit/index.ts';
+import { assemble } from '../model/index.ts';
 import type { Pattern } from '../model/index.ts';
 import { byId, h } from './dom.ts';
+import { clearPreview, drawPreview } from './preview.ts';
+
+/** Attente avant de dessiner, pour ne pas le faire a chaque chiffre tape (ms). */
+const PAUSE = 150;
+/** Echantillon d'un rectangle, qui n'en demande pas. */
+const USUAL: Gauge = { sts: 22, rows: 30 };
 
 /** Taille proposee a l'ouverture, au milieu de la liste. */
 const middle = (base: Base): number => Math.floor(base.sizes.length / 2);
+
+/** Ouvrages ranges par familles. */
+const families = (): HTMLOptGroupElement[] => [...new Set(BASES.map((b) => b.family))].map((label) =>
+  h('optgroup', { label }, ...BASES.filter((b) => b.family === label).map((b) => h('option', { textContent: b.title, value: b.id }))));
+
+/** Chaussettes, moufles : la note de l'ouvrage dit d'en faire deux. */
+const PAIR = /En faire deux/;
+
+function yarnNeeded(metres: ReadonlyMap<string, number>, p: Pattern): string {
+  const pair = PAIR.test(p.notes ?? '');
+  const about = (m: number): string => `${Math.max(10, Math.ceil((m * (pair ? 2 : 1)) / 10) * 10).toLocaleString('fr-FR')} m`;
+  const each = [...metres].sort(([a], [b]) => (a === MAIN_YARN ? -1 : b === MAIN_YARN ? 1 : 0))
+    .map(([id, m]) => (metres.size > 1 ? `${p.yarns?.[id]?.name ?? id} ${about(m)}` : about(m)));
+  return `Fil${pair ? ' pour la paire' : ''} : environ ${each.join(', ')}. Estimation d'après l'échantillon : prévoir une marge.`;
+}
 
 export class CreateDialog {
   private readonly dialog = byId('create') as HTMLDialogElement;
   private readonly form = byId('create-form') as HTMLFormElement;
   private readonly base = this.control<HTMLSelectElement>('base');
   private readonly size = this.control<HTMLSelectElement>('size');
+  private readonly texture = this.control<HTMLSelectElement>('texture');
+  private readonly rib = this.control<HTMLSelectElement>('rib');
   private readonly plain = byId('create-plain') as HTMLFieldSetElement;
   private readonly made = byId('create-base') as HTMLFieldSetElement;
   private readonly facts = byId('create-facts');
+  private readonly yarn = byId('create-yarn');
+  private readonly preview = byId('create-preview') as HTMLCanvasElement;
   private fields = new Map<string, HTMLInputElement>();
+  private variants: HTMLSelectElement[] = [];
+  /** Mesures de la taille et des choix montres, avant toute correction. */
+  private proposed: Values = {};
+  private waiting: ReturnType<typeof setTimeout> | undefined;
   private readonly done: (p: Pattern) => void;
 
   constructor(done: (p: Pattern) => void) {
     this.done = done;
-    this.base.append(h('option', { textContent: 'Rectangle de jersey', value: '' }), ...BASES.map((b) => h('option', { textContent: b.title, value: b.id })));
+    this.base.append(h('option', { textContent: 'Rectangle', value: '' }), ...families());
+    for (const [select, list] of [[this.texture, TEXTURES], [this.rib, RIBS]] as const) select.append(...list.map((t) => h('option', { textContent: t.title, value: t.id })));
     this.base.onchange = () => this.showBase();
     this.size.onchange = () => this.showSize();
-    this.made.oninput = () => this.check();
+    byId('create-choices').oninput = () => this.check();
     byId('create-cancel').onclick = () => this.dialog.close();
     this.form.onsubmit = (e) => {
       e.preventDefault(); // un refus laisse la fenetre ouverte
@@ -37,8 +69,8 @@ export class CreateDialog {
   }
 
   open(): void {
+    this.dialog.showModal(); // d'abord : l'apercu se dessine a la largeur de la fenetre
     this.check();
-    this.dialog.showModal();
   }
 
   private control<T extends HTMLElement>(name: string): T {
@@ -53,29 +85,82 @@ export class CreateDialog {
     return BASES.find((b) => b.id === this.base.value);
   }
 
+  private chosenTexture(): Texture {
+    return TEXTURES.find((t) => t.id === this.texture.value) ?? JERSEY;
+  }
+
+  private style(): Style {
+    return { texture: this.chosenTexture(), rib: RIBS.find((t) => t.id === this.rib.value) ?? PLAIN.rib,
+      ...(this.striped() ? { stripes: { rows: this.number('stripe-rows'), color: this.control<HTMLInputElement>('stripe-color').value } } : {}) };
+  }
+
+  private striped(): boolean {
+    return this.control<HTMLSelectElement>('stripes').value !== '';
+  }
+
+  private gauge(): Gauge {
+    return this.chosen() ? { sts: this.number('gauge-sts'), rows: this.number('gauge-rows') } : USUAL;
+  }
+
   private showBase(): void {
     const b = this.chosen();
     this.plain.hidden = this.plain.disabled = b !== undefined;
     this.made.hidden = this.made.disabled = b === undefined;
-    if (!b) return;
-    this.control<HTMLInputElement>('title').placeholder = b.title;
+    this.control<HTMLInputElement>('title').placeholder = b?.title ?? 'Sans titre';
+    byId('create-rib').hidden = !b?.ribbed;
+    if (!b) {
+      this.check();
+      return;
+    }
     this.size.replaceChildren(...b.sizes.map((s, i) => h('option', { textContent: s.name, value: String(i) })));
     this.size.value = String(middle(b));
     this.fields = new Map(b.fields.map((f) => [f.key, h('input', { type: 'number', name: `base-${f.key}`, min: String(f.min), max: String(f.max), step: 'any', required: true })]));
     byId('create-fields').replaceChildren(...b.fields.map((f) => h('label', { textContent: `${f.label} ` }, this.fields.get(f.key) as HTMLInputElement)));
+    this.variants = (b.variants ?? []).map((v) => h('select', { name: `variant-${v.key}`, onchange: () => this.showVariant() },
+      ...v.options.map((o, i) => h('option', { textContent: o.title, value: String(i) }))));
+    byId('create-variants').replaceChildren(...(b.variants ?? []).map((v, i) => h('label', { textContent: `${v.label} ` }, this.variants[i] as HTMLSelectElement)));
     this.showSize();
   }
 
+  /** Mesures de la taille choisie, changees par la longueur des manches et le col. */
+  private measures(): Values {
+    const b = this.chosen();
+    const start = b?.sizes[Number(this.size.value)]?.values ?? {};
+    return (b?.variants ?? []).reduce((v, x, i) => x.options[Number(this.variants[i]?.value)]?.change(v) ?? v, start);
+  }
+
   private showSize(): void {
-    const values = this.chosen()?.sizes[Number(this.size.value)]?.values ?? {};
-    for (const [key, input] of this.fields) input.value = String(values[key] ?? '');
+    this.proposed = this.measures();
+    for (const [key, input] of this.fields) input.value = String(this.proposed[key] ?? '');
     this.check();
   }
 
-  /** Dimensions de l'ouvrage, ou ce qui l'empeche. */
+  /** Ne touche que les mesures que le choix change : les corrections des autres restent. */
+  private showVariant(): void {
+    const next = this.measures();
+    for (const [key, input] of this.fields) if (next[key] !== this.proposed[key]) input.value = String(next[key] ?? '');
+    this.proposed = next;
+    this.check();
+  }
+
+  /** Dimensions de l'ouvrage, ou ce qui l'empeche ; l'apercu et la longueur de fil suivent un instant apres. */
   private check(): void {
-    this.facts.textContent = '';
-    if (this.chosen()) this.attempt();
+    for (const x of this.made.querySelectorAll<HTMLElement>('.striped')) x.hidden = !this.striped();
+    // en attendant le nouveau dessin, l'ancien s'efface a demi
+    this.facts.textContent = this.yarn.textContent = '';
+    this.preview.classList.add('stale');
+    clearTimeout(this.waiting);
+    const p = this.attempt();
+    if (p) this.waiting = setTimeout(() => this.show(p), PAUSE);
+    else clearPreview(this.preview);
+  }
+
+  private show(p: Pattern): void {
+    if (!this.dialog.open) return;
+    const { fabrics } = assemble(p);
+    drawPreview(this.preview, fabrics, p.yarns, this.gauge());
+    this.preview.classList.remove('stale');
+    this.yarn.textContent = this.chosen() ? yarnNeeded(yardage(fabrics, this.gauge()), p) : '';
   }
 
   private attempt(): Pattern | undefined {
@@ -95,10 +180,10 @@ export class CreateDialog {
   private pattern(): Pattern {
     const b = this.chosen();
     const title = this.control<HTMLInputElement>('title').value.trim();
-    if (!b) return newPattern(title || 'Sans titre', this.number('stitches'), this.number('rows'), this.control<HTMLSelectElement>('construction').value === 'round' ? 'round' : 'flat');
+    if (!b) return newPattern(title || 'Sans titre', this.number('stitches'), this.number('rows'), this.control<HTMLSelectElement>('construction').value === 'round' ? 'round' : 'flat', this.chosenTexture());
     const values: Values = Object.fromEntries([...this.fields].map(([k, x]) => [k, x.valueAsNumber]));
     const size = b.sizes[Number(this.size.value)];
-    const same = size !== undefined && b.fields.every((f) => size.values[f.key] === values[f.key]);
-    return basePattern(b, values, { sts: this.number('gauge-sts'), rows: this.number('gauge-rows') }, title || b.title, size && `${size.name}${same ? '' : ' modifiée'}`);
+    const same = b.fields.every((f) => this.proposed[f.key] === values[f.key]);
+    return basePattern(b, values, this.gauge(), { title: title || b.title, ...(size ? { size: `${size.name}${same ? '' : ' modifiée'}` } : {}) }, this.style());
   }
 }

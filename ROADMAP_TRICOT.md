@@ -41,7 +41,7 @@ précédent) : une erreur de patron est signalée au rang près, ce que les patr
 diagramme côte à côte), sélection partagée texte ↔ diagramme (case → morceau du patron par `source`). **T4b**, **édition à la souris** : clic, rectangle, Maj/Ctrl, sélection d'un motif ; palette de points ; insérer, supprimer, copier un bloc ; créer une répétition ; annuler/refaire ; texte et comptes recalculés à chaque changement | scénario d'édition joué de bout en bout |
 | **TB** (fait) | **Bords, reprises et assemblage**, un seul mécanisme : une pièce ou une partie qui **part de boucles déjà dans le graphe** au lieu d'un montage. Cas : montage provisoire (boucles reprises plus tard) ; mailles relevées sur une lisière ou un bord rabattu ; **fil de récupération ou rang coupé** (talon rapporté : boucles libérées en dessous, pieds des mailles du dessus ouverts, décalés d'une demi-maille, mailles de plus aux coins) ; steek (coupe puis relevé sur le bord coupé) ; grafting, rabattage à trois aiguilles. Format : départ par boucles comme autre possibilité que `castOn` (fichiers existants valides) | chaussette à talon rapporté et gilet à steek : comptes justes, boucles reprises les bonnes |
 | **T5** (fait) | **Rendu 2D du tricot** : (a) carte de mailles géométrique (chaque maille posée sur les boucles qu'elle consomme : les diminutions inclinent les colonnes comme dans le vrai tricot, la dentelle s'ouvre) ; (b) aspect du tissu (V de l'endroit, picots de l'envers, croisements des torsades, couleurs) ; sélection et édition aussi sur ce rendu | rendus comparés à des photos d'échantillons |
-| **T6** | **Abandonnée** (décision du 2026-12-22). 3D, en option (D5) : (a) surface : maillage tiré du graphe de mailles, relaxé par ressorts ; montre les **formes** (bonnet, talon de chaussette, raglan, volants), gondolement du jersey, ondulation des côtes ; (b) fil : simulation au niveau du fil sur un petit échantillon (travaux de recherche, coûteux) | (a) bonnet et talon reconnaissables |
+| **T6** (a fait) | Abandonnée le 2026-12-22, **reprise le 2026-12-23** à la demande de l'utilisateur : tricots en rond en volume, portés ou étalés au sol (`doc/RENDU.md`). 3D (D5) : (a) surface : maillage tiré du graphe de mailles, relaxé par ressorts ; montre les **formes** (bonnet, talon de chaussette, raglan, volants), gondolement du jersey, ondulation des côtes ; (b) fil : simulation au niveau du fil sur un petit échantillon (travaux de recherche, coûteux) | (a) bonnet et talon reconnaissables |
 | **TP** | **Lecture de patrons en PDF** (§ 3 bis) : P1 PDF affiché à côté du modèle ; P2 texte et diagrammes vectoriels lus ; P3 texte libre ramené à la grammaire de T2 ; P4 diagrammes et pages scannés | patrons PDF réels (achetés ou gratuits) lus, comptes justes |
 | **T7** | **Usage en tricotant** : mode suivi (rang courant surligné, compteur, repères), tablette, export PDF du patron complet (texte + diagramme + légende) | patron suivi pour de vrai sur un ouvrage |
 
@@ -91,7 +91,7 @@ D6 : **outil personnel pour le moment** (2026-12-20), nom **Mailleur ami** (2026
   (éventuellement par un modèle de langue) plus tard, hors du cœur.
 - **D5. 3D.** Recommandé : 2D d'abord (T5) ; 3D surface (T6a) seulement pour les ouvrages à forme ; 3D au
   niveau du fil (T6b) écartée sauf envie (beaucoup de travail pour un petit échantillon).
-  **Décidé le 2026-12-22 : pas de 3D** (T6 abandonnée).
+  Décidé le 2026-12-22 : pas de 3D ; **révisé le 2026-12-23** : T6a faite pour les tricots en rond (T6b écartée).
 - **D7. Modèle de langue pour le texte libre des PDF (P3).** (a) règles seules, tout hors ligne ; (b) règles
   puis modèle de langue (API Claude) en option, sur demande, pour ce que les règles ne lisent pas (réseau,
   clé, coût, le texte du patron envoyé au service). **Recommandé : (b)**, le contrôle des comptes rattrapant
@@ -154,9 +154,11 @@ d'échange si l'un convient, pas refaire un outil qui existe déjà en libre.
   `dist/mailleur_ami.html`), texte et diagramme côte à côte, sélection partagée dans les deux sens (répétitions
   marquées), contrôle des comptes cliquable, légende, tailles, pièces, exports JSON, texte, SVG, PNG, impression ;
   121 tests et scénario de 15 étapes dans Firefox. Non essayé : Chrome, Safari, vraie tablette.
-- **Patrons de base faits** (2026-12-23, `doc/BASES.md`, `src/base/`) : « Nouveau… » calcule un bonnet, un tour de cou, une
-  écharpe, un pull raglan de haut en bas, une chaussette ou un châle d'après l'échantillon et une taille aux mesures modifiables.
-  Reste : `doc/BASES.md`, « Suite ».
+- **Patrons de base faits** (2026-12-23, `doc/BASES.md`, `src/base/`) : « Nouveau… » calcule dix-huit ouvrages (accessoires, pulls et
+  gilets, chaussettes, châles) d'après l'échantillon et une taille aux mesures modifiables, avec le point au choix. Menu d'accueil à la
+  place des exemples. Reste : `doc/BASES.md`, « Suite ».
+- **T6a faite** (2026-12-23, `doc/RENDU.md`, « Tricots en rond, en volume ») : l'onglet Tricot montre l'ouvrage assemblé, porté (corps
+  invisible) ou étalé au sol ; une pièce en rond n'est plus montrée dépliée. Restent : pulls cousus, exports et impression en volume.
 - **T4b fait** (2026-12-22, `doc/EDITION.md`) : édition à la souris et au clavier (palette, fils, supprimer, doubler,
   répéter, copier et coller, annuler et refaire, nouveau patron). **Décision** : une modification touche toutes les
   répétitions ; « Détacher » en sépare une. Règle : le rang modifié prend toujours les mêmes mailles au rang d'en

@@ -337,7 +337,8 @@ rang reprend le sien, avec son fil.
   l'autre : chaque rabat est noté à son rang, et les deux côtés continuent les rayures. Comptes, faces (« sur l'envers du travail »)
   et point repris sont vérifiés ;
 - ouverture d'un devant (« Tricoter 31 m., laisser les 24 m. restantes en attente ») : deux côtés inégaux, sans mailles rabattues au
-  centre. « Poser les bordures au bord de l'encolure, au bord droit de… » : une par bord ;
+  centre. « Poser les bordures au bord de l'encolure, au bord droit de… » : une par bord ; col ou
+  bordure qui fait tout le tour : ses petits côtés sont cousus l'un à l'autre, même si le patron ne le dit pas ;
   l'encolure va d'un bord de l'ouverture à l'autre ; le bord droit est celui de qui porte le vêtement (choix de l'outil, le 3518
   le confirme par ses comptes) ;
 - maille double : « 1 m. endroit double (= piquer… dans la m. située sous la m. à tricoter…) », « k1 in the row below » (`k1b` seul, qui

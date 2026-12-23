@@ -7,13 +7,17 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
 
 ## Ce qu'elle fait
 
-- **Ouvrir** un patron : bouton, fichier déposé sur la page, ou exemple embarqué. JSON natif ou texte (français ou
-  anglais, langue reconnue). Un PDF est lu dans la page, sans rien envoyer, et montré dans l'onglet PDF (`doc/PDF.md`). Le dernier patron ouvert revient au
+- **Accueil** : à l'ouverture de la page, un menu propose de reprendre le dernier patron (s'il y en a un), d'en créer un
+  (« Nouveau… », `doc/BASES.md`), d'ouvrir un fichier, ou un projet vide (grille de jersey de 20 mailles et 20 rangs). Une page
+  rechargée pendant un suivi y reste, sans menu.
+- **Ouvrir** un patron : bouton, ou fichier déposé sur la page. JSON natif ou texte (français ou
+  anglais, langue reconnue). Un PDF est lu dans la page, sans rien envoyer, et montré dans l'onglet PDF (`doc/PDF.md`). Le dernier patron ouvert est proposé au
   lancement suivant (stockage du navigateur).
 - **Texte** : patron réécrit en français ou en anglais (`FR`, `EN`), ou texte du fichier (`Original`, lignes signalées
   en rose).
-- **Diagramme** : zoom (−, +, Ctrl + molette), `Ajuster` à la largeur ; ouvert sur la première maille, en bas à droite.
-- **Tricot** : la pièce dessinée maille à maille, sélection et édition comprises (`doc/RENDU.md`).
+- **Diagramme** : zoom (−, +, Ctrl + molette), `Recadrer` à la largeur ; ouvert sur la première maille, en bas à droite.
+- **Tricot** : l'ouvrage en rond en volume, porté ou étalé au sol, ou la pièce à plat, maille à maille ; sélection et édition
+  comprises (`doc/RENDU.md`).
 - **Sélection partagée** entre le texte, le diagramme et le tricot (bleu), avec les mailles qu'une modification changerait en même
   temps (jaune : les répétitions).
 - **Contrôle** : comptes de la pièce, erreurs et avertissements ; un clic montre l'endroit (ligne du texte d'origine,
@@ -42,8 +46,8 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
   mailles** d'une pièce ; passages texte → nœuds (`selectPath`), cases → nœuds (`selectCells`), nœuds → cases
   (`cellRuns`), nœuds → texte (`sourceKeys`), description en clair.
 - `src/web/` : page. `store.ts` : état unique et abonnement ; `text_view.ts`, `chart_view.ts`, `fabric_view.ts`, `side_view.ts`, `tools_view.ts` : une vue
-  chacune, qui ne parlent qu'à l'état ; `follow_view.ts` : suivi ; `files.ts` : exports, dernier patron ; `print.ts` : impression ; `examples.ts` : patrons des
-  tests embarqués ; `main.ts` : en-tête et mise en place. Types vérifiés à part (`src/web/tsconfig.json`, seul à
+  chacune, qui ne parlent qu'à l'état ; `follow_view.ts` : suivi ; `files.ts` : exports, dernier patron ; `print.ts` : impression ; `welcome.ts` : menu
+  d'accueil ; `main.ts` : en-tête et mise en place. Types vérifiés à part (`src/web/tsconfig.json`, seul à
   connaître le DOM).
 - `src/text/write.ts`, `writeLines` : le texte en morceaux, chacun avec le chemin JSON de l'élément qu'il écrit ;
   `writeText` en est la réunion.

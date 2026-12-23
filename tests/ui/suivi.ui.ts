@@ -2,7 +2,9 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { capture, cell, choose, click, count, drop, key, page, text } from './harness.ts';
+import { capture, cell, choose, click, count, drop, enter, key, page, sample, text } from './harness.ts';
+
+await sample('plumes_eventail');
 
 const now = async (): Promise<string> => (await text('#now .where')).replace(/\s+/g, ' ');
 const [UP, DOWN, SPACE] = ['\uE013', '\uE015', ' '];
@@ -62,6 +64,7 @@ test('reprendre a un autre rang, choisi sur le diagramme', async () => {
 
 test('page rouverte : suivi repris au meme rang', async () => {
   await page.reload();
+  await enter();
   assert.match(await now(), /Rang 9sur/);
   assert.equal(await count('.mark'), 1);
   await click('.mark .act');
@@ -87,7 +90,7 @@ test('derniere piece, dernier rang : fini ; quitter rend l\'edition', async () =
 });
 
 test('plusieurs pieces : avancement separe, assemblage a la fin', async () => {
-  await choose('examples', 'Gilet');
+  await sample('gilet_steek');
   await click('#follow-toggle');
   await click('#row-done');
   await choose('pieces', 'bande droite');

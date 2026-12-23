@@ -1,17 +1,38 @@
 # Rendu du tricot (T5)
 
-Code : `src/render/` (sans dépendance à l'affichage), `src/web/fabric_view.ts` (vue de l'application). Tests :
-`tests/render.test.ts`, scénario `tests/ui/tricot.ui.ts`.
+Code : `src/render/` (sans dépendance à l'affichage), `src/web/volume_view.ts` et `scene.ts` (tricots en rond, en volume),
+`src/web/fabric_view.ts` (pièces à plat). Tests : `tests/render.test.ts`, `dress.test.ts`, `mannequin.test.ts`, scénario
+`tests/ui/tricot.ui.ts`.
 
 ## Usage
 
-Onglet **Tricot**, à côté de Diagramme. La pièce est vue de l'endroit, premier rang en bas ; une pièce en rond est montrée
-ouverte au début du tour, à plat. Zoom (−, +, Ctrl + molette), `Ajuster` : toute la pièce.
+Onglet **Tricot**, à côté de Diagramme. Ce qu'il montre dépend de l'ouvrage (`solid`, `src/web/store.ts`) :
+
+| Ouvrage | Vue |
+|---|---|
+| bonnet, bandeau, tour de cou, mitaine, moufle, chaussette, pull, gilet ou débardeur, poncho | tout l'ouvrage assemblé, en volume, **porté** par un corps qu'on ne voit pas ; bouton « Porté » relevé : **étalé au sol**, le devant sur le dos, une chaussette sur le côté |
+| autre patron, pièce tricotée en rond | la pièce, étalée au sol |
+| pièce tricotée à plat (châle, écharpe) | la pièce dessinée à plat, comme ci-dessous |
+
+Une pièce en rond n'est donc jamais montrée dépliée (décision du 2026-12-23). L'ouvrage est reconnu à son titre ou aux noms de
+ses pièces (`standFor`, `src/render/dress.ts`) : « Manches » et « Corps » font un pull, « Heel » une chaussette, « Thumb » une moufle.
+
+Un patron peut contenir plusieurs ouvrages (`garments.ts`) : bonnet et moufles, deux façons de tricoter la même chaussette. Les
+pièces reprises l'une sur l'autre ou assemblées n'en font qu'un ; l'onglet montre celui de la pièce choisie.
+
+En volume : glisser fait tourner, Maj + glisser choisit les mailles visibles d'un rectangle (dans la pièce où il commence), clic
+droit + glisser ou deux doigts déplacent, molette ou pincement agrandit ; cliquer une maille d'une autre pièce passe à cette pièce. Une maille choisie dans le
+texte ou le diagramme fait tourner l'ouvrage si elle est cachée.
+
+Bouton **Sélectionner** : glisser trace le rectangle, au doigt aussi, en volume comme à plat ; en volume, Maj + glisser fait alors
+tourner.
+
+Pièce à plat : vue de l'endroit, premier rang en bas. Zoom (−, +, Ctrl + molette), `Recadrer` : toute la pièce.
 
 | Geste | Effet |
 |---|---|
 | clic | la maille sous le pointeur (une torsade entière) |
-| glisser (souris, stylet) | mailles du rectangle ; au doigt, glisser fait défiler |
+| glisser (souris, stylet) | mailles du rectangle ; au doigt, glisser fait défiler, sauf avec « Sélectionner » |
 | Maj + clic | rectangle depuis la dernière maille cliquée |
 | Ctrl + clic | ajouter, ou retirer |
 
@@ -27,10 +48,10 @@ liaison porte le vecteur qu'elle aurait au repos (unité : largeur d'une maille 
 | Liaison | Au repos |
 |---|---|
 | rang de jersey | 0,73 (22 mailles et 30 rangs pour 10 cm) |
-| endroit au-dessus d'envers, ou l'inverse | 0,5 (mousse : autant de côtes que de mailles dans un carré) |
+| endroit au-dessus d'envers, ou l'inverse | 0,5 (mousse : autant de côtes que de mailles dans un carré) ; 0,54 si la voisine diffère aussi (riz) |
 | maille glissée | 0,55 |
 | maille double, au-dessus de la maille lâchée | 0,45 |
-| voisines endroit et envers | 0,85 de large (côtes légèrement étirées) |
+| voisines endroit et envers, dans une côte | 0,68 de large (côtes au repos) |
 | à côté d'un jeté | 1,25 de large |
 | diminution, torsade | 0,6 de l'écart entre les mailles prises ; rang de torsade 0,95 |
 
@@ -48,7 +69,9 @@ Calcul seul (Node, portable) : bonnet (2 800 points) 0,1 s ; dos du Scarlet Card
 
 `yarn.ts` : pour chaque boucle, deux pieds, deux jambes et une tête, en courbes de Bézier rangées par couches (`LAYER`), du
 dos vers le dessus. Maille endroit : les jambes sortent devant la tête d'en dessous (V), les pieds passent derrière ses
-jambes ; maille envers : l'inverse (bosses). Diminution : la boucle du dessus suit le sens du point. Torsade : les mailles de
+jambes ; maille envers : l'inverse (bosses). Une bosse s'arrête à sa colonne si sa voisine est à l'endroit, et une maille
+endroit prise à l'envers au rang suivant est en creux, plus sombre (`LAYER.sunk` : riz, blé, mousse). Entre deux mailles envers, l'arc du bas descend (`PURL_FOOT`) et s'emboîte dans
+l'arc du haut du rang d'en dessous. Colonne envers d'une côte (3 mailles au plus, `hollow` de `weave.ts`) : au fond, plus sombre. Diminution : la boucle du dessus suit le sens du point. Torsade : les mailles de
 devant passent sur leurs propres couches. Maille glissée : une seule boucle allongée, et le fil derrière ou devant.
 Maille double (`through`) : elle part de la boucle d'en dessous, deux rangs plus bas ; la maille lâchée n'est plus qu'un brin, derrière elle
 (devant une maille envers).
@@ -66,7 +89,47 @@ La vue ne peint que ce qui se voit, et seulement la bande découverte quand on d
 maille n'est qu'un trait. Une grande pièce est montrée tout de suite, puis s'affine (« Le tricot prend sa forme… »).
 Corps en 5XL, Firefox sans carte graphique : premier dessin 3 s, en place 7,5 s, zoom 0,2 à 0,8 s, défilement 0,1 à 0,2 s.
 
+## Tricots en rond, en volume
+
+- **Forme** (`inflate.ts`) : même principe que `relax.ts`, mais le repère d'une maille est un plan qui s'oriente librement dans
+  l'espace ; le tour, refermé, se gonfle en tube, les diminutions en font un cône, un talon sa poche.
+- **Corps** (`mannequin.ts`) : distance signée à un corps fait de formes simples (torse, tête, bras, mains, pouces, jambes, pieds),
+  réglé sur ses tours. Il n'est **pas dessiné** (décision) : il ne sert qu'à donner la forme. Mesures ordinaires estimées, sans source.
+- **Pose** (`dress.ts`) : la pièce principale est enfilée, les autres partent des mailles auxquelles elles sont réunies, puis tout
+  se met en place ensemble ; les mailles sont repoussées hors du corps (ADMM) et le tricot pèse. La taille du corps vient du
+  nombre de mailles et de l'échantillon écrit dans les notes (22 mailles pour 10 cm à défaut).
+- **Au sol** (`laid`) : même départ, mais chaque maille est tenue sur la couche du devant ou du dos, selon le côté où elle regarde.
+- **Sommet fermé** (`drawn` de `dress.ts`) : les dernières mailles d'une pièce en rond (16 au plus, non reprises ailleurs) sont réunies,
+  comme par le fil qu'on y passe pour serrer. Des tours de diminutions qui se suivent s'allongent (`DRAWN_ROW` de `mesh.ts`), sinon le
+  sommet se creuse.
+- **Grands ouvrages** (`lumps.ts`, plus de 12 000 mailles) : la forme se cherche sur des blocs d'environ 3 × 3 mailles, puis chaque
+  maille s'ajuste à ses voisines. Pull de 61 600 mailles : recherche de la forme 32 s → 5,8 s (Node, un cœur, machine chargée).
+- **Dessin** (`tube.ts`, `scene.ts`) : le fil passe vraiment devant et derrière (`weave.ts`, partagé avec le dessin à plat), peint
+  par WebGL 2 ; de loin (moins de 6 pixels par maille), la surface seule. Sans WebGL 2, l'onglet garde les pièces dépliées.
+
+Dos et devant tricotés à part puis cousus par leurs deux côtés (`panels` de `dress.ts`) : chacun s'enroule sur une moitié du
+buste, les manches à plat se referment en tube, le col et les bordures suivent leur bord, puis les coutures tirent tout ensemble.
+Une maille reprise par une autre pièce est dessinée d'après la maille qui la reprend (`onward`) : pas de marque à la jonction.
+
+Constructions posées : sans couture de haut en bas ou de bas en haut, commencée à plat puis fermée en rond (`opening`), dos et devant
+cousus ou montés sur un corps en rond (`panels`), gilet à deux devants (`cardigan`), fond de poche doublant un devant (`line`),
+bordure ou col relevé, ou cousu par son dernier rang, le long d'un bord (`edge`), i-cord le long d'un bord (`thread`),
+col à plat fermé par une couture, dressé autour du cou depuis l'encolure (`fair`), gilet commencé par les épaules, comme Scarlet
+(`shoulders`), parementure tricotée le long d'un bord (`band` ; tricot double : une seule épaisseur est dessinée). Un haut ouvert se ferme au milieu : le côté droit de qui le porte passe
+sur le gauche (`laps`). Épaules tombantes (Scarlet) : les devants passent sur le haut du bras, un peu écarté (`DROPPED`).
+
+Une manche décrite une seule fois (« faire deux fois ») est dessinée des deux côtés, avec son poignet ou sa bordure (`twin.ts`) : la
+copie reprend l'autre groupe de mailles en attente, ou se coud en miroir à l'autre emmanchure. Elle n'existe que dans le dessin :
+cliquer une de ses mailles choisit celle de la première, et le patron n'est pas modifié. Même chose pour une bordure d'emmanchure.
+
+Limites : poncho en deux panneaux (4898) et empiècement lu en partie
+(Søstrene) restent montrés pièce par pièce ; les exports SVG et PNG et l'impression dessinent encore une
+pièce en rond dépliée ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
+graphique ou sur tablette.
+
 ## Essayé puis écarté
+
+- Vue « En volume » d'une pièce seule, gonflée sans corps, et mannequin visible : retirés à la demande de l'utilisateur.
 
 - Une hauteur continue le long du brin, teinte de plus en plus sombre : aspect haché, un raccord visible à chaque morceau.
 - Un seul trait par jambe, sans plongée du haut (`TOP`) : le bout coupé net se voit sur la maille du dessus.
@@ -77,9 +140,9 @@ Corps en 5XL, Firefox sans carte graphique : premier dessin 3 s, en place 7,5 s,
 ## Limites
 
 - Diminution à côté d'un jeté : trois brins superposés, à agrandir pour les suivre. L'ombre déborde en gris au bord de la pièce.
-- Tricot à plat dans le plan : ni volume, ni roulottage du jersey, ni côtes qui se referment (vue 3D abandonnée).
+- Pas de roulottage du jersey ni de côtes qui se referment.
 - Proportions fixes : l'échantillon du patron n'est pas pris en compte.
-- Pièces montrées une par une, sans leur assemblage ; les mailles d'un bord tricotées à côté (`beside`) ne sont pas dessinées.
+- Pièces à plat montrées une par une, sans leur assemblage ; les mailles d'un bord tricotées à côté (`beside`) ne sont pas dessinées.
 - Fil de jacquard : les brins qui passent derrière ne sont pas suivis d'une couleur à l'autre.
 - Pas encore comparé à des photos d'échantillons réels ; non essayé avec carte graphique, sur tablette, ni hors de Firefox.
 

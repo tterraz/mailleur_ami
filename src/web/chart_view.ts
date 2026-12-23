@@ -34,7 +34,7 @@ export class ChartView {
     const zoom = (textContent: string, title: string, cell: () => number): HTMLButtonElement =>
       h('button', { className: 'tab', textContent, title, onclick: () => this.zoom(cell()) });
     tools.append(zoom('−', 'Réduire', () => store.state.cell / 1.2), zoom('+', 'Agrandir', () => store.state.cell * 1.2),
-      zoom('Ajuster', 'Voir toute la largeur', () => this.fit()));
+      zoom('Recadrer', 'Voir toute la largeur', () => this.fit()));
     this.canvas.addEventListener('pointerdown', (e) => this.down(e));
     this.canvas.addEventListener('pointermove', (e) => this.move(e));
     this.canvas.addEventListener('pointerup', () => (this.drag = undefined));

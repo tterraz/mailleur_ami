@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { newPattern } from '../src/base/rectangle.ts';
+import { TEXTURES } from '../src/base/textures.ts';
+import type { Texture } from '../src/base/textures.ts';
+import { weave } from '../src/render/weave.ts';
 import { knitPattern } from '../src/model/index.ts';
 import type { Fabric } from '../src/model/index.ts';
 import { LAYER, LaplacianSolver, buildMesh, drawYarn, fabricSvg, relax, renderFabric, spotAt, spotsIn } from '../src/render/index.ts';
@@ -60,6 +64,17 @@ test('mousse plus bas que le jersey, cotes plus etroites', () => {
   assert.ok(lay(knit('justes', 'cotes_2_2.json')).at.width < 22);
 });
 
+test('cotes : les colonnes envers sont au fond ; ni le riz, ni le mousse, ni une bande envers large', () => {
+  const low = (texture: Texture): number => {
+    const f = knitPattern(newPattern('Essai', 17, 12, 'flat', texture))[0] as Fabric;
+    return weave(f, buildMesh(f)).hollow.filter(Boolean).length;
+  };
+  const of = (id: string): Texture => TEXTURES.find((t) => t.id === id) as Texture;
+  assert.equal(low(of('rib1')), 8 * 12);
+  for (const id of ['jersey', 'garter', 'seed']) assert.equal(low(of(id)), 0, id);
+  assert.equal(low({ id: 'large', title: 'Large', rows: [['k', 'k', 'p', 'p', 'p', 'p', 'p', 'p']] }), 0);
+});
+
 test('une diminution penche les colonnes, un jete les ecarte', () => {
   const f = fabric(`Monter 14 m.\n${PLAIN}Rang 3 : 3 m. end., 2 m. ens. à l'end., 1 jeté, 4 m. end., 1 jeté, surjet simple, 3 m. end.\nRang 4 : m. env. jusqu'à la fin.\nRépéter les rangs 3 à 4 encore 4 fois.\n`);
   const { mesh, at, row } = lay(f);
@@ -102,7 +117,21 @@ test('dessus et dessous : une maille endroit sort devant la tete d\'en dessous e
   assert.ok(Math.max(...layers(2, 0, 'leg')) > Math.max(...layers(1, 2, 'head')));
   assert.ok(Math.max(...layers(2, 0, 'foot')) < Math.max(...layers(1, 2, 'leg')));
   assert.ok(Math.max(...layers(2, 1, 'leg')) < Math.min(...layers(1, 1, 'head')));
-  assert.ok(Math.min(...layers(2, 1, 'foot')) > Math.max(...layers(1, 1, 'leg'), ...layers(1, 1, 'head')));
+  // Le pied sort devant dans sa colonne ; son bout passe derriere la voisine endroit
+  assert.ok(Math.max(...layers(2, 1, 'foot')) > Math.max(...layers(1, 1, 'leg'), ...layers(1, 1, 'head')));
+  assert.equal(Math.min(...layers(2, 1, 'foot')), LAYER.deep);
+});
+
+test('point de riz : grains en quinconce, mailles endroit en creux, rangs entre mousse et jersey', () => {
+  const made = (id: string): Fabric => knitPattern(newPattern('Essai', 13, 12, 'flat', TEXTURES.find((t) => t.id === id)))[0] as Fabric;
+  const height = (id: string): number => lay(made(id)).at.height;
+  assert.ok(height('garter') < height('seed') && height('seed') < height('jersey'));
+  const d = renderFabric(made('seed'));
+  const purls = d.spots.filter((s) => s.purl);
+  assert.ok(Math.abs(purls.length - 6 * 13) <= 6);
+  const sunk = new Set(d.strands.filter((s) => s.layer === LAYER.sunk).map((s) => s.node));
+  assert.ok(sunk.size > 5 * 11 && purls.every((p) => !sunk.has(p.node)));
+  assert.ok(renderFabric(made('jersey')).strands.every((s) => s.layer !== LAYER.sunk));
 });
 
 test('maille glissee : une seule boucle allongee, son fil et le fil qui passe derriere', () => {

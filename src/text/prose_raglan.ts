@@ -399,7 +399,7 @@ export abstract class ProseRaglan extends ProseNamed {
     const extra = begin === end && begin > cast / 2 && cast > 0 && cast % 2 === 0 ? begin - cast / 2 : 0;
     const whole = begin + end - 2 * extra === cast;
     const under = (n: number, after: number): Source[] => (n === 0 ? [] : [whole
-      ? { take: 'bottom-edge', of, n, row: split.row, ...(past + after > 0 ? { after: past + after } : {}) } : { take: 'pick-up', n }]);
+      ? { take: 'bottom-edge', of, n, row: split.row, after: past + after } : { take: 'pick-up', n }]);
     const corner: Source[] = extra > 0 ? [{ take: 'pick-up', n: extra }] : [];
     const before = split.held.slice(0, k).reduce((a, b) => a + b, 0);
     return [...under(begin - extra, end - extra), ...corner, { take: 'held', of, n: split.held[k] as number, row: split.row, ...(before > 0 ? { after: before } : {}) },

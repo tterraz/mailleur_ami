@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { drawChart } from '../chart_maker.ts';
 import { JACKET, makePdf } from '../pdf_maker.ts';
-import { capture, choose, click, count, drop, page, pick, text } from './harness.ts';
+import { capture, choose, click, count, drop, enter, page, pick, text } from './harness.ts';
+
+await enter();
 
 const src = (): Promise<string> => page.eval('document.querySelector("#pdf iframe").src');
 const shown = (id: string): Promise<boolean> => page.eval(`document.getElementById('${id}').offsetParent !== null`);
@@ -68,6 +70,7 @@ test('teintes : choisies pour les fils d\'un patron publie, gardees dans une aut
   assert.match(await text('#check'), /14 m\./);
   assert.equal(await count('#chart rect[fill="#336699"]'), 28); // rang 2 et rabattage
   await page.reload();
+  await enter();
   assert.equal(await count('#chart rect[fill="#336699"]'), 28);
   await capture('pdf_teintes');
   await drop('uni.txt', '# Uni\n\nCO 4 sts.\nRow 1: k to end.\n');

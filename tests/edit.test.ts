@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { layoutChart } from '../src/chart/index.ts';
-import { EditRefused, addYarn, applyEdit, consumedBy, copyBlock, detach, duplicateStitches, newPattern, pasteBlock, recolorStitches,
+import { newPattern } from '../src/base/index.ts';
+import { EditRefused, addYarn, applyEdit, consumedBy, copyBlock, detach, duplicateStitches, pasteBlock, recolorStitches,
   related, removeRows, removeStitches, repeatAcross, repeatRows, replaceStitches, wholeRows } from '../src/edit/index.ts';
 import type { ApplyOptions, Edit, Edited } from '../src/edit/index.ts';
 import { knitPattern, parsePattern } from '../src/model/index.ts';

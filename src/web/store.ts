@@ -4,7 +4,9 @@
 import { EMPTY, carry, moveTo } from '../app/index.ts';
 import type { PatternDocument, Selection, Works } from '../app/index.ts';
 import type { Chart } from '../chart/index.ts';
-import type { Fabric, Piece } from '../model/index.ts';
+import type { Fabric, Pattern, Piece } from '../model/index.ts';
+import { garments } from '../render/index.ts';
+import type { Garment, Stand } from '../render/index.ts';
 import type { Lang } from '../text/index.ts';
 
 /** Vue d'ou vient la selection : les autres la font defiler jusqu'a elle. */
@@ -31,6 +33,12 @@ export interface State {
   line?: number;
   /** Vue du milieu : diagramme, ou tricot dessine. */
   view: 'chart' | 'fabric';
+  /** Le navigateur sait dessiner en volume. */
+  volume: boolean;
+  /** Ouvrage assemble tel qu'il se porte, si le patron s'y prete ; sinon etale au sol. */
+  worn: boolean;
+  /** Tricot dessine : glisser choisit les mailles d'un rectangle, au doigt aussi. */
+  choosing: boolean;
   /** Cote d'une case du diagramme, en pixels. */
   cell: number;
   /** Largeur d'une maille du tricot dessine, en pixels. */
@@ -145,10 +153,46 @@ export function currentFabric(s: State): Fabric | undefined {
   return s.doc.fabrics[s.piece];
 }
 
+const split = new WeakMap<PatternDocument, readonly Garment[]>();
+/** Ouvrage dont fait partie la piece montree. */
+function garment({ doc, piece }: State): Garment | undefined {
+  let known = split.get(doc);
+  if (!known) split.set(doc, (known = doc.pattern ? garments(doc.pattern, doc.fabrics) : []));
+  return known.find((g) => g.pieces.includes(piece));
+}
+
+/** Mannequin qui convient a cet ouvrage. */
+export function standOf(s: State): Stand | undefined {
+  return garment(s)?.stand;
+}
+
+/** Tricot montre en volume : ouvrage porte, ou etale au sol ; a defaut de corps qui convienne, la piece en rond etalee. */
+export interface Solid {
+  as: 'worn' | 'laid';
+  stand: Stand | undefined;
+  pattern: Pattern;
+  fabrics: readonly Fabric[];
+  /** Rang de ces pieces dans le patron ouvert. */
+  pieces: readonly number[];
+}
+
+const alone = new WeakMap<Fabric, readonly Fabric[]>();
+/** Ce que l'onglet Tricot montre en volume ; rien : une piece tricotee a plat. */
+export function solid(s: State): Solid | undefined {
+  if (!s.volume) return undefined;
+  const g = garment(s);
+  if (g?.stand) return { ...g, as: s.worn ? 'worn' : 'laid' };
+  const f = currentFabric(s);
+  if (!s.doc.pattern || f?.construction !== 'round') return undefined;
+  let own = alone.get(f);
+  if (!own) alone.set(f, (own = [f]));
+  return { as: 'laid', stand: undefined, pattern: s.doc.pattern, fabrics: own, pieces: [s.piece] };
+}
+
 export function currentPiece(s: State): Piece | undefined {
   return s.doc.pattern?.pieces[s.piece];
 }
 
-export function currentChart(s: State): Chart | undefined {
-  return s.doc.charts[s.piece];
+export function currentChart(s: State, piece = s.piece): Chart | undefined {
+  return s.doc.charts[piece];
 }

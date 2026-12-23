@@ -123,6 +123,9 @@ test('bordures autour de l\'ouverture : chaque bord pris une fois', () => {
     assert.equal(edges(d).filter((s) => s.of === of && s.take === 'needle').reduce((t, s) => t + s.n, 0), n, of);
   }
   // le col va d'un bord de l'ouverture a l'autre
+  // Celle des emmanchures fait le tour : ses petits cotes se cousent, meme si le patron ne le dit pas ; pas ceux de l'encolure ouverte
+  const closed = (d.pattern?.joins ?? []).filter((j) => j.a.of === j.b.of && j.a.of.startsWith('Bordure'));
+  assert.deepEqual(closed.map((j) => [/emmanchure/.test(j.a.of), j.a.take, j.b.take]), [[true, 'right-edge', 'left-edge']]);
   const neck = (d.pattern?.joins ?? []).filter((j) => j.a.of === "Bordure d'encolure").map((j) => j.b.of);
   assert.deepEqual([neck[0], neck.at(-1)], [one, two]);
   const tops = edges(d).filter((s) => s.take === 'top-edge' && s.of.startsWith('Devant'));

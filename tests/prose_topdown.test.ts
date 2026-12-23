@@ -138,8 +138,8 @@ test('manche reprise au milieu du dessous de bras ; les mailles en plus sont rel
   assert.deepEqual(p(1, 2)?.map((x) => [x.take, x.n]), [['bottom-edge', 2], ['held', 20], ['bottom-edge', 2]]);
   assert.deepEqual(p(3, 2)?.map((x) => [x.take, x.n]), [['bottom-edge', 3], ['pick-up', 1], ['held', 19], ['pick-up', 1], ['bottom-edge', 3]]);
   // l'autre manche : les mailles suivantes, l'autre dessous de bras
-  assert.deepEqual(p(1, 3)?.map((x) => ('after' in x ? x.after : 0)), [2, 20, 0]);
-  assert.deepEqual(p(1, 2)?.map((x) => ('after' in x ? x.after : 0)), [6, 0, 4]);
+  assert.deepEqual(p(1, 3)?.map((x) => ('after' in x ? x.after : undefined)), [2, 20, 0]);
+  assert.deepEqual(p(1, 2)?.map((x) => ('after' in x ? x.after : undefined)), [6, undefined, 4]);
 });
 
 test('bordure d\'encolure relevee en une fois, depuis la manche gauche', () => {

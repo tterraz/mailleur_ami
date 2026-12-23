@@ -98,17 +98,19 @@ export class LaplacianSolver {
   private readonly row: Int32Array;
   private readonly value: Float64Array;
   private readonly work: Float64Array;
+  private work3: Float64Array | undefined;
 
-  constructor(n: number, edges: readonly Edge[], x: Float64Array, y: Float64Array) {
+  /** `hold` : raideur qui retient chaque point ; le systeme n'a alors besoin d'aucun point fixe. */
+  constructor(n: number, edges: readonly Edge[], x: Float64Array, y: Float64Array, hold = 0) {
     const g = graph(n, edges);
     this.n = n;
-    this.anchors = anchors(n, g);
+    this.anchors = hold > 0 ? [] : anchors(n, g);
     this.order = dissection(n, g, x, y);
     this.work = new Float64Array(n);
     const rank = new Int32Array(n);
     this.order.forEach((p, k) => (rank[p] = k));
     const diagonal = new Float64Array(n);
-    for (let i = 0; i < n; i++) diagonal[i] = g.start[i + 1]! - g.start[i]!;
+    for (let i = 0; i < n; i++) diagonal[i] = g.start[i + 1]! - g.start[i]! + hold;
     for (const i of this.anchors) diagonal[i]!++;
 
     // Arbre d'elimination, puis place de chaque colonne
@@ -198,6 +200,41 @@ export class LaplacianSolver {
     }
     for (let k = 0; k < n; k++) v[order[k]!] = w[k]!;
     w.fill(0);
+  }
+
+  /** Resout pour trois seconds membres d'un seul parcours du facteur. */
+  solve3(b: readonly [Float64Array, Float64Array, Float64Array], v: readonly [Float64Array, Float64Array, Float64Array]): void {
+    const { n, order, start, row, value } = this;
+    const w = (this.work3 ??= new Float64Array(3 * n));
+    const held = new Map(this.anchors.map((i) => [i, [v[0][i]!, v[1][i]!, v[2][i]!]]));
+    for (let k = 0; k < n; k++) {
+      const p = order[k]!;
+      const h = held.size > 0 ? held.get(p) : undefined;
+      for (let q = 0; q < 3; q++) w[3 * k + q] = b[q]![p]! + (h?.[q] ?? 0);
+    }
+    for (let k = 0; k < n; k++) {
+      const d = value[start[k]!]!;
+      const [x, y, z] = [w[3 * k]! / d, w[3 * k + 1]! / d, w[3 * k + 2]! / d];
+      [w[3 * k], w[3 * k + 1], w[3 * k + 2]] = [x, y, z];
+      for (let q = start[k]! + 1, end = start[k + 1]!; q < end; q++) {
+        const [r, l] = [3 * row[q]!, value[q]!];
+        w[r]! -= l * x;
+        w[r + 1]! -= l * y;
+        w[r + 2]! -= l * z;
+      }
+    }
+    for (let k = n - 1; k >= 0; k--) {
+      let [x, y, z] = [w[3 * k]!, w[3 * k + 1]!, w[3 * k + 2]!];
+      for (let q = start[k]! + 1, end = start[k + 1]!; q < end; q++) {
+        const [r, l] = [3 * row[q]!, value[q]!];
+        x -= l * w[r]!;
+        y -= l * w[r + 1]!;
+        z -= l * w[r + 2]!;
+      }
+      const d = value[start[k]!]!;
+      [w[3 * k], w[3 * k + 1], w[3 * k + 2]] = [x / d, y / d, z / d];
+    }
+    for (let k = 0; k < n; k++) for (let q = 0; q < 3; q++) v[q]![order[k]!] = w[3 * k + q]!;
   }
 
   /** Termes non nuls du facteur. */

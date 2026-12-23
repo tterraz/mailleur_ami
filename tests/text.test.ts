@@ -294,3 +294,22 @@ test('formes developpees d\'un patron publie, en anglais', () => {
     { row: [{ rep: [{ st: 'sl-wyif' }, { st: 'k' }], until: 0 }], side: 'WS' }], times: 2 });
   assert.deepEqual(knitPattern(r.pattern as Pattern)[0]?.diagnostics, []);
 });
+
+test('repetition qui en contient une autre a sa fin : reprise jusqu\'au rang atteint', () => {
+  const text = (last: number): string => `# x
+
+Monter 4 m.
+Rang 1 : m. end. jusqu'à la fin.
+Rang 2 : m. env. jusqu'à la fin.
+Rang 3 : m. env. jusqu'à la fin.
+Rang 4 : m. end. jusqu'à la fin.
+Répéter les rangs 3 à 4 encore 2 fois.
+Répéter les rangs 1 à ${last} encore 3 fois.
+Rang 33 : m. end. jusqu'à la fin.
+`;
+  const r = readText(text(8), 'fr');
+  assert.deepEqual(r.diagnostics, []);
+  assert.equal(knitPattern(r.pattern as Pattern)[0]?.rows.length, 33);
+  // le rang 7 n'est pas une fin de groupe
+  assert.ok(readText(text(7), 'fr').diagnostics.some((d) => d.code === 'repeat-rows'));
+});

@@ -1,7 +1,7 @@
 // Page de l'application ouverte dans Firefox, et gestes communs aux scenarios (`npm run test:ui`, qui construit d'abord).
 // MAILLEUR_CAPTURES=dossier : images des etapes qui en font.
 
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -37,6 +37,11 @@ export const drop = (name: string, content: string): Promise<null> => page.eval(
   window.dispatchEvent(new DragEvent('drop', { dataTransfer: d, cancelable: true }));
   for (let i = 0; i < 100 && (i < 3 || /lecture…$/.test(document.getElementById('status').textContent)); i++) await new Promise((r) => setTimeout(r, 100));
   return null; })()`);
+/** Ouvre un des patrons de tests/patrons/justes. */
+export const sample = (name: string): Promise<null> =>
+  drop(`${name}.json`, readFileSync(join(import.meta.dirname, `../patrons/justes/${name}.json`), 'utf8'));
+/** Ferme l'accueil, montre a chaque ouverture de la page. */
+export const enter = (): Promise<null> => page.eval('(() => { document.getElementById("welcome").close(); return null; })()');
 /** Centre d'une case : colonne et rang tels que numerotes sur un diagramme a plat. */
 export const cell = (column: number, row: number): Promise<Point> => page.eval(`(() => {
   const g = document.querySelector('#chart .canvas g').getBoundingClientRect();

@@ -2,6 +2,7 @@
 
 import { EMPTY, openDocument, reopen } from '../app/index.ts';
 import type { OpenOptions } from '../app/index.ts';
+import { newPattern } from '../base/index.ts';
 import { writePattern } from '../model/index.ts';
 import { pdfText } from '../pdf/index.ts';
 import { readPhrases } from '../text/index.ts';
@@ -9,7 +10,6 @@ import { ChartView } from './chart_view.ts';
 import { CreateDialog } from './create_dialog.ts';
 import { byId, h } from './dom.ts';
 import { Editor } from './editor.ts';
-import { EXAMPLES } from './examples.ts';
 import { FabricView } from './fabric_view.ts';
 import { exportFabricPng, exportFabricSvg, exportJson, exportPhrases, exportPng, exportSvg, exportText, recall, remember } from './files.ts';
 import { FollowView, recallWorks } from './follow_view.ts';
@@ -17,11 +17,14 @@ import { PdfView } from './pdf.ts';
 import { PhraseBook } from './phrase_book.ts';
 import { fillPrint } from './print.ts';
 import { SideView } from './side_view.ts';
-import { Store } from './store.ts';
+import { Store, solid, standOf } from './store.ts';
 import type { State } from './store.ts';
 import { TextView } from './text_view.ts';
 import { ToolsView } from './tools_view.ts';
 import { TranslateDialog } from './translate.ts';
+import { VolumeView } from './volume_view.ts';
+import { Welcome } from './welcome.ts';
+import type { Choice } from './welcome.ts';
 
 const CELL_READABLE = 12;
 const CELL_USUAL = 22;
@@ -29,10 +32,12 @@ const CELL_USUAL = 22;
 const CELL_FOLLOW = 30;
 
 const book = new PhraseBook();
-const first = EXAMPLES[0];
+/** Projet vide : une grille de jersey, dont toutes les cases sont blanches. */
+const BLANK = { title: 'Sans titre', source: writePattern(newPattern('Sans titre', 20, 20, 'flat')) };
+const last = recall(book.all);
 const store = new Store({
-  doc: recall(book.all) ?? openDocument(first?.title ?? '', first?.source ?? ''),
-  piece: 0, lang: 'fr', text: 'pattern', pdf: null, view: 'chart', cell: CELL_USUAL, scale: CELL_USUAL, selection: EMPTY, origin: 'panel',
+  doc: last ?? openDocument(BLANK.title, BLANK.source),
+  piece: 0, lang: 'fr', text: 'pattern', pdf: null, view: 'chart', volume: true, worn: true, choosing: false, cell: CELL_USUAL, scale: CELL_USUAL, selection: EMPTY, origin: 'panel',
   ...recallWorks(),
 });
 
@@ -55,7 +60,20 @@ function point(text: string): void {
   refreshStatus();
 }
 const chartView = new ChartView(store, byId('chart-tools'), byId('chart'), point);
-new FabricView(store, byId('fabric-tools'), byId('fabric'), point);
+const flatView = new FabricView(store, byId('fabric'), point);
+const volumeView = new VolumeView(store, byId('fabric'), point);
+const knitted = (): FabricView | VolumeView => (solid(store.state) ? volumeView : flatView);
+const tool = (textContent: string, title: string, onclick: () => void): HTMLButtonElement => h('button', { className: 'tab', textContent, title, onclick });
+const worn = tool('Porté', 'L\'ouvrage tel qu\'il se porte, ou étalé à plat sur le sol', () => store.set({ worn: !store.state.worn }));
+const choosing = tool('Sélectionner', 'Glisser choisit les mailles d\'un rectangle ; en 3D, Maj + glisser fait alors tourner', () => store.set({ choosing: !store.state.choosing }));
+byId('fabric-tools').append(tool('−', 'Réduire', () => knitted().zoom(1 / 1.3)), tool('+', 'Agrandir', () => knitted().zoom(1.3)),
+  tool('Recadrer', 'Voir toute la pièce', () => knitted().fit()), choosing, worn);
+store.subscribe((s) => {
+  worn.hidden = !s.volume || !standOf(s);
+  worn.classList.toggle('on', s.worn);
+  choosing.classList.toggle('on', s.choosing);
+  byId('fabric').classList.toggle('choosing', s.choosing);
+});
 const editor = new Editor(store, say);
 new ToolsView(store, editor, byId('tools'));
 const translator = new TranslateDialog(store, book, say);
@@ -108,6 +126,7 @@ async function openPdf(file: File): Promise<void> {
 }
 
 async function openFile(file: File): Promise<void> {
+  welcome.close();
   const head = await file.slice(0, 5).text();
   if (head === '%PDF-') {
     await openPdf(file);
@@ -139,23 +158,23 @@ window.addEventListener('drop', (e) => {
   if (file) void openFile(file);
 });
 
-const examples = byId('examples') as HTMLSelectElement;
-examples.append(h('option', { textContent: 'Exemples…', value: '' }),
-  ...EXAMPLES.map((x, i) => h('option', { textContent: x.title, value: String(i) })));
-examples.onchange = () => {
-  const x = EXAMPLES[Number(examples.value)];
-  if (examples.value !== '' && x) {
-    open(x.title, x.source);
-    fitChart();
-  }
-  examples.value = '';
-};
-
 const create = new CreateDialog((p) => {
   open(p.title, writePattern(p));
   fitChart();
 });
 byId('new').onclick = () => create.open();
+
+const resume: Choice[] = last ? [{ id: 'resume', title: 'Reprendre', hint: last.pattern?.title || last.name, run: () => undefined }] : [];
+const welcome = new Welcome([
+  ...resume,
+  { id: 'new', title: 'Nouveau…', hint: 'Un ouvrage calculé d\'après une taille et un échantillon', run: () => create.open() },
+  { id: 'open', title: 'Ouvrir un patron…', hint: 'Fichier PDF, texte ou JSON', run: () => input.click(), stays: true },
+  { id: 'blank', title: 'Projet vide', hint: 'Une grille de 20 mailles et 20 rangs, à remplir', run: () => {
+    open(BLANK.title, BLANK.source);
+    fitChart();
+  } },
+]);
+if (!store.state.follow) welcome.open(); // une page rechargee en plein suivi y reste
 
 // ----- Vue du milieu -----
 

@@ -15,7 +15,6 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; pad
 header b { font-size: 17px; letter-spacing: .5px; }
 #title { flex: 1; min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header select, header button, summary { background: var(--dark2); color: #f6f3ee; border: 0; border-radius: 4px; padding: 4px 10px; }
-#examples { width: 110px; }
 #export { position: relative; }
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
@@ -55,6 +54,11 @@ main:has(#pdf:not([hidden])) { grid-template-columns: minmax(300px, 1fr) minmax(
 .views { display: flex; gap: 4px; }
 #chart { padding: 8px; }
 .knitted { position: relative; min-width: 100%; min-height: 100%; cursor: cell; user-select: none; -webkit-user-select: none; }
+.volume { position: absolute; inset: 0; display: block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.choosing .volume { cursor: crosshair; }
+.choosing .knitted { touch-action: none; }
+.volume[hidden], .knitted[hidden] { display: none; }
+.choice { position: absolute; border: 1.5px solid #1565c0; background: rgba(21, 101, 192, .12); pointer-events: none; }
 .knitted canvas { position: sticky; top: 0; left: 0; display: block; }
 .canvas { position: relative; width: max-content; cursor: cell; user-select: none; -webkit-user-select: none; }
 .canvas svg { display: block; }
@@ -90,12 +94,29 @@ dialog form { display: grid; gap: 10px; }
 dialog label { display: grid; grid-template-columns: 70px 170px; align-items: center; }
 dialog input, dialog select { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; min-width: 0; }
 dialog fieldset { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
-dialog fieldset[hidden] { display: none; }
+dialog fieldset[hidden], dialog label[hidden] { display: none; }
+#welcome h1 { margin: 0 0 14px; font-size: 20px; }
+#welcome-choices { display: grid; gap: 10px; width: min(360px, 80vw); }
+#welcome-choices button { display: grid; gap: 3px; padding: 12px 14px; text-align: left; white-space: normal; }
+#welcome-choices span { font-size: 13px; opacity: 0.75; }
 #create { max-height: 92dvh; overflow: auto; }
 #create menu { position: sticky; bottom: -20px; margin-bottom: -20px; padding: 10px 0 20px; background: #fff; }
-#create-form { width: min(380px, 80vw); }
+#create-form { width: min(760px, 80vw); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; }
+#create-form > label, #create-form menu { grid-column: 1 / -1; }
+#create-form > label { justify-self: start; width: min(368px, 100%); }
+#create-choices, #create-result { display: grid; gap: 10px; align-content: start; min-width: 0; }
+#create-result { position: sticky; top: 0; align-self: start; }
+#create-preview { width: 100%; }
+#create-preview.stale { opacity: 0.25; }
+#create-form input[type="color"] { width: 48px; height: 28px; padding: 2px; }
+@media (max-width: 800px) {
+  #create-form { width: min(380px, 80vw); grid-template-columns: minmax(0, 1fr); }
+  #create-result { position: static; }
+}
 #create-form label { grid-template-columns: 1fr 170px; gap: 8px; }
-#create-fields { display: grid; gap: 6px; }
+#create-form > label { grid-template-columns: 70px minmax(0, 1fr); }
+#create-fields, #create-variants { display: grid; gap: 6px; }
+#create-variants:empty { display: none; }
 #create-facts { margin: 0; font-size: 13px; }
 #create-facts.refused { color: #a3261c; }
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 0; }
@@ -129,7 +150,7 @@ dialog button { border: 1px solid var(--line); border-radius: 4px; background: #
 .figure { flex: none; line-height: 0; }
 
 /* Suivi : le diagramme et le rang en cours, en grand. */
-.following header :is(#new, #open, #examples, #export, label:has(#sizes, #variants, #gauge)) { display: none; }
+.following header :is(#new, #open, #export, label:has(#sizes, #variants, #gauge)) { display: none; }
 .following :is(#side, #view-tabs) { display: none; }
 .following main { grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); }
 .following main > section:first-child { display: none; }

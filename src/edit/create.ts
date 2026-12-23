@@ -1,19 +1,7 @@
-// Patron neuf et fils.
+// Fils d'un patron : noms et teintes.
 
-import { FORMAT, VERSION } from '../model/index.ts';
-import type { Pattern, Row, RowBlock } from '../model/index.ts';
+import type { Pattern } from '../model/index.ts';
 import { EditRefused } from './refused.ts';
-
-/** Patron en jersey, a modifier ensuite. */
-export function newPattern(title: string, stitches: number, rows: number, construction: 'flat' | 'round'): Pattern {
-  if (![stitches, rows].every((n) => Number.isInteger(n) && n >= 1)) throw new EditRefused('Nombre de mailles et de rangs : 1 au moins.');
-  const row = (st: string): Row => ({ row: [{ st, until: 0 }] });
-  const period: Row[] = construction === 'round' ? [row('k')] : [row('k'), row('p')];
-  const times = Math.floor(rows / period.length);
-  const list: RowBlock[] = times > 1 ? [{ repeat: period, times }] : times === 1 ? [...period] : [];
-  if (rows % period.length > 0) list.push(row('k'));
-  return { format: FORMAT, version: VERSION, title, pieces: [{ name: '', construction, castOn: { n: stitches }, rows: list }] };
-}
 
 /** Nom du fil d'un patron qui n'en nomme aucun. */
 export const MAIN_YARN = 'A';

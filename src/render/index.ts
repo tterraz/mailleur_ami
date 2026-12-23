@@ -5,10 +5,16 @@ import { drawYarn } from './yarn.ts';
 import type { Drawing } from './yarn.ts';
 
 export * from './cholesky.ts';
+export * from './dress.ts';
+export * from './garments.ts';
+export * from './inflate.ts';
+export * from './mannequin.ts';
 export * from './mesh.ts';
 export * from './pick.ts';
 export * from './relax.ts';
 export * from './svg.ts';
+export * from './tube.ts';
+export * from './weave.ts';
 export * from './yarn.ts';
 
 /** Tricot dessine, vu de l'endroit ; une piece en rond est montree ouverte au debut du tour. */

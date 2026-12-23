@@ -47,6 +47,8 @@ export function holesIn(text: string): { holes: Hole[]; live: number } | undefin
 export abstract class ProseTrims extends ProseWalk {
   /** Bordures deja posees, dans l'ordre. */
   private readonly posed: Draft[] = [];
+  /** Bordures deja fermees en rond. */
+  private readonly ringed = new Set<Draft>();
   /** Dernier rang de boutonnieres d'une piece, tel qu'il serait sans elles : les rangs suivants s'y reglent. */
   private readonly unpierced = new Map<Draft, { rows: number; row: Row }>();
 
@@ -193,8 +195,8 @@ export abstract class ProseTrims extends ProseWalk {
     return near.length === 1 ? near[0] : undefined;
   }
 
-  /** Bords ou se pose une bordure, dans l'ordre ou l'on y releverait des mailles. */
-  private path(where: readonly Target[], text: string): { edge: Segment[]; say: string } | undefined {
+  /** Bords ou se pose une bordure, dans l'ordre ou l'on y releverait des mailles ; `round` : ils font tout le tour. */
+  private path(where: readonly Target[], text: string): { edge: Segment[]; say: string; round?: true } | undefined {
     const { w } = this;
     const [back, front] = [this.topOf(w.back), this.topOf(w.front)];
     const around = (x: NonNullable<typeof back>, place: 'back' | 'front'): Segment[] => this.stretches(x, place, true).map(({ source, len }) => ({ len,
@@ -204,11 +206,11 @@ export abstract class ProseTrims extends ProseWalk {
     const say: string[] = [];
     if (where.includes('armholes')) {
       const round = where.length === 1 ? this.armholeRound('left') : undefined;
-      return round && { edge: round, say: 'l\'emmanchure gauche (l\'autre, identique, n\'est pas répétée)' };
+      return round && { edge: round, round: true, say: 'l\'emmanchure gauche (l\'autre, identique, n\'est pas répétée)' };
     }
     if (where.includes('neck')) {
       if (where.length > 1 || !back || !front) return undefined;
-      if (!('slit' in front)) return { edge: [...around(back, 'back'), ...around(front, 'front')], say: 'l\'encolure' };
+      if (!('slit' in front)) return { edge: [...around(back, 'back'), ...around(front, 'front')], round: true, say: 'l\'encolure' };
       // d'un bord de l'ouverture a l'autre
       const [down, up] = around(front, 'front') as [Segment, Segment];
       return { edge: [up, ...around(back, 'back'), down], say: 'l\'encolure, d\'un bord de l\'ouverture à l\'autre' };
@@ -261,19 +263,27 @@ export abstract class ProseTrims extends ProseWalk {
       return d && path && n && rate >= RATE[0] && rate <= RATE[1] ? { d, path, n } : undefined;
     });
     if (found.includes(undefined) || new Set(found.map((x) => x?.d)).size < found.length) return false;
-    for (const { d, path, n } of found as { d: Draft; path: { edge: Segment[]; say: string }; n: number }[]) {
+    for (const { d, path, n } of found as { d: Draft; path: { edge: Segment[]; say: string; round?: true }; n: number }[]) {
       const own: Segment = { len: n, take: (lo, hi) => ({ take: 'needle', of: d.piece.name, n: hi - lo, ...(lo > 0 ? { after: lo } : {}) }) };
       // la bordure, retournee contre le vetement, le longe dans l'autre sens
       this.sew(`« ${d.piece.name} », ${n} mailles, le long de ${path.say}, ${lengthOf(path.edge)} rangs et mailles`, sewn([own], flip(path.edge)));
       this.posed.push(d);
+      // Le patron ne le dit pas toujours : les petits cotes d'une bordure qui fait le tour se cousent l'un a l'autre
+      if (path.round) this.seamRound(d);
     }
     const collar = closing && this.posed.find((d) => /^col(?!\p{L})/iu.test(d.piece.name));
-    if (collar) {
-      const { name } = collar.piece;
-      const n = this.unfoldedRows(collar);
-      this.sew(`« ${name} » fermé en rond`, sewn([rowsOf(name, 'right-edge', 0, n)], [rowsOf(name, 'left-edge', 0, n)]));
-    } else if (closing) return this.lost(s);
+    if (closing && !collar) return this.lost(s);
+    if (collar) this.seamRound(collar);
     return true;
+  }
+
+  /** Coud l'un a l'autre les petits cotes d'un col ou d'une bordure, une seule fois. */
+  private seamRound(d: Draft): void {
+    if (this.ringed.has(d)) return;
+    this.ringed.add(d);
+    const { name } = d.piece;
+    const n = this.unfoldedRows(d);
+    this.sew(`« ${name} » fermé en rond`, sewn([rowsOf(name, 'right-edge', 0, n)], [rowsOf(name, 'left-edge', 0, n)]));
   }
 
   /** « Assembler les petits côtés des bordures » : la fin de la premiere contre le debut de la seconde. */

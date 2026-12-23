@@ -1,0 +1,479 @@
+// Ouvrages en volume, portes ou etales : forme, tours refermes, fil devant ou derriere la surface.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { BASES, PLAIN, basePattern } from '../src/base/index.ts';
+import { assemble, facing } from '../src/model/index.ts';
+import type { Fabric, Pattern } from '../src/model/index.ts';
+import { Dressing, buildMesh, garments, relax, standFor } from '../src/render/index.ts';
+import type { Mesh, Stand, Volume } from '../src/render/index.ts';
+import { readText } from '../src/text/index.ts';
+import { load } from './outils.ts';
+
+type V = [number, number, number];
+/** Ouvrage mis en place ; `f` et `mesh` : sa premiere piece. */
+interface Solid {
+  fabrics: Fabric[];
+  f: Fabric;
+  mesh: Mesh;
+  volume: Volume;
+}
+
+const [STITCHES, ROUNDS] = [40, 20];
+/** Bien plus que les tours permis : au-dela, le calcul ne s'arrete pas. */
+const MOST = 1000;
+
+function solid(p: Pattern, stand: Stand | undefined, flat = false): Solid {
+  const { fabrics } = assemble(p);
+  // Une manche decrite une seule fois laisse des mailles en attente
+  assert.deepEqual(fabrics.flatMap((f) => f.diagnostics).filter((d) => d.code !== 'loops-forgotten'), []);
+  const f = fabrics[0] as Fabric;
+  const job = new Dressing(p, fabrics, stand, flat);
+  for (let i = 0; i < MOST && !job.done; i++) job.step();
+  assert.ok(job.done, `${p.title} : le calcul ne s'arrete pas`);
+  return { fabrics, f, mesh: buildMesh(f, true), volume: job.draw() };
+}
+
+function tube(): Pattern {
+  const r = readText(`# t\n\nMonter ${STITCHES} m. en rond.\nTour 1 : m. end. jusqu'à la fin.\nRépéter le tour 1 encore ${ROUNDS - 1} fois.\n`, 'fr');
+  assert.ok(r.pattern, JSON.stringify(r.diagnostics));
+  return r.pattern;
+}
+
+function made(id: string, name: string): Pattern {
+  const b = BASES.find((x) => x.id === id);
+  const s = b?.sizes.find((x) => x.name === name);
+  assert.ok(b && s, `${id}, ${name}`);
+  return basePattern(b, s.values, { sts: 22, rows: 30 }, { size: name }, PLAIN);
+}
+
+const bonnet = load('justes', 'bonnet.json');
+const plain = solid(tube(), undefined);
+const laid = solid(tube(), undefined, true);
+const hat = solid(bonnet, 'head');
+const flatHat = solid(bonnet, 'head', true);
+
+const three = (m: ArrayLike<number>, i: number): V => [m[3 * i]!, m[3 * i + 1]!, m[3 * i + 2]!];
+const minus = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const far = (a: V, b: V): number => Math.hypot(...minus(a, b));
+const mean = (ps: readonly V[]): V => [0, 1, 2].map((k) => ps.reduce((s, p) => s + p[k]!, 0) / ps.length) as V;
+const close = (a: number, b: number, by: number, what = ''): void => assert.ok(Math.abs(a - b) <= by, `${what} ${a} au lieu de ${b}`);
+
+/** Milieu d'une maille sur la surface. */
+const place = ({ corners }: Volume, i: number): V => mean([0, 1, 2, 3].map((c) => three(corners, 4 * i + c)));
+/** Points d'un tour (0 : montage), dans l'ordre du travail. */
+const ids = (s: Solid, k: number): number[] => (k === 0 ? s.f.start : s.f.rows[k - 1]?.needle ?? []).map((l) => s.mesh.ofLoop[l] as number);
+const round = (s: Solid, k: number): V[] => ids(s, k).map((i) => place(s.volume, i));
+/** Distance de chaque maille d'un tour a l'axe vertical qui passe par son milieu. */
+function radii(ps: readonly V[]): number[] {
+  const c = mean(ps);
+  return ps.map((p) => Math.hypot(p[0] - c[0], p[2] - c[2]));
+}
+/** Etendue en largeur, hauteur et profondeur. */
+function size({ corners }: Volume): V {
+  const [low, high]: [V, V] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+  corners.forEach((x, i) => {
+    low[i % 3] = Math.min(low[i % 3]!, x);
+    high[i % 3] = Math.max(high[i % 3]!, x);
+  });
+  return minus(high, low);
+}
+/** Parts des mailles tournees vers l'oeil et vers le sol. */
+function sides({ normal, patches }: Volume): [number, number] {
+  const z = patches.map((_, i) => normal[3 * i + 2]!);
+  return [z.filter((x) => x > 0.5).length / z.length, z.filter((x) => x < -0.5).length / z.length];
+}
+/** Nombres finis, une place par maille, un fil sauf pour les `taken`, tout dans la boule annoncee. */
+function sound({ patches, corners, normal, tubes, radius }: Volume, nodes: number, taken: ReadonlySet<number> = new Set()): void {
+  assert.equal(patches.length, nodes);
+  assert.equal(corners.length, 12 * nodes);
+  assert.equal(normal.length, 3 * nodes);
+  assert.equal(tubes.at.length, 4 * tubes.patch.length);
+  assert.equal(tubes.normal.length, 3 * tubes.patch.length);
+  for (const m of [corners, normal, tubes.at, tubes.normal]) assert.ok(m.every(Number.isFinite));
+  const drawn = new Set(tubes.patch);
+  patches.forEach((_, i) => assert.equal(drawn.has(i), !taken.has(i), `fil de la maille ${i}`));
+  for (let i = 0; i < 4 * nodes; i++) assert.ok(Math.hypot(...three(corners, i)) <= radius);
+}
+
+/** Mailles reprises d'une autre piece, qui n'ont pas de fil a elles : rangs dans tout l'ouvrage. */
+const taken = ({ fabrics, volume }: Solid): Set<number> =>
+  new Set(volume.patches.flatMap((p, i) => (fabrics[p.piece ?? 0]?.nodes[p.node]?.st === 'take' ? [i] : [])));
+
+test('tube de jersey debout : circonference, hauteur, section ronde', () => {
+  for (let k = 0; k <= ROUNDS; k++) {
+    const ps = round(plain, k);
+    assert.equal(ps.length, STITCHES);
+    close(ps.reduce((s, p, i) => s + far(p, ps[(i + 1) % ps.length]!), 0), STITCHES, 0.5, `circonference du tour ${k}`);
+    const r = radii(ps);
+    assert.ok(Math.max(...r) < 1.08 * Math.min(...r), `tour ${k} : rayons de ${Math.min(...r)} a ${Math.max(...r)}`);
+  }
+  close(mean(round(plain, ROUNDS))[1] - mean(round(plain, 1))[1], (ROUNDS - 1) * 0.73, 0.1, 'hauteur');
+});
+
+test('tube debout : l\'endroit est dehors, le travail avance vers la gauche', () => {
+  const { volume: v } = plain;
+  for (let k = 0; k <= ROUNDS; k++) {
+    const c = mean(round(plain, k));
+    for (const i of ids(plain, k)) {
+      const p = place(v, i);
+      const out: V = [p[0] - c[0], 0, p[2] - c[2]];
+      const n = three(v.normal, i);
+      close(Math.hypot(...n), 1, 1e-5, 'normale');
+      assert.ok(dot(n, out) > 0.9 * Math.hypot(...out), `maille ${i} du tour ${k}`);
+    }
+    const [a, b] = ids(plain, k) as [number, number];
+    assert.ok(dot(minus(place(v, b), place(v, a)), minus(three(v.corners, 4 * a + 1), three(v.corners, 4 * a))) < 0);
+  }
+});
+
+test('tube etale : deux couches de la moitie des mailles', () => {
+  const [width, , depth] = size(laid.volume);
+  close(width, STITCHES / 2, 2, 'largeur');
+  assert.ok(depth < width / 6, `epaisseur ${depth}`);
+  const [front, back] = sides(laid.volume);
+  close(front, 0.5, 0.08, 'devant');
+  close(back, 0.5, 0.08, 'dos');
+});
+
+test('bonnet porte : haut ferme, epais dans les deux sens, endroit dehors', () => {
+  assert.equal(standFor(bonnet, hat.fabrics), 'head');
+  const top = hat.f.rows.length;
+  const [body, last] = [Math.min(...radii(round(hat, 20))), Math.max(...radii(round(hat, top)))];
+  assert.ok(last < body / 4, `${last} contre ${body}`);
+  assert.ok(mean(round(hat, top))[1] > mean(round(hat, 20))[1] + 3);
+  const [width, , depth] = size(hat.volume);
+  assert.ok(Math.min(width, depth) > 0.7 * Math.max(width, depth) && depth > 15, `${width} sur ${depth}`);
+  for (let k = 0; k <= top; k++) {
+    const ps = round(hat, k);
+    // Le tour finit un rang plus haut qu'il ne commence ; au sommet, les mailles s'ecartent
+    const usual = ps.slice(1).reduce((d, p, j) => d + far(p, ps[j]!), 0) / (ps.length - 1);
+    const gap = far(ps[0]!, ps.at(-1)!);
+    assert.ok(gap < usual + 1, `tour ${k} : ${gap} contre ${usual}`);
+    if (k > 20) continue; // plus haut, l'endroit regarde vers le ciel
+    const c = mean(ps);
+    const out = ids(hat, k).filter((i, j) => dot(three(hat.volume.normal, i), minus(ps[j]!, c)) > 0);
+    assert.equal(out.length, ps.length, `endroit du tour ${k}`);
+  }
+  assert.ok(ids(hat, top).every((i) => hat.volume.normal[3 * i + 1]! > 0));
+});
+
+test('bonnet etale : mince, autant de mailles dessus que dessous', () => {
+  const [width, height, depth] = size(flatHat.volume);
+  assert.ok(depth < Math.min(width, height) / 8, `${width} x ${height} x ${depth}`);
+  const [front, back] = sides(flatHat.volume);
+  close(front, 0.5, 0.08, 'devant');
+  close(back, 0.5, 0.08, 'dos');
+});
+
+test('chaussette et moufle : portees et etalees', () => {
+  for (const [id, name, stand] of [['sock', 'Enfant 3 ans', 'foot'], ['mittens', 'Enfant 4 ans', 'hand']] as const) {
+    const p = made(id, name);
+    for (const flat of [false, true]) {
+      const s = solid(p, stand, flat);
+      const { fabrics, volume } = s;
+      assert.equal(standFor(p, fabrics), stand);
+      sound(volume, fabrics.reduce((n, f) => n + buildMesh(f, f.construction === 'round').points.length, 0), taken(s));
+      const [width, height, depth] = size(volume);
+      assert.equal(depth < Math.min(width, height) / 6, flat, `${id} : ${width} x ${height} x ${depth}`);
+    }
+  }
+});
+
+test('debardeur et pull cousus : dos et devant de part et d\'autre du corps, coutures fermees, portes et etales', () => {
+  for (const id of ['vest', 'pull']) {
+    const p = made(id, 'Enfant 2 ans');
+    for (const flat of [false, true]) {
+      const { fabrics, volume } = solid(p, 'torso', flat);
+      // sans titre parlant, le col ne fait pas un tour de cou ; en deux moities, un bonnet n'est pas pris pour un pull
+      assert.deepEqual([p.title, 'x', 'Bonnet'].map((title) => standFor({ ...p, title } as Pattern, fabrics)), ['torso', 'torso', undefined]);
+      const meshes = fabrics.map((f) => buildMesh(f, f.construction === 'round'));
+      const first = meshes.map((_, i) => meshes.slice(0, i).reduce((n, m) => n + m.points.length, 0));
+      const depth = (i: number): number => mean(meshes[i]!.points.map((_, k) => place(volume, first[i]! + k)))[2];
+      assert.ok(depth(1) > depth(0), `${id} : devant contre dos`);
+      const open = facing(p, fabrics).filter(([a, b]) => {
+        const [i, j] = [a, b].map(([q, l]) => first[q]! + meshes[q]!.ofLoop[l]!) as [number, number];
+        return far(place(volume, i), place(volume, j)) > 3; // aux epaules, deux mailles rabattues dos a dos
+      });
+      assert.deepEqual(open, [], `${id}, etale : ${flat}`);
+    }
+  }
+});
+
+test('pull d\'enfant, calcule par blocs : porte, mailles a leur largeur', () => {
+  const p = made('raglan', 'Enfant 2 ans');
+  const s = solid(p, 'torso');
+  const { fabrics, volume } = s;
+  assert.equal(standFor(p, fabrics), 'torso');
+  const meshes = fabrics.map((f) => buildMesh(f, f.construction === 'round'));
+  const total = meshes.reduce((n, m) => n + m.points.length, 0);
+  assert.ok(total > 12_000, String(total));
+  sound(volume, total, taken(s));
+  /** Longueur des liaisons d'une maille a sa voisine de rang, rapportee au repos. */
+  const stretch: number[] = [];
+  let first = 0;
+  for (const { links, points } of meshes) {
+    for (const { a, b, dx, dy } of links) if (dy === 0) stretch.push(far(place(volume, first + a), place(volume, first + b)) / Math.abs(dx));
+    first += points.length;
+  }
+  stretch.sort((a, b) => a - b);
+  close(stretch[stretch.length >> 1]!, 1, 0.1, 'longueur mediane');
+});
+
+test('piece refermee : le fil passe d\'un tour au suivant ; ouverte : non', () => {
+  const { f } = plain;
+  for (const closed of [true, false]) {
+    const mesh = closed ? buildMesh(f, true) : buildMesh(f);
+    const firsts = f.rows.map((r) => mesh.ofLoop[r.needle?.[0] as number] as number);
+    firsts.forEach((i, k) => {
+      const before = (k === 0 ? f.start : f.rows[k - 1]?.needle ?? []).at(-1) as number;
+      const end = mesh.ofLoop[before] as number;
+      assert.equal(mesh.points[i]?.before, closed ? end : undefined);
+      assert.equal(mesh.links.some((l) => l.dy === 0 && l.a === end && l.b === i), closed, `tour ${k + 1}`);
+    });
+  }
+});
+
+test('volume : tous les nombres sont finis, une place par maille', () => {
+  for (const { mesh, volume } of [plain, laid, hat, flatHat]) {
+    assert.deepEqual(volume.patches.map((p) => p.node), mesh.points.map((p) => p.node));
+    sound(volume, mesh.points.length);
+  }
+});
+
+test('maille endroit : jambes devant la surface ; envers : derriere', () => {
+  const { f, mesh, volume: v } = hat;
+  /** Ecart a la surface, selon la normale, des points du fil a mi-hauteur de chaque maille. */
+  const legs = mesh.points.map((): number[] => []);
+  v.tubes.patch.forEach((i, k) => {
+    if (v.tubes.at[4 * k + 3]! < 0) return;
+    const [bl, br, tl, tr] = [0, 1, 2, 3].map((c) => three(v.corners, 4 * i + c)) as [V, V, V, V];
+    const foot = mean([bl, br]);
+    const up = minus(mean([tl, tr]), foot);
+    const p = minus([v.tubes.at[4 * k]!, v.tubes.at[4 * k + 1]!, v.tubes.at[4 * k + 2]!], foot);
+    const part = dot(p, up) / dot(up, up);
+    if (part > 0.3 && part < 0.6) legs[i]!.push(dot(minus(p, up.map((x) => x * part) as V), three(v.normal, i)));
+  });
+  // Une diminution tire de cote les mailles qu'elle prend : elles et les diminutions ne sont pas mesurees
+  const pulled = new Set(f.loops.filter((l) => l.from.length > 1).flatMap((l) => l.from));
+  const seen = { knit: 0, purl: 0 };
+  mesh.points.forEach((p, i) => {
+    const l = f.loops[p.loop ?? -1];
+    if (!l || (l.kind !== 'knit' && l.kind !== 'purl') || l.from.length !== 1 || pulled.has(l.id)) return;
+    assert.equal(v.patches[i]?.purl, l.kind === 'purl');
+    assert.ok(legs[i]!.length > 0, `maille ${i} : pas de jambe`);
+    for (const d of legs[i]!) assert.ok(l.kind === 'knit' ? d > 0.03 : d < -0.03, `${l.kind} ${i} : ${d}`);
+    seen[l.kind]++;
+  });
+  assert.equal(seen.purl, 8 * 40);
+  assert.ok(seen.knit > 1600, String(seen.knit));
+});
+
+test('sommet d\'un bonnet, porte ou etale : le fil passe dans les dernieres mailles et les reunit', () => {
+  for (const flat of [false, true]) {
+    const { f, mesh, volume } = solid(made('hat', 'Bébé'), 'head', flat);
+    const heads = f.live.map((l) => mesh.ofLoop[l] as number).map((i) => mean([three(volume.corners, 4 * i + 2), three(volume.corners, 4 * i + 3)]));
+    assert.equal(heads.length, 8);
+    const middle = mean(heads);
+    assert.ok(heads.every((p) => Math.hypot(p[0] - middle[0], p[1] - middle[1]) < 1), 'a moins d\'une maille du milieu');
+  }
+});
+
+test('bonnet et moufles dans un meme patron : deux ouvrages, chacun sur son corps', () => {
+  const [hat, hand] = [made('hat', 'Enfant'), made('mittens', 'Enfant 4 ans')];
+  const both: Pattern = { ...hat, title: 'Ensemble', pieces: [...hat.pieces, ...hand.pieces], joins: [...(hat.joins ?? []), ...(hand.joins ?? [])] };
+  const { fabrics } = assemble(both);
+  const all = garments(both, fabrics);
+  assert.deepEqual(all.map((g) => [g.pieces, g.stand]), [[[0], 'head'], [hand.pieces.map((_, i) => i + 1), 'hand']]);
+  // Meme moufle que seule : ses pieces se retrouvent entre elles
+  const alone = solid(hand, 'hand');
+  const g = all[1]!;
+  const job = new Dressing(g.pattern, g.fabrics, g.stand);
+  while (!job.done) job.step();
+  assert.deepEqual(job.draw().corners, alone.volume.corners);
+  // Un seul ouvrage : le patron tel quel
+  assert.equal(garments(hand, alone.fabrics)[0]!.fabrics, alone.fabrics);
+});
+
+test('ouvrage reconnu a ses pieces, sans titre parlant', () => {
+  const named = (p: Pattern, names: readonly string[]): string | undefined => {
+    const { fabrics } = assemble(p);
+    return standFor({ ...p, title: 'Modele 12' }, fabrics.map((f, i) => ({ ...f, piece: names[i] ?? f.piece })));
+  };
+  assert.equal(named(made('raglan', 'Enfant 2 ans'), ['Body', 'Sleeves', 'Sleeves (2)']), 'torso');
+  assert.equal(named(made('sock', 'Enfant 3 ans'), ['Cuff', 'Heel Flap', 'Gusset']), 'foot');
+  assert.equal(named(made('mittens', 'Enfant 4 ans'), ['Right', 'Thumb']), 'hand');
+  assert.equal(named(made('hat', 'Enfant'), ['Body']), undefined, 'une piece seule ne suffit pas');
+});
+
+test('haut commence a plat puis ferme en rond : manches de part et d\'autre, col au-dessus', () => {
+  const k = { row: [{ st: 'k', until: 0 }] };
+  const more = (times: number): object => ({ row: [{ rep: [{ st: 'k', n: 4 }, { st: 'm1l' }], times }, { st: 'k', until: 0 }] });
+  const plain = (times: number): object => ({ repeat: [k], times });
+  const sleeve = (name: string, after: number): object => ({ name, construction: 'round', start: [{ take: 'held', of: 'Corps', n: 20, after }], rows: [plain(24), { row: [{ st: 'bo', until: 0 }] }] });
+  const p = { ...bonnet, title: 'Modele 12', notes: '', joins: [], pieces: [
+    { name: 'Haut', construction: 'flat', castOn: { n: 60 }, rows: [{ repeat: [k, { row: [{ st: 'p', until: 0 }] }], times: 4 }] },
+    { name: 'Corps', construction: 'round', start: [{ take: 'needle', of: 'Haut', n: 60 }, { take: 'new', n: 8 }], rows: [plain(2), more(17), plain(4), more(21), plain(4),
+      { row: [{ st: 'k', n: 18 }, { st: 'hold', n: 20 }, { st: 'k', n: 30 }, { st: 'hold', n: 20 }, { st: 'k', until: 0 }] }, plain(24), { row: [{ st: 'bo', until: 0 }] }] },
+    sleeve('Manche 1', 0), sleeve('Manche 2', 20),
+    { name: 'Bordure', construction: 'round', start: [{ take: 'bottom-edge', of: 'Haut', n: 60 }, { take: 'right-edge', of: 'Haut', n: 6 }, { take: 'bottom-edge', of: 'Corps', n: 8 },
+      { take: 'left-edge', of: 'Haut', n: 6 }], rows: [plain(5), { row: [{ st: 'bo', until: 0 }] }] },
+  ] } as unknown as Pattern;
+  const { fabrics } = assemble(p);
+  const s = solid(p, standFor(p, fabrics));
+  const meshes = fabrics.map((f) => buildMesh(f, f.construction === 'round'));
+  const first = meshes.map((_, i) => meshes.slice(0, i).reduce((n, m) => n + m.points.length, 0));
+  const at = (i: number): V => mean(meshes[i]!.points.map((_, q) => place(s.volume, first[i]! + q)));
+  assert.ok(at(2)[0] * at(3)[0] < 0 && Math.abs(at(2)[0] - at(3)[0]) > 20, `${at(2)} et ${at(3)}`);
+  assert.ok(at(4)[1] > at(0)[1] && at(0)[1] > at(1)[1], 'col, haut, corps');
+  for (const [i, f] of fabrics.entries()) {
+    for (const l of f.start) {
+      const o = f.loops[l]?.origin;
+      if (o) assert.ok(far(place(s.volume, first[i]! + meshes[i]!.ofLoop[l]!), place(s.volume, first[o.piece]! + meshes[o.piece]!.ofLoop[o.loop]!)) < 5, `${f.piece} detachee`);
+    }
+  }
+});
+
+test('manche decrite une seule fois : dessinee des deux cotes', () => {
+  /** Le meme pull sans sa seconde manche. */
+  const single = (p: Pattern): Pattern => {
+    const [first, second] = p.pieces.map((q) => q.name).filter((n) => /^Manche/.test(n)) as [string, string];
+    return { ...p, pieces: p.pieces.filter((q) => q.name !== second).map((q) => (q.name === first ? { ...q, name: 'Manches' } : q)),
+      joins: (p.joins ?? []).filter((j) => j.a.of !== second && j.b.of !== second)
+        .map((j) => ({ ...j, a: { ...j.a, of: j.a.of === first ? 'Manches' : j.a.of }, b: { ...j.b, of: j.b.of === first ? 'Manches' : j.b.of } })) };
+  };
+  for (const id of ['raglan', 'pull']) {
+    const p = single(made(id, 'Enfant 2 ans'));
+    const { fabrics, volume } = solid(p, 'torso');
+    const sleeve = fabrics.findIndex((f) => f.piece === 'Manches');
+    const own = volume.patches.flatMap((q, i) => (q.piece === sleeve ? [place(volume, i)] : []));
+    const [left, right] = [own.filter((q) => q[0] > 0), own.filter((q) => q[0] < 0)];
+    // Deux fois les memes mailles, a la meme distance du milieu
+    assert.equal(left.length, right.length, id);
+    assert.equal(new Set(volume.patches.filter((q) => q.piece === sleeve).map((q) => q.node)).size, own.length / 2);
+    const [a, b] = [mean(left), mean(right)];
+    assert.ok(Math.abs(a[0] + b[0]) < 0.1 * a[0] && Math.abs(a[1] - b[1]) < 3, `${id} : ${a} et ${b}`);
+    // Le corps entier ne change pas de taille : la copie tient a l'emmanchure
+    const whole = solid(made(id, 'Enfant 2 ans'), 'torso').volume;
+    assert.ok(Math.abs(whole.radius - volume.radius) < 0.05 * whole.radius, `${id} : ${volume.radius} au lieu de ${whole.radius}`);
+  }
+});
+
+test('gilet a deux devants et poche : chaque devant de son cote, bordure cousue par son dernier rang, fond dessous', () => {
+  const jersey = (times: number): object => ({ repeat: [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }], times });
+  const off = { row: [{ st: 'bo', until: 0 }] };
+  const front = (name: string): object => ({ name, construction: 'flat', castOn: { n: 22 }, rows: [jersey(30), off] });
+  const sew = (a: object, b: object): object => ({ join: 'sew', a, b });
+  const side = (of: string, take: string, n: number, more: object = {}): object => ({ take, of, n, ...more });
+  const p = { ...bonnet, title: 'Modele 12', notes: '', pieces: [
+    { name: 'Dos', construction: 'flat', castOn: { n: 48 }, rows: [jersey(30), off] },
+    { name: 'Fond', construction: 'flat', castOn: { n: 8 }, rows: [jersey(6)] },
+    { name: 'Devant A', construction: 'flat', castOn: { n: 22 }, rows: [jersey(20), { row: [{ st: 'k', n: 7 }, { st: 'bo', n: 8 }, { st: 'k', until: 0 }] }] },
+    { name: 'Haut A', construction: 'flat', firstSide: 'ws', start: [side('Devant A', 'needle', 7), side('Fond', 'needle', 8), side('Devant A', 'needle', 7, { after: 7 })],
+      rows: [{ row: [{ st: 'p', until: 0 }] }, jersey(9), off] },
+    front('Devant B'),
+    { name: 'Bordure', construction: 'flat', castOn: { n: 50 }, rows: [jersey(2)] },
+  ], joins: [
+    sew(side('Devant A', 'right-edge', 20, { rows: [1, 40] }), side('Dos', 'left-edge', 20, { rows: [1, 40] })),
+    sew(side('Devant B', 'left-edge', 20, { rows: [1, 40] }), side('Dos', 'right-edge', 20, { rows: [1, 40] })),
+    sew(side('Haut A', 'top-edge', 12, { after: 0 }), side('Dos', 'top-edge', 12, { after: 36 })),
+    sew(side('Devant B', 'top-edge', 12, { after: 10 }), side('Dos', 'top-edge', 12, { after: 0 })),
+    sew(side('Bordure', 'needle', 50), side('Devant B', 'right-edge', 50, { rows: [1, 60] })),
+  ] } as unknown as Pattern;
+  const { fabrics } = assemble(p);
+  assert.equal(standFor(p, fabrics), 'torso');
+  const { volume } = solid(p, 'torso');
+  const meshes = fabrics.map((f) => buildMesh(f, false));
+  const first = meshes.map((_, i) => meshes.slice(0, i).reduce((n, m) => n + m.points.length, 0));
+  const [back, lining, a, , b, band] = meshes.map((m, i) => mean(m.points.map((_, q) => place(volume, first[i]! + q)))) as V[];
+  assert.ok(a![0] > 3 && b![0] < -3, `${a} et ${b}`);
+  assert.ok(Math.min(a![2], b![2]) > back![2] + 3, 'devants contre dos');
+  assert.ok(band![0] > b![0], 'bordure au milieu');
+  // Au milieu, le devant droit de qui le porte et sa bordure passent sur le gauche
+  const middleOf = (i: number): number => mean(meshes[i]!.points.map((_, q) => place(volume, first[i]! + q)).filter((q) => q[2] > 0 && Math.abs(q[0] - back![0]) < 1.2))[2];
+  assert.ok(middleOf(5) > middleOf(2) + 0.4, `bordure a ${middleOf(5)}, devant gauche a ${middleOf(2)}`);
+  assert.ok(lining![0] > 0 && lining![2] > back![2] + 3, `fond de poche derriere le devant : ${lining}`);
+  for (const [[i, l], [j, m]] of facing(p, fabrics)) {
+    assert.ok(far(place(volume, first[i]! + meshes[i]!.ofLoop[l]!), place(volume, first[j]! + meshes[j]!.ofLoop[m]!)) < 5, `${fabrics[i]!.piece} et ${fabrics[j]!.piece}`);
+  }
+});
+
+test('grand col tricote a plat puis referme par une couture : dresse au milieu, pas enfile sur un bras', () => {
+  const jersey = (times: number): object => ({ repeat: [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }], times });
+  const off = { row: [{ st: 'bo', until: 0 }] };
+  const panel = (name: string): object => ({ name, construction: 'flat', castOn: { n: 46 }, rows: [jersey(34), off] });
+  const sew = (a: object, b: object): object => ({ join: 'sew', a, b });
+  const side = (of: string, take: string, n: number, more: object = {}): object => ({ take, of, n, ...more });
+  const p = { ...bonnet, title: 'Modele 13', notes: '', pieces: [panel('Dos'), panel('Devant'),
+    { name: 'Col', construction: 'flat', start: ['Dos', 'Devant'].map((of) => side(of, 'top-edge', 26, { after: 10, bindOffs: true })), rows: [jersey(12), off] },
+  ], joins: [
+    sew(side('Dos', 'left-edge', 44, { rows: [1, 44] }), side('Devant', 'right-edge', 44, { rows: [1, 44] })),
+    sew(side('Dos', 'right-edge', 44, { rows: [1, 44] }), side('Devant', 'left-edge', 44, { rows: [1, 44] })),
+    sew(side('Dos', 'top-edge', 10, { after: 0, bindOffs: true }), side('Devant', 'top-edge', 10, { after: 36, bindOffs: true })),
+    sew(side('Dos', 'top-edge', 10, { after: 36, bindOffs: true }), side('Devant', 'top-edge', 10, { after: 0, bindOffs: true })),
+    sew(side('Col', 'left-edge', 24), side('Col', 'right-edge', 24)),
+  ] } as unknown as Pattern;
+  const { volume, fabrics } = solid(p, 'torso');
+  const meshes = fabrics.map((f) => buildMesh(f, f.construction === 'round'));
+  const first = meshes.map((_, i) => meshes.slice(0, i).reduce((n, m) => n + m.points.length, 0));
+  const [back, front, collar] = meshes.map((m, i) => mean(m.points.map((_, q) => place(volume, first[i]! + q)))) as V[];
+  close(collar![0], (back![0] + front![0]) / 2, 1, 'col de cote :');
+  // Panneaux de 69 rangs : le milieu du col est au-dessus de leur bord
+  assert.ok(collar![1] > back![1] + 0.35 * 69 * 0.7, `col a ${collar![1]}, dos a ${back![1]}`);
+  for (const [[i, l], [j, m]] of facing(p, fabrics)) {
+    const gap = far(place(volume, first[i]! + meshes[i]!.ofLoop[l]!), place(volume, first[j]! + meshes[j]!.ofLoop[m]!));
+    assert.ok(gap < 3, `${fabrics[i]!.piece} et ${fabrics[j]!.piece} : ${gap}`);
+  }
+});
+
+test('gilet commence par les epaules : corps ouvert devant sous le dos et les devants, deux manches, bande le long des bords', () => {
+  const jersey = (times: number): object => ({ repeat: [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }], times });
+  const off = { row: [{ st: 'bo', until: 0 }] };
+  const side = (of: string, take: string, n: number, more: object = {}): object => ({ take, of, n, ...more });
+  const cord = (name: string, after: number): object => ({ name, construction: 'round', cord: true, castOn: { n: 3 }, beside: [side('Dos', 'bottom-edge', 16, { after })],
+    rows: [{ repeat: [{ row: [{ st: 'k', n: 2 }, { st: 'jssk' }] }], times: 16 }, off] });
+  const front = (name: string, from: string): object => ({ name, construction: 'flat', start: [side(from, 'right-edge', 16, { rows: [1, 16] })], rows: [jersey(20)] });
+  const pair = { rep: [{ st: 'sl-wyif' }, { st: 'k' }], times: 4 };
+  const p = { ...bonnet, title: 'Modele 13', notes: '', pieces: [
+    { name: 'Dos', construction: 'flat', castOn: { n: 48 }, rows: [jersey(20)] },
+    cord('Cordon B', 0),
+    front('Devant B', 'Cordon B'),
+    cord('Cordon A', 32),
+    front('Devant A', 'Cordon A'),
+    { name: 'Corps', construction: 'flat', start: [side('Devant A', 'needle', 16), side('Dos', 'needle', 48), side('Devant B', 'needle', 16)], rows: [jersey(20), off] },
+    { name: 'Manches', construction: 'round', start: [side('Devant A', 'left-edge', 28), side('Dos', 'right-edge', 28)], rows: [{ repeat: [{ row: [{ st: 'k', until: 0 }] }], times: 40 }, off] },
+    { name: 'Bande', construction: 'flat', castOn: { n: 8 }, beside: [side('Corps', 'left-edge', 40, { rows: [1, 40] }), side('Devant B', 'left-edge', 40, { rows: [1, 40] }),
+      side('Dos', 'bottom-edge', 16, { after: 16 }), side('Devant A', 'right-edge', 40, { rows: [1, 40] }), side('Corps', 'right-edge', 40, { rows: [1, 40] })],
+      rows: [{ repeat: [{ row: [{ rep: [{ st: 'sl-wyif' }, { st: 'k' }], times: 3 }, { st: 'sl-wyif' }, { st: 'jssk' }] }, { row: [pair] }], times: 176 }, off] },
+  ], joins: [] } as unknown as Pattern;
+  const { fabrics } = assemble(p);
+  assert.deepEqual(fabrics.flatMap((f) => f.diagnostics), []);
+  assert.equal(standFor(p, fabrics), 'torso');
+  const { volume } = solid(p, 'torso');
+  const meshes = fabrics.map((f) => buildMesh(f, f.construction === 'round'));
+  const first = meshes.map((_, i) => meshes.slice(0, i).reduce((n, m) => n + m.points.length, 0));
+  const at = (piece: number, loop: number): V => place(volume, first[piece]! + meshes[piece]!.ofLoop[loop]!);
+  const [back, , b, , a, body] = meshes.map((m, i) => mean(m.points.map((_, q) => place(volume, first[i]! + q)))) as V[];
+  assert.ok(a![0] > 3 && b![0] < -3, `${a} et ${b}`);
+  assert.ok(Math.min(a![2], b![2]) > back![2] + 3, 'devants contre dos');
+  assert.ok(body![1] < Math.min(back![1], a![1], b![1]) - 10, 'corps sous les epaules');
+  const low = fabrics[5]!.rows[20]!.needle!;
+  assert.ok(at(5, low[0]!)[0] > 0 && at(5, low.at(-1)!)[0] < 0 && Math.min(at(5, low[0]!)[2], at(5, low.at(-1)!)[2]) > body![2], 'ouvert devant');
+  // La seconde manche, dessinee de l'autre cote
+  const sleeve = volume.patches.flatMap((q, i) => (q.piece === 6 ? [place(volume, i)[0]] : []));
+  assert.equal(sleeve.filter((x) => x > 0).length, sleeve.filter((x) => x < 0).length);
+  // Tricot double : deux rangs font un tour, la bande a la longueur du bord
+  const long = (f: Fabric): number => Math.max(...relax(buildMesh(f)).y);
+  close(long(fabrics[7]!), 4 * long(fabrics[0]!) + 16, 20, 'longueur de la bande');
+  for (const [i, f] of fabrics.entries()) {
+    for (const l of f.start) {
+      const o = f.loops[l]!.origin;
+      if (o) assert.ok(far(at(i, l), at(o.piece, o.loop)) < 3, `${f.piece} et ${fabrics[o.piece]!.piece}`);
+    }
+    for (const n of f.nodes) for (const l of n.inputs.filter((q) => f.beside.includes(q))) {
+      const o = f.loops[l]!.origin!;
+      if (n.outputs[0] !== undefined) assert.ok(far(at(i, n.outputs[0]), at(o.piece, o.loop)) < 3, `${f.piece} le long de ${fabrics[o.piece]!.piece}`);
+    }
+  }
+});

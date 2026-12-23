@@ -2,10 +2,12 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { capture, choose, click, count, drop, page, text } from './harness.ts';
+import { capture, choose, click, count, drop, enter, page, sample, text } from './harness.ts';
+
+await enter();
 
 test('chaussette a talon rapporte : le talon part du pied, comptes justes', async () => {
-  await choose('examples', 'Chaussette');
+  await sample('chaussette_talon_rapporte');
   assert.match(await text('#check'), /comptes justes/);
   await capture('pied');
   await choose('pieces', 'talon');

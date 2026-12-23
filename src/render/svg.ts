@@ -31,10 +31,12 @@ export function yarnColor(yarns: Pattern['yarns'], yarn: string | undefined): st
 
 /** Part de noir des brins au dos du tricot. */
 const DEPTH = 0.42;
+/** Ombre des mailles en creux entre les bosses. */
+const SUNK = 0.2;
 
 /** Traits d'un brin, du dessous au dessus ; `detail` : ombre, contour et reflet, inutiles quand les mailles sont petites. */
 export function pens(color: string, layer: number, detail: boolean): Pen[] {
-  const body = layer <= LAYER.deep ? mix(color, 0, DEPTH) : color;
+  const body = layer <= LAYER.deep ? mix(color, 0, DEPTH) : layer === LAYER.sunk || layer === LAYER.low || layer === LAYER.lowBump ? mix(color, 0, SUNK) : color;
   if (!detail) return [{ color: body, width: THICKNESS, round: true }];
   const shadow = layer >= LAYER.leg
     ? [{ color: '#000000', width: THICKNESS + 0.36, opacity: 0.14 }, { color: '#000000', width: THICKNESS + 0.2, opacity: 0.2 }] : [];

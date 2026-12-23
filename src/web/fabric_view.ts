@@ -8,7 +8,7 @@ import type { Fabric, Pattern } from '../model/index.ts';
 import { BACKING, Relaxation, THICKNESS, backing, buildMesh, drawYarn, groups, mix, pens, spotAt, spotsIn, yarnColor } from '../render/index.ts';
 import type { Drawing, Point, Strand } from '../render/index.ts';
 import { h } from './dom.ts';
-import { currentChart, currentFabric } from './store.ts';
+import { currentChart, currentFabric, solid } from './store.ts';
 import type { State, Store } from './store.ts';
 
 const SCALE_MIN = 1.5;
@@ -72,21 +72,17 @@ export class FabricView {
   private anchor: Point | undefined;
   private drag: { from: Point; to: Point; base: Selection | undefined; moved: boolean } | undefined;
 
-  constructor(store: Store, tools: HTMLElement, host: HTMLElement, status: (text: string) => void) {
+  constructor(store: Store, host: HTMLElement, status: (text: string) => void) {
     this.store = store;
     this.host = host;
     this.status = status;
     host.append(this.sheet);
-    const zoom = (textContent: string, title: string, scale: () => number): HTMLButtonElement =>
-      h('button', { className: 'tab', textContent, title, onclick: () => this.zoom(scale()) });
-    tools.append(zoom('−', 'Réduire', () => store.state.scale / 1.3), zoom('+', 'Agrandir', () => store.state.scale * 1.3),
-      zoom('Ajuster', 'Voir toute la pièce', () => this.fit()));
     host.addEventListener('scroll', () => this.paintSoon());
     new ResizeObserver(() => this.paintSoon()).observe(host);
     host.addEventListener('wheel', (e) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      this.zoom(store.state.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
+      this.zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15);
     }, { passive: false });
     this.sheet.addEventListener('pointerdown', (e) => this.down(e));
     this.sheet.addEventListener('pointermove', (e) => this.move(e));
@@ -94,23 +90,33 @@ export class FabricView {
     this.sheet.addEventListener('pointercancel', () => this.up());
     this.sheet.addEventListener('pointerleave', () => status(''));
     this.sheet.addEventListener('click', (e) => {
-      if ((e as PointerEvent).pointerType === 'touch') this.pick(e);
+      if ((e as PointerEvent).pointerType === 'touch' && !this.store.state.choosing) this.pick(e);
     });
     store.subscribe((s) => this.update(s));
   }
 
   /** Echelle qui montre toute la piece. */
-  private fit(): number {
+  private whole(): number {
     const d = this.picture?.drawing;
     return d ? Math.min((this.host.clientWidth - 2) / d.width, (this.host.clientHeight - 2) / d.height) : SCALE_USUAL;
   }
 
-  private zoom(scale: number): void {
+  private scaleTo(scale: number): void {
     this.store.set({ scale: Math.min(SCALE_MAX, Math.max(SCALE_MIN, scale)) });
   }
 
+  zoom(by: number): void {
+    this.scaleTo(this.store.state.scale * by);
+  }
+
+  fit(): void {
+    this.scaleTo(this.whole());
+  }
+
   private update(s: State): void {
-    if (s.view !== 'fabric') return;
+    const flat = s.view === 'fabric' && !solid(s);
+    this.sheet.hidden = !flat;
+    if (!flat) return;
     const p = this.shown;
     this.shown = s;
     const f = currentFabric(s);
@@ -175,7 +181,7 @@ export class FabricView {
   private show(picture: Picture | undefined, moved: boolean): void {
     this.picture = picture;
     this.resize(this.store.state.scale);
-    if (moved && picture) this.zoom(Math.min(SCALE_USUAL, this.fit()));
+    if (moved && picture) this.scaleTo(Math.min(SCALE_USUAL, this.whole()));
     this.paintSoon();
   }
 
@@ -202,7 +208,7 @@ export class FabricView {
   }
 
   private paintSoon(): void {
-    if (this.frame !== 0 || this.store.state.view !== 'fabric') return;
+    if (this.frame !== 0 || this.sheet.hidden) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.paint();
@@ -388,7 +394,7 @@ export class FabricView {
   private readonly worked = (node: number): boolean => (currentFabric(this.store.state)?.nodes[node]?.row ?? 0) > 0;
 
   private down(e: PointerEvent): void {
-    if (e.button !== 0 || e.pointerType === 'touch') return;
+    if (e.button !== 0 || (e.pointerType === 'touch' && !this.store.state.choosing)) return;
     e.preventDefault();
     const p = this.pick(e);
     if (!p) return;

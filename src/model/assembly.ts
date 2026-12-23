@@ -237,3 +237,21 @@ function spread(list: readonly number[], n: number): number[] {
 export function isEdge(s: Source): s is SourceEdge {
   return s.take !== 'pick-up' && s.take !== 'new';
 }
+
+/** Boucles qui se font face dans les assemblages du patron : [piece, boucle] de chaque cote ; les prises fausses manquent. */
+export function facing(pattern: Pattern, fabrics: readonly Fabric[]): [[number, number], [number, number]][] {
+  const shop = new Workshop(pattern);
+  shop.fabrics.push(...fabrics);
+  return (pattern.joins ?? []).flatMap((j) => {
+    try {
+      const [a, b] = [shop.take(j.a), shop.take(j.b)];
+      const n = Math.max(a.loops.length, b.loops.length);
+      // Les deux bords sont suivis dans le meme sens autour de leur piece : ils se font face a rebours
+      const [from, to] = [spread(a.loops, n), spread([...b.loops].reverse(), n)];
+      return from.map((l, i): [[number, number], [number, number]] => [[a.piece, l], [b.piece, to[i]!]]);
+    } catch (e) {
+      if (!(e instanceof SourceError)) throw e;
+      return [];
+    }
+  });
+}

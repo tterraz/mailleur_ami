@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JACKET } from '../pdf_maker.ts';
-import { capture, choose, click, count, drop, key, page, text } from './harness.ts';
+import { capture, choose, click, count, drop, enter, key, page, text } from './harness.ts';
+
+await enter();
 import { KEYS } from './firefox.ts';
 
 const opened = (): Promise<boolean> => page.eval('document.getElementById("translate").open');
@@ -45,6 +47,7 @@ test('retenue pour une autre taille, un autre patron, et apres rechargement de l
   assert.match(await text('#check'), /2 rangs, de 9 à 10 m\. : comptes justes/);
   await page.eval('(() => { location.reload(); return null; })()');
   await new Promise((r) => setTimeout(r, 1500));
+  await enter();
   assert.match(await text('#check'), /2 rangs, de 9 à 10 m\. : comptes justes/);
 });
 
