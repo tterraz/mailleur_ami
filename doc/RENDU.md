@@ -141,6 +141,12 @@ graphique ou sur tablette.
 - **Hauteur** : dos et devant cousus partent 5 cm plus haut (`HUNG`), ce qui détend les épaules ; les gilets et les pulls à corps en rond, non : ils s'emmêlent.
 - **Bras** : une maille n'est repoussée que par les parties du corps données par `meets`. Épaules tombantes : si le devant ignore le bras, il plisse
   contre la manche ou l'emmanchure bâille ; bras trop bas (moins de 0,8 rad), l'épaule fait des bosses.
+- **Reprise sur l'aiguille** (`continued`, tous les ouvrages) : les mailles en attente tiennent aussi aux voisines de celles qui les reprennent.
+  Réunies par leur seule place, elles pliaient comme une charnière (ourlet de A421 : pli médian 15° → 2°).
+- **Gilet commencé par les épaules** (`shoulders`, Scarlet), au départ : le dernier rang du dos est mis de niveau (`levelled`), les panneaux passent
+  devant ou derrière le bras (`aside` ; poussés vers l'extérieur, leurs mailles glissaient le long du bras et y restaient), la manche part du bord de
+  l'emmanchure (`clear`, `root`). Écart le plus grand entre mailles voisines, XS : 34 → 1 ; les dix tailles sont à 1 au plus.
+  `aside`, `clear` et `root` essayés ensemble sur les pulls et gilets cousus : aucun gain, et 3544 et C402 se dégradent (1 → 18, 1,5 → 13) ; pas étendus.
 - **Devants qui se croisent** : l'écart de hauteur atteint 1,7 maille, un décalage fixe ne suffit pas ; `overlap` enfonce chaque maille sous ce qui
   la couvre, au moment du dessin seulement.
 

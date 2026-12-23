@@ -43,6 +43,8 @@ const GAP = 0.35;
 const UNDER = 0.9;
 /** Angle des bras avec la verticale pour des epaules tombantes : les devants passent sur le haut du bras. */
 const DROPPED = 1;
+/** Part d'une manche qui, au depart, rejoint peu a peu l'emmanchure. */
+const ROOTED = 0.2;
 /** Un devant s'enfonce sous l'autre jusqu'a cette distance de ce qui le couvre. */
 const LAP = 4;
 /** Hauteur dont le haut des panneaux depasse le milieu du cou au depart, en cm. */
@@ -309,6 +311,16 @@ function bent(f: Fabric, mesh: Mesh, round: number): Tube {
   return { angle: angle.map((a, i) => (a * radius[i]!) / round), radius: radius.map(() => round), height };
 }
 
+/** Met le dernier rang de niveau : la pente des rangs raccourcis passe en haut, aux epaules. */
+function levelled(f: Fabric, mesh: Mesh, { angle, radius, height }: Tube): Tube {
+  const last = f.live.flatMap((l) => mesh.ofLoop[l] ?? []);
+  const low = last.reduce((m, i) => Math.max(m, height[i]!), 0);
+  return { angle, radius, height: height.map((h, i) => {
+    const under = last.reduce((a, b) => (Math.abs(angle[b]! - angle[i]!) < Math.abs(angle[a]! - angle[i]!) ? b : a), last[0]!);
+    return h + low - height[under]!;
+  }) };
+}
+
 const circular = (angles: readonly number[]): number =>
   Math.atan2(angles.reduce((s, a) => s + Math.sin(a), 0), angles.reduce((s, a) => s + Math.cos(a), 0));
 
@@ -418,6 +430,19 @@ class Fitting {
     part.placed = true;
   }
 
+  /** Panneau deja enfile qui rencontre aussi le bras : il passe devant (`way` 1) ou derriere (-1). Elargi avec le tour, il glisserait le long du bras. */
+  aside(part: Part, way: 1 | -1, meets: number): void {
+    const { body, k, shape: { at } } = this;
+    for (let i = part.offset; i < part.offset + part.mesh.points.length; i++) {
+      this.meets[i] = meets;
+      for (let tries = 0; tries < 40; tries++) {
+        const lack = GAP / k - body.distance(at[3 * i]! / k, at[3 * i + 1]! / k, at[3 * i + 2]! / k, meets);
+        if (lack <= 0) break;
+        at[3 * i + 2]! += way * Math.max(0.5, lack * k);
+      }
+    }
+  }
+
   /** Rotation d'une piece autour de l'axe qui amene ses mailles devant celles auxquelles elles sont reunies. */
   aim(part: Part, axis: Axis, way: 1 | -1, pairs: readonly [number, number][]): number {
     return circular(pairs.map(([i, j]) => {
@@ -491,6 +516,13 @@ class Fitting {
       this.meets[offset + i] = meets;
     }
     part.placed = true;
+  }
+
+  /** Ecarte une manche, dans la direction `out` du bras, jusqu'a ce que rien d'elle ne depasse sous le bord ou elle est reunie : le bord se replierait. */
+  clear(part: Part, out: V): void {
+    const gaps = this.tied(part, (o) => o.placed).map(([i, j]) => dot(add(this.where(j), this.where(i), -1), out));
+    const far = gaps.reduce((a, b) => Math.max(a, b), 0);
+    for (let i = part.offset; i < part.offset + part.mesh.points.length; i++) this.shape.at.set(add(this.where(i), out, far), 3 * i);
   }
 
   /** Les premiers rangs d'un tube deja enfile partent des mailles auxquelles ils sont reunis. */
@@ -916,7 +948,7 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
   }
 
   const links = [...parts.flatMap((q) => q.mesh.links.map((l) => ({ ...l, a: l.a + q.offset, b: l.b + q.offset }))),
-    ...fit.ties.map(([a, b]) => ({ a, b, dx: 0, dy: 0 }))];
+    ...fit.ties.map(([a, b]) => ({ a, b, dx: 0, dy: 0 })), ...continued(parts)];
   return { above, meshes: parts.map((q) => q.mesh), offset: parts.map((q) => q.offset), links, ties: fit.ties, start: fit.shape, under: fit.under,
     ...(sewn && sewn.front.length > 1 || stand === 'torso' && gathered(fabrics) ? { lap: laps(fit) } : {}),
     ground: (points, share) => ground(fit.body, k, points ? Int32Array.from(points, (i) => fit.meets[i]!) : fit.meets, weight * share,
@@ -927,6 +959,25 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const own = q.mesh.points.flatMap((pt, i) => (q.f.nodes[pt.node]?.row === row ? [q.tube!.height[i]!] : []));
     return own.length > 0 ? Math.max(...own) : tall(q);
   }
+}
+
+/** Mailles en attente reprises sur l'aiguille : le tricot continue. Chacune tient aussi aux voisines de celle qui la reprend, sinon la reunion
+ * plie comme une charniere. */
+function continued(parts: readonly Part[]): Link[] {
+  return parts.flatMap(({ f, mesh, offset }) => {
+    const from = new Map<number, number>();
+    for (const l of f.start) {
+      const o = f.loops[l]?.origin;
+      const part = parts[o?.piece ?? -1];
+      if (!o || !part?.f.live.includes(o.loop)) continue;
+      const [a, b] = [part.mesh.ofLoop[o.loop] ?? -1, mesh.ofLoop[l] ?? -1];
+      if (a >= 0 && b >= 0) from.set(b, part.offset + a);
+    }
+    return mesh.links.flatMap(({ a, b, dx, dy }) => {
+      const [p, q] = [from.get(a), from.get(b)];
+      return p !== undefined && q === undefined ? [{ a: p, b: offset + b, dx, dy }] : q !== undefined && p === undefined ? [{ a: offset + a, b: q, dx, dy }] : [];
+    });
+  });
 }
 
 /** Cote de chaque maille d'un haut ouvert devant ; une bordure est du cote du bord le plus proche dont elle part. */
@@ -978,16 +1029,25 @@ function shoulders(fit: Fitting, { body: low, back, fronts }: Gathered): void {
   const spine = new Axis([body.at.neck, [0, 0, 0] as P3].map((q): V => [q[0] * k, q[1] * k, q[2] * k]), [0, 0, 1]);
   const deep = (0.82 * round) / (2 * Math.PI);
   const lower = PART.torso | PART.legLeft | PART.legRight;
-  const upper = PART.torso | PART.head | PART.armLeft | PART.armRight;
+  const core = PART.torso | PART.head;
+  const upper = core | PART.armLeft | PART.armRight;
   for (const f of [low, back, ...fronts]) part(f).tube = bent(f, part(f).mesh, round / (2 * Math.PI));
-  fit.slip(part(back), spine, -k, 1, Math.PI, upper, deep);
+  part(back).tube = levelled(back, part(back).mesh, part(back).tube!);
+  fit.slip(part(back), spine, -k, 1, Math.PI, core, deep);
+  fit.aside(part(back), -1, upper);
   fit.follow(part(low), spine, 1, lower, deep);
-  for (const f of fronts) fit.follow(part(f), spine, -1, upper, deep, (o) => o === part(low));
+  for (const f of fronts) {
+    fit.follow(part(f), spine, -1, core, deep, (o) => o === part(low));
+    fit.aside(part(f), 1, upper);
+  }
   for (const q of parts) {
     if (q.placed || !q.tube) continue;
     const left = middle(fit.tied(q, (o) => o.placed).map(([, j]) => fit.where(j)))[0] > 0;
-    const arm = left ? [body.at.shoulderLeft, body.at.wristLeft] : [body.at.shoulderRight, body.at.wristRight];
-    fit.follow(q, new Axis(arm.map((a): V => [a[0] * k, a[1] * k, a[2] * k]), [0, 0, 1]), 1, left ? PART.armLeft : PART.armRight);
+    const [from, to] = left ? [body.at.shoulderLeft, body.at.wristLeft] : [body.at.shoulderRight, body.at.wristRight];
+    const arm = left ? PART.armLeft : PART.armRight;
+    fit.follow(q, new Axis([from, to].map((a): V => [a[0] * k, a[1] * k, a[2] * k]), [0, 0, 1]), 1, arm);
+    fit.clear(q, unit(add(to, from, -1)));
+    fit.root(q, ROOTED * q.tube.height.reduce((a, b) => Math.max(a, b), 0), arm);
   }
   for (const q of parts) if (cord(q.f)) fit.lay(q);
   if (band) fit.band(band);

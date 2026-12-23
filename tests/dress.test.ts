@@ -477,3 +477,41 @@ test('gilet commence par les epaules : corps ouvert devant sous le dos et les de
     }
   }
 });
+
+test('epaules tombantes, taille adulte : aucune maille ne reste accrochee au bras, le corps continue le dos sans pli', () => {
+  const [k, purl, off] = [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }, { row: [{ st: 'bo', until: 0 }] }];
+  const jersey = (times: number): object => ({ repeat: [k, purl], times });
+  const side = (of: string, take: string, n: number, more: object = {}): object => ({ take, of, n, ...more });
+  const cord = (name: string, after: number): object => ({ name, construction: 'round', cord: true, castOn: { n: 3 }, beside: [side('Dos', 'bottom-edge', 36, { after })],
+    rows: [{ repeat: [{ row: [{ st: 'k', n: 2 }, { st: 'jssk' }] }], times: 36 }, off] });
+  const front = (name: string, from: string): object => ({ name, construction: 'flat', start: [side(from, 'right-edge', 36, { rows: [1, 36] })], rows: [jersey(46)] });
+  const gap = { until: -2, before: 'gap' };
+  const p = { ...bonnet, title: 'Modele 14', notes: '', joins: [], pieces: [
+    // Les rangs raccourcis donnent leur pente aux epaules
+    { name: 'Dos', construction: 'flat', castOn: { n: 120 }, rows: [{ row: [{ st: 'sl', n: 36 }, { st: 'k', n: 48 }], turn: true }, { row: [{ st: 'p', until: 36 }], turn: true },
+      { repeat: [{ row: [{ st: 'k', ...gap }], turn: true }, { row: [{ st: 'p', ...gap }], turn: true }], times: 16 }, jersey(28)] },
+    cord('Cordon B', 0), front('Devant B', 'Cordon B'), cord('Cordon A', 84), front('Devant A', 'Cordon A'),
+    { name: 'Corps', construction: 'flat', start: [side('Devant A', 'needle', 36), side('Dos', 'needle', 120), side('Devant B', 'needle', 36)], rows: [jersey(30), off] },
+    { name: 'Manches', construction: 'round', start: [side('Devant A', 'left-edge', 60), side('Dos', 'right-edge', 38)], rows: [{ repeat: [k], times: 80 }, off] },
+  ] } as unknown as Pattern;
+  const { fabrics } = assemble(p);
+  assert.deepEqual(fabrics.flatMap((f) => f.diagnostics), []);
+  const { volume } = solid(p, 'torso');
+  const meshes = fabrics.map((f) => buildMesh(f, f.construction === 'round'));
+  const first = meshes.map((_, i) => meshes.slice(0, i).reduce((n, m) => n + m.points.length, 0));
+  meshes.forEach((m, i) => {
+    const gaps = m.links.map(({ a, b, dx, dy }) => far(place(volume, first[i]! + a), place(volume, first[i]! + b)) - Math.hypot(dx, dy));
+    assert.ok(Math.max(...gaps) < 2.5, `${fabrics[i]!.piece} : maille etiree de ${Math.max(...gaps)}`);
+  });
+  // Milieu du dos : cinq rangs au-dessus et au-dessous de la reunion, dans le meme plan
+  const slope = (piece: number, low: number, high: number): V => {
+    const of = (row: number): V => {
+      const n = fabrics[piece]!.rows[row]!.needle!;
+      return mean(n.slice(n.length / 2 - 10, n.length / 2 + 10).map((l) => place(volume, first[piece]! + meshes[piece]!.ofLoop[l]!)));
+    };
+    const d = minus(of(low), of(high));
+    return d.map((x) => x / Math.hypot(...d)) as V;
+  };
+  const last = fabrics[0]!.rows.length - 1;
+  assert.ok(dot(slope(0, last, last - 5), slope(5, 5, 0)) > Math.cos(0.12), 'charniere sous le dos');
+});
