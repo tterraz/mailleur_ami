@@ -11,13 +11,13 @@ import { CreateDialog } from './create_dialog.ts';
 import { byId, h } from './dom.ts';
 import { Editor } from './editor.ts';
 import { FabricView } from './fabric_view.ts';
-import { exportFabricPng, exportFabricSvg, exportJson, exportPhrases, exportPng, exportSvg, exportText, recall, remember } from './files.ts';
+import { VOLUME_SIZE, exportFabricPng, exportFabricSvg, exportJson, exportPhrases, exportPng, exportSvg, exportText, exportVolumePng, recall, remember } from './files.ts';
 import { FollowView, recallWorks } from './follow_view.ts';
 import { PdfView } from './pdf.ts';
 import { PhraseBook } from './phrase_book.ts';
-import { fillPrint } from './print.ts';
+import { PICTURE, fillPrint } from './print.ts';
 import { SideView } from './side_view.ts';
-import { Store, solid, standOf } from './store.ts';
+import { Store, solid, solids, standOf } from './store.ts';
 import type { State } from './store.ts';
 import { TextView } from './text_view.ts';
 import { ToolsView } from './tools_view.ts';
@@ -237,13 +237,30 @@ store.subscribe((s: State, p) => {
 
 const menu = byId('export') as HTMLDetailsElement;
 const printed = byId('print');
+const preparePrint = (s: State): void => fillPrint(s, printed, solids(s).flatMap((g) => volumeView.picture(g, PICTURE) ?? []));
+
+/** Le tricot tel que l'onglet le montre : ouvrage en volume, ou piece a plat. */
+async function exportKnitted(s: State): Promise<void> {
+  const subject = solid(s);
+  if (!subject) return exportFabricPng(s);
+  if (!await volumeView.shape(subject)) return;
+  const picture = volumeView.picture(subject, VOLUME_SIZE);
+  if (!picture) throw new Error('le navigateur refuse une image en volume de plus');
+  await exportVolumePng(s, subject, picture);
+}
+
+const FLAT_SVG = 'Tricot SVG';
 const exports: [string, (s: State) => void | Promise<void>][] = [
   ['Patron (JSON)', exportJson], ['Texte', exportText], ['Diagramme SVG', exportSvg], ['Diagramme PNG', exportPng],
-  ['Tricot SVG', exportFabricSvg], ['Tricot PNG', exportFabricPng],
+  [FLAT_SVG, exportFabricSvg], ['Tricot PNG', exportKnitted],
   ['Traductions (JSON)', () => exportPhrases(book.all)],
-  ['Imprimer, PDF…', (s) => {
-    fillPrint(s, printed);
-    window.print();
+  ['Imprimer, PDF…', async () => {
+    // Le patron peut changer pendant le calcul : on imprime celui qui est montre a la fin
+    for (let s: State | undefined; s?.doc !== store.state.doc || s.worn !== store.state.worn;) {
+      s = store.state;
+      for (const g of solids(s)) await volumeView.shape(g);
+    }
+    window.print(); // la page se remplit a `beforeprint`
   }],
 ];
 byId('export-menu').append(...exports.map(([textContent, run]) => h('button', { textContent, onclick: async () => {
@@ -254,7 +271,10 @@ byId('export-menu').append(...exports.map(([textContent, run]) => h('button', { 
     say(`Export impossible : ${(e as Error).message}`);
   }
 } })));
-window.addEventListener('beforeprint', () => fillPrint(store.state, printed));
+window.addEventListener('beforeprint', () => preparePrint(store.state));
+// Un ouvrage en volume n'a pas de dessin en traits
+const flatSvg = [...byId('export-menu').children].find((b) => b.textContent === FLAT_SVG) as HTMLButtonElement;
+store.subscribe((s) => { flatSvg.hidden = solid(s) !== undefined; });
 document.addEventListener('click', (e) => {
   if (!menu.contains(e.target as Node)) menu.open = false;
 });

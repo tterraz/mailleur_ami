@@ -8,7 +8,7 @@ import { fabricSvg, renderFabric } from '../render/index.ts';
 import { writePhrases, writeText } from '../text/index.ts';
 import type { Phrase } from '../text/index.ts';
 import { h } from './dom.ts';
-import type { State } from './store.ts';
+import type { Solid, State } from './store.ts';
 
 const LAST = 'mailleur-ami.dernier';
 /** Agrandissement de l'image PNG. */
@@ -16,6 +16,8 @@ const PNG_SCALE = 2;
 /** Tricot exporte : largeur d'une maille, et plus grand cote du dessin, en pixels. */
 const FABRIC_SCALE = 24;
 const FABRIC_MAX = 6000;
+/** Ouvrage en volume exporte : plus grand cote, en pixels (4096 est permis partout). */
+export const VOLUME_SIZE = 3000;
 
 function download(name: string, data: Blob): void {
   const url = URL.createObjectURL(data);
@@ -59,6 +61,12 @@ export function exportSvg(s: State): void {
   if (svg !== '') download(`${chartName(s)}.svg`, new Blob([svg], { type: 'image/svg+xml' }));
 }
 
+async function savePng(name: string, canvas: HTMLCanvasElement): Promise<void> {
+  const png = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+  if (!png) throw new Error('dessin trop grand pour une image PNG');
+  download(`${name}.png`, png);
+}
+
 /** Image PNG d'un dessin SVG, agrandie. */
 async function downloadPng(name: string, svg: string): Promise<void> {
   if (svg === '') return;
@@ -69,9 +77,7 @@ async function downloadPng(name: string, svg: string): Promise<void> {
     await image.decode();
     const canvas = h('canvas', { width: image.naturalWidth * PNG_SCALE, height: image.naturalHeight * PNG_SCALE });
     canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const png = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
-    if (!png) throw new Error('dessin trop grand pour une image PNG : exporter en SVG');
-    download(`${name}.png`, png);
+    await savePng(name, canvas);
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -97,6 +103,11 @@ export function exportFabricSvg(s: State): void {
 
 export async function exportFabricPng(s: State): Promise<void> {
   await downloadPng(`${chartName(s)}_tricot`, fullFabric(s));
+}
+
+/** Ouvrage en volume, nomme d'apres le patron s'il en reunit toutes les pieces, sinon d'apres la piece montree. */
+export async function exportVolumePng(s: State, { pieces }: Solid, picture: HTMLCanvasElement): Promise<void> {
+  await savePng(`${pieces.length === s.doc.fabrics.length ? s.doc.name : chartName(s)}_tricot`, picture);
 }
 
 /** Le stockage peut manquer (navigation privee) : le dernier patron est alors seulement oublie. */

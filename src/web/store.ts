@@ -189,6 +189,12 @@ export function solid(s: State): Solid | undefined {
   return { as: 'laid', stand: undefined, pattern: s.doc.pattern, fabrics: own, pieces: [s.piece] };
 }
 
+/** Tout ce que l'onglet Tricot peut montrer en volume pour ce patron, une fois chacun. */
+export function solids(s: State): Solid[] {
+  const all = s.doc.fabrics.flatMap((_, piece) => solid({ ...s, piece }) ?? []);
+  return all.filter((a, i) => all.findIndex((b) => b.fabrics === a.fabrics) === i);
+}
+
 export function currentPiece(s: State): Piece | undefined {
   return s.doc.pattern?.pieces[s.piece];
 }

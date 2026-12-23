@@ -242,16 +242,63 @@ test('bonnet et moufle dans un meme patron : un ouvrage a la fois, celui de la p
   assert.ok((await solid()).picked > 0);
 });
 
-test('exporter le tricot en SVG et en PNG', async () => {
-  await page.eval(`(() => { window.files = []; const make = URL.createObjectURL.bind(URL);
-    URL.createObjectURL = (b) => { window.files.push([b.type, b.size]); return make(b); }; return null; })()`);
-  for (const label of ['Tricot SVG', 'Tricot PNG']) {
+/** Fichiers produits par « Exporter » : nom, type, et pour une image sa taille et la part qui n'est pas blanche. */
+interface Made { name: string; type: string; size: number; width?: number; height?: number; inked?: number }
+async function exported(...labels: string[]): Promise<Made[]> {
+  await page.eval(`(() => { window.made = [];
+    HTMLAnchorElement.prototype.click = function () { window.made.push(fetch(this.href).then((r) => r.blob()).then(async (b) => {
+      const file = { name: this.download, type: b.type, size: b.size };
+      if (b.type !== 'image/png') return file;
+      const i = await createImageBitmap(b); const c = document.createElement('canvas'); [c.width, c.height] = [i.width, i.height];
+      const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+      let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 0 && d[k] + d[k + 1] + d[k + 2] < 720) n++;
+      return { ...file, width: i.width, height: i.height, inked: n / (d.length / 4) }; })); };
+    return null; })()`);
+  for (const [i, label] of labels.entries()) {
     await click('#export summary');
     await click('#export-menu button', label);
-    await page.eval('new Promise((r) => setTimeout(() => r(null), 1500))');
+    await page.eval(`(async () => { for (let i = 0; i < 300 && window.made.length <= ${i}; i++) await new Promise((r) => setTimeout(r, 100)); return null; })()`);
   }
-  const files = await page.eval<[string, number][]>('window.files');
-  assert.deepEqual(files.map(([type]) => type), ['image/svg+xml', 'image/svg+xml', 'image/png']);
-  assert.ok(files.every(([, size]) => size > 50_000), JSON.stringify(files));
   assert.doesNotMatch(await text('#status'), /impossible/);
+  return page.eval('Promise.all(window.made)');
+}
+const svgOffered = (): Promise<boolean> => page.eval(`![...document.querySelectorAll('#export-menu button')].find((b) => b.textContent === 'Tricot SVG').hidden`);
+
+test('exporter une piece a plat : SVG et PNG', async () => {
+  await drop('essai.txt', PATTERN);
+  assert.equal(await svgOffered(), true);
+  const [svg, png] = await exported('Tricot SVG', 'Tricot PNG');
+  assert.deepEqual([svg!.name, svg!.type, png!.name, png!.type], ['essai_tricot.svg', 'image/svg+xml', 'essai_tricot.png', 'image/png']);
+  assert.ok(svg!.size > 10_000 && png!.inked! > 0.5, JSON.stringify([svg, png]));
+});
+
+test('exporter un ouvrage en volume : PNG tel que l\'onglet le montre, sans la selection', async () => {
+  await sample('bonnet');
+  await click('.tab', 'Diagramme'); // la forme se calcule sans que l'onglet Tricot soit ouvert
+  assert.equal(await svgOffered(), false);
+  const [front] = await exported('Tricot PNG');
+  assert.equal(Math.max(front!.width!, front!.height!), 3000);
+  assert.ok(front!.inked! > 0.4 && front!.inked! < 0.95, JSON.stringify(front));
+  await click('.tab', 'Tricot');
+  await solid();
+  await page.press(await at(0.5, 0.5));
+  assert.ok((await solid()).picked > 0);
+  const [chosen] = await exported('Tricot PNG');
+  assert.deepEqual(chosen, front);
+  await page.press(await at(0.5, 0.5), await at(0.5, 0.8));
+  const [turned] = await exported('Tricot PNG');
+  assert.notEqual(turned!.size, front!.size);
+});
+
+test('imprimer : l\'ouvrage en volume avant le texte ; piece a plat : aucune image', async () => {
+  await page.eval('(window.print = () => window.dispatchEvent(new Event("beforeprint")), null)');
+  await sample('chaussette_talon_rapporte');
+  await click('#export summary');
+  await click('#export-menu button', 'Imprimer');
+  await page.eval(`(async () => { for (let i = 0; i < 300 && !document.querySelector('#print pre'); i++) await new Promise((r) => setTimeout(r, 100)); return null; })()`);
+  assert.equal(await count('#print .pictures canvas'), 1);
+  assert.equal(await page.eval(`(() => { const c = document.querySelector('#print .pictures canvas'); return Math.max(c.width, c.height); })()`), 1600);
+  await drop('essai.txt', PATTERN);
+  await page.eval('(window.dispatchEvent(new Event("beforeprint")), null)');
+  assert.equal(await count('#print .pictures canvas'), 0);
 });

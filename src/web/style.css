@@ -211,6 +211,8 @@ dialog button { border: 1px solid var(--line); border-radius: 4px; background: #
   body { display: block; height: auto; background: none; }
   header, main, footer { display: none !important; }
   #print { display: block; }
+  #print .pictures { display: flex; flex-wrap: wrap; justify-content: center; gap: 5mm; margin-bottom: 5mm; }
+  #print .pictures canvas { max-width: 100%; max-height: 90mm; }
   #print pre { white-space: pre-wrap; font: 11pt/1.5 system-ui, sans-serif; }
   #print figure { margin: 0; break-before: page; }
   #print figcaption { font: bold 11pt/1.5 system-ui, sans-serif; margin-bottom: 2mm; }

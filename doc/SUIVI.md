@@ -30,7 +30,7 @@ pièce n'a plus le même nombre de rangs qu'à la dernière note, c'est dit.
 
 ## Impression
 
-« Exporter > Imprimer, PDF… » : patron écrit, puis diagramme et légende de chaque pièce (`src/web/print.ts`). Un grand diagramme est
+« Exporter > Imprimer, PDF… » : image de l'ouvrage s'il se montre en volume (`doc/RENDU.md`), patron écrit, puis diagramme et légende de chaque pièce (`src/web/print.ts`). Un grand diagramme est
 découpé en feuilles A4 de 40 × 60 cases de 4 mm (un petit reste rejoint la feuille d'avant), avec les numéros de rangs et de
 colonnes de l'original ; au-delà de 24 feuilles, une vue d'ensemble seulement, et c'est écrit dessus.
 

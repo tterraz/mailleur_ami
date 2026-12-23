@@ -118,6 +118,11 @@ export class Scene {
     gl.enable(gl.DEPTH_TEST);
   }
 
+  /** Rend la carte graphique : une page n'a droit qu'a quelques toiles en volume. */
+  release(): void {
+    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+
   private program(vertex: string, fragment: string): WebGLProgram {
     const { gl } = this;
     const p = gl.createProgram();
@@ -218,12 +223,14 @@ export class Scene {
     return known.get(name) ?? null;
   }
 
-  /** Peint la vue ; `ratio` : pixels de l'ecran par pixel de la page ; `yarn` : fil dessine, sinon surface seule. */
-  draw(c: Camera, ratio: number, yarn: boolean): void {
+  /** Peint la vue ; `ratio` : pixels de l'ecran par pixel de la page ; `yarn` : fil dessine, sinon surface seule ;
+   * `paper` : fond blanc. */
+  draw(c: Camera, ratio: number, yarn: boolean, paper = false): void {
     const { gl, volume: v } = this;
     const { width, height } = gl.canvas;
     gl.viewport(0, 0, width, height);
-    gl.clearColor(0, 0, 0, 0);
+    const back = paper ? 1 : 0;
+    gl.clearColor(back, back, back, back);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!v) return;
     const use = (p: WebGLProgram): void => {

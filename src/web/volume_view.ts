@@ -23,6 +23,10 @@ const PREVIEW = 2500;
 const SLOW = 90;
 /** Un clic tombe sur une maille a moins de tant de largeurs de maille. */
 const REACH = 0.8;
+/** Marge autour d'une image de l'ouvrage, en part de son plus grand cote. */
+const MARGIN = 0.02;
+/** Le fil deborde d'autant des coins des mailles, en largeurs de maille. */
+const OVERHANG = 1;
 const PICKED: Rgb = [21, 101, 192];
 const SAME: Rgb = [240, 160, 30];
 
@@ -45,6 +49,51 @@ function rgb(color: string): Rgb {
 }
 
 const blend = (a: Rgb, b: Rgb, part: number): Rgb => [0, 1, 2].map((k) => Math.round(a[k]! * (1 - part) + b[k]! * part)) as Rgb;
+
+/** Orientation de depart : le pied et la main se regardent de cote ; au sol, l'oeil est au-dessus. */
+function facing({ as, stand }: Solid): [number, number] {
+  return as === 'laid' ? [0, 0] : [stand === 'foot' ? -1 : stand === 'hand' ? 0.9 : 0, 0.25];
+}
+
+/** Rotation d'une vue. */
+function turned(yaw: number, pitch: number): number[] {
+  const [c, s, p, q] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
+  return [c, 0, s, q * s, p, -q * c, -p * s, q, p * c];
+}
+
+/** Place que prend le tricot, a un pixel par largeur de maille : gauche, droite, bas, haut. */
+function extent(v: Volume, turn: readonly number[]): [number, number, number, number] {
+  const flat: Camera = { turn, scale: 1, x: 0, y: 0 };
+  let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let i = 0; i < v.corners.length; i += 3) {
+    const [x, y] = project(flat, v.radius, v.corners[i]!, v.corners[i + 1]!, v.corners[i + 2]!);
+    [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
+  }
+  return [x0, x1, y0, y1];
+}
+
+/** Couleur du fil de chaque maille. */
+function dyed(v: Volume, yarns: Pattern['yarns']): (patch: number) => Rgb {
+  const known = new Map<string | undefined, Rgb>();
+  return (i) => {
+    const { yarn } = v.patches[i]!;
+    let c = known.get(yarn);
+    if (!c) known.set(yarn, (c = rgb(yarnColor(yarns, yarn))));
+    return c;
+  };
+}
+
+/** Forme du moment, chaque maille rattachee a sa piece du patron ouvert. */
+function drawn(job: Dressing, { pieces }: Solid): Volume {
+  const volume = job.draw();
+  for (const p of volume.patches) if (p.piece !== undefined) p.piece = pieces[p.piece]!;
+  return volume;
+}
+
+function advance(job: Dressing, span: number): void {
+  const end = performance.now() + span;
+  while (!job.done && performance.now() < end) job.step();
+}
 
 export class VolumeView {
   private readonly store: Store;
@@ -98,13 +147,8 @@ export class VolumeView {
 
   // ----- Vue -----
 
-  private get turn(): number[] {
-    const [c, s, p, q] = [Math.cos(this.yaw), Math.sin(this.yaw), Math.cos(this.pitch), Math.sin(this.pitch)];
-    return [c, 0, s, q * s, p, -q * c, -p * s, q, p * c];
-  }
-
   private view(): Camera {
-    return { turn: this.turn, ...this.camera };
+    return { turn: turned(this.yaw, this.pitch), ...this.camera };
   }
 
   zoom(by: number, about: Spot = { x: 0, y: 0 }): void {
@@ -120,12 +164,7 @@ export class VolumeView {
   fit(): void {
     const v = this.volume;
     if (!v) return;
-    const flat: Camera = { turn: this.turn, scale: 1, x: 0, y: 0 };
-    let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
-    for (let i = 0; i < v.corners.length; i += 3) {
-      const [x, y] = project(flat, v.radius, v.corners[i]!, v.corners[i + 1]!, v.corners[i + 2]!);
-      [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
-    }
+    const [x0, x1, y0, y1] = extent(v, turned(this.yaw, this.pitch));
     const scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, 0.94 * Math.min(this.host.clientWidth / (x1 - x0), this.host.clientHeight / (y1 - y0))));
     this.camera = { scale, x: (-scale * (x0 + x1)) / 2, y: (-scale * (y0 + y1)) / 2 };
     this.paintSoon();
@@ -137,12 +176,11 @@ export class VolumeView {
     if (!subject) return;
     const p = this.shown;
     this.shown = s;
-    const { as, stand, fabrics } = subject;
+    const { as, fabrics } = subject;
     if (fabrics !== this.subject?.fabrics || as !== this.subject.as) {
       const moved = !p || s.doc.source !== p.doc.source || as !== this.subject?.as || String(subject.pieces) !== String(this.subject.pieces);
       if (moved) this.anchor = undefined;
-      // Le pied et la main se regardent de cote ; au sol, l'oeil est au-dessus
-      if (moved) [this.yaw, this.pitch] = as === 'laid' ? [0, 0] : [stand === 'foot' ? -1 : stand === 'hand' ? 0.9 : 0, 0.25];
+      if (moved) [this.yaw, this.pitch] = facing(subject);
       this.subject = subject;
       this.load(subject, moved);
       return;
@@ -169,15 +207,10 @@ export class VolumeView {
       return;
     }
     this.pending = subject;
-    const run = (span: number): void => {
-      const end = performance.now() + span;
-      while (!job.done && performance.now() < end) job.step();
-    };
     let cost = 0;
     const finish = (): void => {
       const start = performance.now();
-      const volume = job.draw();
-      for (const p of volume.patches) if (p.piece !== undefined) p.piece = subject.pieces[p.piece]!;
+      const volume = drawn(job, subject);
       cost = performance.now() - start;
       if (job.done) {
         this.volumes[subject.as].set(subject.fabrics, volume);
@@ -185,14 +218,14 @@ export class VolumeView {
       }
       this.show(volume);
     };
-    run(AT_ONCE);
+    advance(job, AT_ONCE);
     finish();
     if (job.done) return;
     this.status('Le tricot prend sa forme…');
     let seen = performance.now();
     const later = (): void => {
       if (this.pending !== subject) return; // autre piece, ou patron modifie entre-temps
-      run(SLICE);
+      advance(job, SLICE);
       if (!job.done) {
         if (performance.now() - seen > Math.max(PREVIEW, 10 * cost)) {
           finish();
@@ -205,6 +238,52 @@ export class VolumeView {
       this.status('');
     };
     setTimeout(later);
+  }
+
+  /** Attend que l'ouvrage ait sa forme, sans figer la page ; faux s'il n'y a rien a montrer. */
+  async shape(subject: Solid): Promise<boolean> {
+    const known = this.volumes[subject.as];
+    let job: Dressing | undefined;
+    while (!known.has(subject.fabrics)) {
+      // L'onglet calcule peut-etre deja cette forme
+      if (this.pending?.fabrics !== subject.fabrics || this.pending.as !== subject.as) {
+        job ??= this.job(subject);
+        if (!job) return false;
+        this.status('Le tricot prend sa forme…');
+        advance(job, SLICE);
+        if (job.done) {
+          known.set(subject.fabrics, drawn(job, subject));
+        }
+      }
+      await new Promise((r) => setTimeout(r));
+    }
+    if (job) this.status('');
+    return true;
+  }
+
+  /** Image de tout l'ouvrage sur fond blanc, `size` pixels au plus grand cote, tourne comme dans l'onglet s'il y est ; rien si sa
+   * forme n'est pas encore connue (`shape`). */
+  picture(subject: Solid, size: number): HTMLCanvasElement | undefined {
+    const v = this.volumes[subject.as].get(subject.fabrics);
+    if (!v) return undefined;
+    // Patron modifie depuis : l'onglet garderait lui aussi son orientation
+    const here = this.subject?.as === subject.as && String(this.subject.pieces) === String(subject.pieces)
+      && this.shown?.doc.source === this.store.state.doc.source;
+    const turn = here ? turned(this.yaw, this.pitch) : turned(...facing(subject));
+    const [x0, x1, y0, y1] = extent(v, turn).map((e, i) => e + (i % 2 === 0 ? -OVERHANG : OVERHANG)) as [number, number, number, number];
+    const scale = (size * (1 - 2 * MARGIN)) / Math.max(x1 - x0, y1 - y0);
+    const side = (length: number): number => Math.round(length * scale + 2 * MARGIN * size);
+    const canvas = h('canvas', { width: side(x1 - x0), height: side(y1 - y0) });
+    const scene = Scene.on(canvas);
+    if (!scene) return undefined;
+    scene.load(v);
+    scene.paint(dyed(v, subject.pattern.yarns));
+    scene.draw({ turn, scale, x: (-scale * (x0 + x1)) / 2, y: (-scale * (y0 + y1)) / 2 }, 1, scale >= STRANDS, true);
+    // Copie : l'image survit a la carte graphique rendue
+    const copy = h('canvas', { width: canvas.width, height: canvas.height });
+    copy.getContext('2d')?.drawImage(canvas, 0, 0);
+    scene.release();
+    return copy;
   }
 
   private show(volume: Volume | undefined): void {
@@ -225,15 +304,10 @@ export class VolumeView {
     const { nodes } = s.selection;
     if (pattern && this.same?.of !== s.selection) this.same = { of: s.selection, nodes: nodes.size === 0 ? new Set() : siblings(pattern, f, s.selection) };
     const same = this.same?.nodes;
-    const yarns = new Map<string | undefined, Rgb>();
-    const own = (yarn: string | undefined, all: Pattern['yarns']): Rgb => {
-      let c = yarns.get(yarn);
-      if (!c) yarns.set(yarn, (c = rgb(yarnColor(all, yarn))));
-      return c;
-    };
+    const own = dyed(v, pattern?.yarns);
     this.scene?.paint((i) => {
       const p = v.patches[i]!;
-      const c = own(p.yarn, pattern?.yarns);
+      const c = own(i);
       if (p.piece !== undefined && p.piece !== s.piece) return c;
       return nodes.has(p.node) ? blend(c, PICKED, 0.6) : same?.has(p.node) ? blend(c, SAME, 0.5) : c;
     });

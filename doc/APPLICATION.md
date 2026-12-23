@@ -26,8 +26,8 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
   `document.ts`) : elles restent dans une autre taille ou un autre échantillon, et au lancement suivant. Rouvrir le fichier d'un PDF les
   oublie ; l'export JSON les garde.
 - **Légende** : un clic sur un symbole choisit toutes ses mailles.
-- **Exporter** : patron JSON, texte dans la langue affichée, diagramme SVG ou PNG (avec titre et légende), tricot SVG ou PNG ;
-  « Imprimer, PDF… » passe par l'impression du navigateur (texte, puis le diagramme de chaque pièce, en feuilles s'il est grand).
+- **Exporter** : patron JSON, texte dans la langue affichée, diagramme SVG ou PNG (avec titre et légende), tricot en PNG,
+  ou en SVG pour une pièce à plat (`doc/RENDU.md`) ; « Imprimer, PDF… » passe par l'impression du navigateur (ouvrage en volume, texte, puis le diagramme de chaque pièce, en feuilles s'il est grand).
 
 | Geste | Effet |
 |---|---|

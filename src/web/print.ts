@@ -1,4 +1,4 @@
-// Page imprimee, ou enregistree en PDF par le navigateur : patron ecrit, puis diagramme et legende de chaque piece. Un
+// Page imprimee, ou enregistree en PDF par le navigateur : image de chaque ouvrage en volume, patron ecrit, puis diagramme et legende de chaque piece. Un
 // grand diagramme est decoupe en feuilles lisibles, numerotees comme l'original.
 
 import { chartParts, chartSvg, legendSvg } from '../chart/index.ts';
@@ -11,6 +11,8 @@ import type { State } from './store.ts';
 const CELL = 15;
 /** Cases d'une feuille A4 en hauteur ; `chartParts` en admet un quart de plus pour la derniere. */
 const [COLUMNS, ROWS] = [40, 60];
+/** Plus grand cote de l'image d'un ouvrage, en pixels : 9 cm a 450 points par pouce. */
+export const PICTURE = 1600;
 /** Au-dela, un diagramme n'est imprime qu'en vue d'ensemble. */
 const SHEETS = 24;
 
@@ -26,11 +28,11 @@ function sheet(chart: Chart, p: ChartPart): string {
   return `${word} ${range(chart.rows[p.r0]?.number ?? 0, chart.rows[p.r1]?.number ?? 0)}, colonnes ${range(chart.width - p.x1, chart.width - p.x0)}`;
 }
 
-export function fillPrint(s: State, host: HTMLElement): void {
+export function fillPrint(s: State, host: HTMLElement, pictures: readonly HTMLCanvasElement[] = []): void {
   const { pattern, charts } = s.doc;
   if (!pattern) return;
   const colors = pattern.yarns ? { yarns: pattern.yarns } : {};
-  host.replaceChildren(h('pre', { textContent: writeText(pattern, s.lang).replace(/^#+ /gm, '') }), ...charts.flatMap((chart) => {
+  host.replaceChildren(h('div', { className: 'pictures' }, ...pictures), h('pre', { textContent: writeText(pattern, s.lang).replace(/^#+ /gm, '') }), ...charts.flatMap((chart) => {
     if (chart.rows.length === 0) return [];
     const title = chart.piece || pattern.title;
     const parts = chartParts(chart, COLUMNS, ROWS);

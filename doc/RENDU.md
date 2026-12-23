@@ -38,7 +38,15 @@ Pièce à plat : vue de l'endroit, premier rang en bas. Zoom (−, +, Ctrl + mol
 
 La sélection (bleu) et ses répétitions (jaune) sont celles du texte et du diagramme ; palette, fils, supprimer, doubler,
 annuler… s'y appliquent de la même façon. Comme sur le diagramme, le montage ne se choisit pas.
-« Exporter » : Tricot SVG, Tricot PNG. En ligne de commande : `node src/cli/diagramme.ts patron.json --tricot --out dossier`.
+« Exporter » :
+
+- **Tricot PNG** : ce que montre l'onglet. En volume, tout l'ouvrage sur fond blanc, tourné comme dans l'onglet, sans la sélection, 3 000
+  pixels au plus grand côté (`VOLUME_SIZE`, `src/web/files.ts`) ; à plat, la pièce.
+- **Tricot SVG** : pièce à plat seulement ; un ouvrage en volume n'a pas de dessin en traits, l'entrée disparaît du menu.
+- **Imprimer, PDF…** : l'image de chaque ouvrage en volume, avant le texte. Ctrl + P ne calcule rien : seuls les ouvrages déjà vus ont la leur.
+
+Ces images se font hors de l'écran (`shape` puis `picture`, `src/web/volume_view.ts`) : la forme est calculée au besoin, onglet Tricot fermé
+compris. En ligne de commande, `node src/cli/diagramme.ts patron.json --tricot --out dossier` dessine toujours chaque pièce dépliée, en SVG.
 
 ## Places des mailles (T5a)
 
@@ -123,8 +131,7 @@ copie reprend l'autre groupe de mailles en attente, ou se coud en miroir à l'au
 cliquer une de ses mailles choisit celle de la première, et le patron n'est pas modifié. Même chose pour une bordure d'emmanchure.
 
 Limites : poncho en deux panneaux (4898) et empiècement lu en partie
-(Søstrene) restent montrés pièce par pièce ; les exports SVG et PNG et l'impression dessinent encore une
-pièce en rond dépliée ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
+(Søstrene) restent montrés pièce par pièce ; une pièce à plat n'est pas dessinée dans l'impression ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
 graphique ou sur tablette.
 
 ### Régler la pose d'un ouvrage
