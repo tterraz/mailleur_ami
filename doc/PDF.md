@@ -448,7 +448,10 @@ Pièges : en JavaScript, `\b` ne marche pas après une lettre accentuée (« jet
 tables (une tournure longue avant les mots qu'elle contient) ; la lecture retricote une pièce pour compter ses mailles :
 passer par `knit` (`prose_rows.ts`), qui garde le résultat et ne tricote que les pièces dont elle dépend, et **n'appeler `live()`
 qu'après avoir reconnu la tournure** (l'oublier dans une seule règle doublait le temps de lecture). Dans `sentence`, les règles
-générales (point sans hauteur, rang sans numéro) passent après toutes les autres.
+générales (point sans hauteur, rang sans numéro) passent après toutes les autres. **`body` n'est pas sans effet** : les rangs écrits
+aiguille par aiguille y posent des marqueurs dans le rang d'avant ; ne pas l'essayer « pour voir » sans avoir d'abord filtré la
+tournure. « Next rnd » est aussi lu par la règle des numéros de rang (« r », puis « nd ») : tester « Next » avant elle.
+Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dans les longueurs : vérifier les rangs pour 10 cm.
 
 ## Résultat sur les vrais patrons (2026-12-23)
 
@@ -488,7 +491,8 @@ générales (point sans hauteur, rang sans numéro) passent après toutes les au
 
 ## Suite
 
-1. Autres patrons jamais vus : tous ceux essayés sont lus, sauf Léopold (phrases mêlées par la mise en page). Gilet ouvert des autres
+1. Autres patrons jamais vus : tous ceux essayés sont lus, sauf Léopold (phrases mêlées par la mise en page : à
+   reprendre dans l'extraction, `src/pdf/`, pas dans les règles). Gilet ouvert des autres
    patrons (seuls ceux de marques françaises sont assemblés).
 2. Diagrammes en tracés ou en police de tricot (aucun dans les PDF essayés) ; symboles donnés par l'utilisateur pour ceux que
    l'outil ne connaît pas.
