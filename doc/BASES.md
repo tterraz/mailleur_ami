@@ -38,3 +38,12 @@ manifestement fausses des tables ont été corrigées : bras du 4X homme, hauteu
 
 Un objet `Base` (mesures, tailles, `build` qui rend les pièces) ajouté à `BASES` (`src/base/index.ts`). Les deux premiers
 tests couvrent alors toutes ses tailles : comptes justes, texte français et anglais relu à l'identique.
+
+Éviter dans les textes ce que la lecture prendrait pour des instructions : une note qui commence par « Tour … : » est lue
+comme un tour, un nom de taille à virgule ou à trait d'union comme une liste de tailles.
+
+## Suite
+
+- Mesures estimées ci-dessus à vérifier, d'abord pour le raglan ; aucun de ces ouvrages n'a été tricoté.
+- Pull à plat cousu (dos, devant, manches) : proposé, pas encore fait.
+- Onglet Tricot : l'empiècement du raglan, mis à plat, y paraît déformé (le diagramme et le texte sont justes).
