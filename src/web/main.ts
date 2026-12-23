@@ -2,11 +2,11 @@
 
 import { EMPTY, openDocument, reopen } from '../app/index.ts';
 import type { OpenOptions } from '../app/index.ts';
-import { EditRefused, newPattern } from '../edit/index.ts';
 import { writePattern } from '../model/index.ts';
 import { pdfText } from '../pdf/index.ts';
 import { readPhrases } from '../text/index.ts';
 import { ChartView } from './chart_view.ts';
+import { CreateDialog } from './create_dialog.ts';
 import { byId, h } from './dom.ts';
 import { Editor } from './editor.ts';
 import { EXAMPLES } from './examples.ts';
@@ -151,22 +151,11 @@ examples.onchange = () => {
   examples.value = '';
 };
 
-const create = byId('create') as HTMLDialogElement;
-const form = byId('create-form') as HTMLFormElement;
-byId('new').onclick = () => create.showModal();
-byId('create-cancel').onclick = () => create.close();
-form.onsubmit = () => {
-  const v = new FormData(form);
-  const title = String(v.get('title')).trim() || 'Sans titre';
-  try {
-    const p = newPattern(title, Number(v.get('stitches')), Number(v.get('rows')), v.get('construction') === 'round' ? 'round' : 'flat');
-    open(title, writePattern(p));
-    fitChart();
-  } catch (x) {
-    if (!(x instanceof EditRefused)) throw x;
-    say(x.message);
-  }
-};
+const create = new CreateDialog((p) => {
+  open(p.title, writePattern(p));
+  fitChart();
+});
+byId('new').onclick = () => create.open();
 
 // ----- Vue du milieu -----
 

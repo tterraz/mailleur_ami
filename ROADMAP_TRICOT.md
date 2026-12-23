@@ -154,6 +154,9 @@ d'échange si l'un convient, pas refaire un outil qui existe déjà en libre.
   `dist/mailleur_ami.html`), texte et diagramme côte à côte, sélection partagée dans les deux sens (répétitions
   marquées), contrôle des comptes cliquable, légende, tailles, pièces, exports JSON, texte, SVG, PNG, impression ;
   121 tests et scénario de 15 étapes dans Firefox. Non essayé : Chrome, Safari, vraie tablette.
+- **Patrons de base faits** (2026-12-23, `doc/BASES.md`, `src/base/`) : « Nouveau… » calcule un bonnet, un tour de cou, une
+  écharpe, un pull raglan de haut en bas, une chaussette ou un châle d'après l'échantillon et une taille aux mesures modifiables.
+  Non faits : pull à plat cousu ; mesures estimées (encolure, poignet, longueurs) à vérifier en tricotant.
 - **T4b fait** (2026-12-22, `doc/EDITION.md`) : édition à la souris et au clavier (palette, fils, supprimer, doubler,
   répéter, copier et coller, annuler et refaire, nouveau patron). **Décision** : une modification touche toutes les
   répétitions ; « Détacher » en sépare une. Règle : le rang modifié prend toujours les mêmes mailles au rang d'en

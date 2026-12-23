@@ -31,7 +31,7 @@ Code : `src/edit/` (sans affichage), commandes et palette `src/web/editor.ts`, `
 | Copier, Coller (Ctrl+C, Ctrl+V) | bloc gardé tel qu'on le voit ; collé, son coin bas droit sur la maille choisie ; des rangs écrits ensemble sont détachés s'ils reçoivent des contenus différents |
 | Détacher | voir la règle 1 |
 | Annuler, Refaire (Ctrl+Z, Ctrl+Y) | 300 étapes ; ouvrir un autre patron ou changer de taille s'annule aussi |
-| Nouveau… | patron en jersey, à plat ou en rond |
+| Nouveau… | rectangle de jersey, ou patron de base d'après un échantillon et une taille (`doc/BASES.md`) |
 
 Clic sur un **numéro de colonne** : colonne entière (Maj : jusqu'à une autre). Le patron modifié est gardé dans le
 navigateur ; l'exporter en JSON pour le conserver dans un fichier.

@@ -50,11 +50,23 @@
 <footer id="status" role="status"></footer>
 <dialog id="create">
   <form id="create-form" method="dialog">
-    <label>Titre <input name="title" value="Sans titre"></label>
-    <label>Mailles <input name="stitches" type="number" min="1" max="1000" value="24" required></label>
-    <label>Rangs <input name="rows" type="number" min="1" max="2000" value="12" required></label>
-    <label>Tricot <select name="construction"><option value="flat">à plat</option><option value="round">en rond</option></select></label>
-    <p class="hint">En jersey, à modifier ensuite.</p>
+    <label>Ouvrage <select name="base"></select></label>
+    <label>Titre <input name="title" placeholder="Sans titre"></label>
+    <fieldset id="create-plain">
+      <label>Mailles <input name="stitches" type="number" min="1" max="1000" value="24" required></label>
+      <label>Rangs <input name="rows" type="number" min="1" max="2000" value="12" required></label>
+      <label>Tricot <select name="construction"><option value="flat">à plat</option><option value="round">en rond</option></select></label>
+      <p class="hint">En jersey, à modifier ensuite.</p>
+    </fieldset>
+    <fieldset id="create-base" hidden disabled>
+      <p class="hint">Échantillon, pour 10 cm</p>
+      <label>Mailles <input name="gauge-sts" type="number" min="4" max="80" step="any" value="22" required></label>
+      <label>Rangs <input name="gauge-rows" type="number" min="4" max="120" step="any" value="30" required></label>
+      <label>Taille <select name="size"></select></label>
+      <p class="hint">Mesures, en cm : à corriger si besoin</p>
+      <div id="create-fields"></div>
+      <p id="create-facts" role="status"></p>
+    </fieldset>
     <menu><button id="create-cancel" type="button">Annuler</button><button id="create-ok">Créer</button></menu>
   </form>
 </dialog>

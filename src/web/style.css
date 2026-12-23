@@ -89,6 +89,15 @@ dialog::backdrop { background: rgba(40, 30, 25, .4); }
 dialog form { display: grid; gap: 10px; }
 dialog label { display: grid; grid-template-columns: 70px 170px; align-items: center; }
 dialog input, dialog select { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; min-width: 0; }
+dialog fieldset { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+dialog fieldset[hidden] { display: none; }
+#create { max-height: 92dvh; overflow: auto; }
+#create menu { position: sticky; bottom: -20px; margin-bottom: -20px; padding: 10px 0 20px; background: #fff; }
+#create-form { width: min(380px, 80vw); }
+#create-form label { grid-template-columns: 1fr 170px; gap: 8px; }
+#create-fields { display: grid; gap: 6px; }
+#create-facts { margin: 0; font-size: 13px; }
+#create-facts.refused { color: #a3261c; }
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 0; }
 dialog button { border: 1px solid var(--line); border-radius: 4px; background: #faf8f4; padding: 4px 12px; }
 #gauge { width: 4.5em; }
