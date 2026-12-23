@@ -7,7 +7,7 @@ import type { Source } from '../model/pattern.ts';
 import { readNumber } from './lexicon.ts';
 import { SPLIT } from './prose_split_lexicon.ts';
 import type { SplitWords } from './prose_split_lexicon.ts';
-import { ProseYoke } from './prose_yoke.ts';
+import { ProseMarks } from './prose_marks.ts';
 import type { Draft } from './read.ts';
 
 /** Tour separe : la piece qui le porte, le cote tricote d'abord, celui qui attend. */
@@ -23,7 +23,7 @@ interface Hems {
 /** Lignes ou chercher le motif dont une phrase annonce les rangs. */
 const NEAR = 6;
 
-export abstract class ProseSplit extends ProseYoke {
+export abstract class ProseSplit extends ProseMarks {
   private hems: Hems | undefined;
   /** Rangs a ne pas compter dans une longueur, pendant la lecture d'une phrase « … from underarm ». */
   private before = 0;
