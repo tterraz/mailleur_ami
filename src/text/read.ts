@@ -24,6 +24,12 @@ export interface Translated extends Skipped {
   from: string;
 }
 
+/** Choix que laisse un patron : partie concernee, et facons de la faire autrement que dans le texte principal. */
+export interface Choice {
+  part: string;
+  ways: string[];
+}
+
 export interface TextResult {
   /** Patron lu, sans ce qui n'a pas ete compris ; absent si sa structure est fausse. */
   pattern?: Pattern;
@@ -32,6 +38,8 @@ export interface TextResult {
   sizes?: string[];
   /** Grosseurs de fil, quand le patron donne ses nombres pour chacune (`readProse`). */
   variants?: string[];
+  /** Autres facons de faire (« Pour une variante cintree… », `readProse`). */
+  choices?: Choice[];
   /** Phrases sans instruction reconnue, laissees de cote (`readProse`). */
   skipped?: Skipped[];
   translated?: Translated[];
@@ -73,6 +81,8 @@ export interface ReadOptions {
   size?: number | string;
   /** Variante : rang du groupe entre parentheses quand il y en a un par grosseur de fil, « (…)(…)(…) ». */
   variant?: number;
+  /** Facon retenue pour chaque choix du patron : 0, celle du texte principal, puis `ways` dans l'ordre (`readProse`). */
+  ways?: readonly number[];
   /** Rangs pour 10 cm, a la place de l'echantillon du patron (`readProse`). */
   rowsPer10?: number;
   /** Traductions retenues (`readProse`). */

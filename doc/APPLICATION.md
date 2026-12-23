@@ -13,6 +13,9 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
 - **Ouvrir** un patron : bouton, ou fichier déposé sur la page. JSON natif ou texte (français ou
   anglais, langue reconnue). Un PDF est lu dans la page, sans rien envoyer, et montré dans l'onglet PDF (`doc/PDF.md`). Le dernier patron ouvert est proposé au
   lancement suivant (stockage du navigateur).
+- **Façons de faire** : quand le patron en propose une autre (variante cintrée, col châle…), une liste par choix dans l'en-tête, à
+  côté de la taille ; « texte principal » d'abord. Le patron est relu ; le choix reste dans une autre taille et au lancement suivant,
+  et chaque choix a son propre suivi (`doc/PDF.md`, « Façons de faire au choix »).
 - **Texte** : patron réécrit en français ou en anglais (`FR`, `EN`), ou texte du fichier (`Original`, lignes signalées
   en rose).
 - **Diagramme** : zoom (−, +, Ctrl + molette), `Recadrer` à la largeur ; ouvert sur la première maille, en bas à droite.
@@ -67,5 +70,4 @@ Non essayé : Chrome, Safari, vraie tablette (défilement et toucher), impressio
 
 ## Pas encore
 
-Diagramme d'un motif seul, marqueurs sur le diagramme, variantes par grosseur de fil au choix (la
-lecture les connaît, pas l'application), numéros de rangs et de colonnes toujours visibles sur un grand diagramme.
+Diagramme d'un motif seul, marqueurs sur le diagramme, numéros de rangs et de colonnes toujours visibles sur un grand diagramme.

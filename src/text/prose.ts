@@ -12,7 +12,7 @@ import { passages, rowLine, sentences } from './prose_line.ts';
 import type { Alternate } from './prose_line.ts';
 import { houseSizes, houseText, isHouse } from './house.ts';
 import { isNoro, noroText } from './noro.ts';
-import { ProseVneck } from './prose_vneck.ts';
+import { ProseShawl } from './prose_shawl.ts';
 import { SHAPE } from './prose_shape_lexicon.ts';
 import { allSizes, bustSizes, countedSizes, onlySentences, onlySizes, statedSizes, titleSizes } from './prose_sizes.ts';
 import { YARNS } from './prose_yarns_lexicon.ts';
@@ -20,7 +20,7 @@ import { SLIP_FIRST } from './read.ts';
 import { unfoldRows } from './row_tools.ts';
 import type { Draft, ReadOptions, TextResult, Translated } from './read.ts';
 
-class ProseReader extends ProseVneck {
+class ProseReader extends ProseShawl {
   /** Section sans instruction (abreviations, fournitures…). */
   private about = false;
   /** Vrai si c'est une liste (abreviations, materiel), ou un rang n'a pas sa place. */
@@ -360,7 +360,7 @@ class ProseReader extends ProseVneck {
     // « BODY », « CORPS (DEVANT ET DOS) », « bORDURE : » (lettrine) ; « Set up: », « Body: »
     const capitals = plain === undefined && /^(?=(?:.*\p{Lu}){3})(?:(?:DOS|COL|HAT)\s*:?$|\p{L}[\p{Lu}\s'’()&/-]{3,}:?$)/u.test(s) && (/:$/.test(s) || /^\p{Lu}(?:.*\p{Lu}){3}/u.test(s) || /^(?:DOS|COL|HAT)$/.test(s)) ? s.replace(/\s*:$/, '').toUpperCase() : undefined;
     const labelled = /^(\p{Lu}[\p{L} '’&-]{2,38}?)\s*:$/u.exec(s)?.[1];
-    const short = labelled !== undefined && labelled.split(' ').length <= 5 && !g.noTitle.test(labelled)
+    const short = labelled !== undefined && labelled.split(' ').length <= 5 && !this.announces(s) && !g.noTitle.test(labelled)
       && (g.nameless.test(labelled) || !this.p.verb.test(labelled)) ? labelled : undefined;
     const name = (plain ?? capitals ?? short ?? (this.started && g.bare.test(s) ? s : undefined))?.replace(/\s*:$/, '');
     if (name === undefined || (plain === undefined && this.inTranslation)) return false;
@@ -481,7 +481,7 @@ class ProseReader extends ProseVneck {
 
   private paragraph(raw: string): void {
     let s = raw.trim().replace(/^(?:-+>|→)\s*/, '');
-    if (/^-{3,}$/.test(s)) this.ruled();
+    if (/^-{3,}$/.test(s)) this.wayEnds();
     if (s === '' || /^-+$/.test(s)) return;
     if (/^#\s/.test(s)) {
       super.lineOf(s);
@@ -591,6 +591,7 @@ class ProseReader extends ProseVneck {
     this.scan(text);
     const r = super.read(text);
     return { ...r, skipped: this.skipped, translated: this.translated, ...(this.variants.length > 0 ? { variants: this.variants } : {}),
+      ...(this.choices.length > 0 ? { choices: this.choices } : {}),
       ...(this.rows === undefined ? {} : { rowsPer10: this.firstGauge ?? this.rows }) };
   }
 }

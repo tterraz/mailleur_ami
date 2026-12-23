@@ -1,14 +1,14 @@
 // Pull de haut en bas dont les tours se comptent depuis un marqueur : encolure fermee, instructions qui commencent une maille
 // avant lui, manches mises en attente d'un marqueur a l'autre, puis reprises. Le fil des points est suivi par `flow.ts`.
 
-import type { Row } from '../model/pattern.ts';
+import type { Item, Row } from '../model/pattern.ts';
 import { stitch } from '../model/stitches.ts';
 import { RoundFlow, movesOf } from './flow.ts';
 import type { Move } from './flow.ts';
 import { FLOW } from './prose_flow_lexicon.ts';
 import type { FlowWords } from './prose_flow_lexicon.ts';
-import { ProseGiven } from './prose_given.ts';
 import { rowLine } from './prose_line.ts';
+import { ProseWays } from './prose_ways.ts';
 import type { Draft } from './read.ts';
 import { foldRows } from './row_tools.ts';
 
@@ -42,11 +42,11 @@ export interface Opening {
 /** Lignes ou chercher les mailles annoncees apres des diminutions. */
 const NEAR = 4;
 
-export abstract class ProseFlow extends ProseGiven {
+export abstract class ProseFlow extends ProseWays {
   protected closedTop: Opening | undefined;
   private flow: Flowing | undefined;
-  /** Vrai dans un passage qui decrit une autre facon de faire. */
-  private variant = false;
+  /** Tours unis du corps que remplace une autre facon de le faire. */
+  private insteadOf: number | undefined;
   /** Mailles annoncees apres les diminutions, deja comparees a la lecture. */
   private goalMet: number | undefined;
   /** Manche decrite dans une partie qui en annonce deux. */
@@ -57,17 +57,11 @@ export abstract class ProseFlow extends ProseGiven {
   }
 
   protected override opened(s: string): boolean {
-    return this.otherWay(s) || this.closedFlat(s) || this.flowing(s) || this.plainRounds(s) || this.sleeveBack(s) || this.sleeveTaper(s) || this.alreadyChecked(s) || super.opened(s);
-  }
-
-  /** Trait : fin d'un encadre. */
-  protected ruled(): void {
-    this.variant = false;
+    return this.otherWay(s) || this.closedFlat(s) || this.flowing(s) || this.plainRounds(s) || this.waist(s) || this.sleeveBack(s) || this.sleeveTaper(s) || this.alreadyChecked(s) || super.opened(s);
   }
 
   protected override sectionEnds(): void {
     this.endFlow();
-    this.variant = false;
     this.bothSleeves();
     super.sectionEnds();
   }
@@ -87,23 +81,6 @@ export abstract class ProseFlow extends ProseGiven {
     if (open.length === 0) return;
     this.line = (open[0] as Draft).line;
     this.report('warning', 'not-bound-off', `mailles laissées sur l'aiguille, le patron ne dit pas de les rabattre : « ${open.map((d) => d.piece.name).join(' », « ')} »`);
-  }
-
-  // ----- Variantes -----
-
-  /** « Pour une variante cintree », jusqu'au trait ou au titre suivant : une autre facon de faire, laissee de cote. */
-  private otherWay(s: string): boolean {
-    if (!this.variant && this.otherVersion(s)) {
-      this.variant = true;
-      this.report('warning', 'variant', `« ${s.replace(/\s*[,:].*$/s, '')} » : autre façon de faire, laissée de côté jusqu'à la fin du passage`);
-    }
-    if (this.variant) this.skip(s);
-    return this.variant;
-  }
-
-  /** Vrai si la phrase annonce une variante. */
-  protected otherVersion(s: string): boolean {
-    return this.fw.variant.test(s);
   }
 
   // ----- Encolure fermee -----
@@ -304,6 +281,40 @@ export abstract class ProseFlow extends ProseGiven {
     if (!m || d.piece.construction !== 'round' || this.sleevesOff?.draft !== d) return false;
     this.add(Array.from({ length: Number(m[1]) }, (): Row => ({ row: [{ st: 'k', until: 0 }] })));
     return true;
+  }
+
+  /** « …pendant 40 tours en diminuant a une maille de part et d'autre des marqueurs tous les 8 tours » : corps cintre. */
+  private waist(s: string): boolean {
+    const { fw } = this;
+    const m = fw.waist.exec(s);
+    const d = this.current();
+    if (!m || d.piece.construction !== 'round') return false;
+    const [total, every] = [Number(m[1]), Number(m[3])];
+    const [live, marks] = [this.live(), this.knit(d).markers.length];
+    const times = Math.floor(total / every);
+    const more = fw.more.test(m[2] as string);
+    const after = (live ?? 0) + (more ? 2 : -2) * marks * times;
+    if (live === undefined || marks === 0 || times < 1 || after < 6 * marks) return this.lost(s);
+    const side: Item[] = more ? [{ st: 'k', until: 1, before: 'marker' }, { st: 'm1l' }, { st: 'k' }, { st: 'sm' }, { st: 'k' }, { st: 'm1r' }]
+      : [{ st: 'k', until: 3, before: 'marker' }, { st: 'k2tog' }, { st: 'k' }, { st: 'sm' }, { st: 'k' }, { st: 'ssk' }];
+    const plain: Row = { row: [{ st: 'k', until: 0 }] };
+    this.add(Array.from({ length: total }, (_, i): Row => ((i + 1) % every === 0 ? { row: [{ rep: side, times: marks }, { st: 'k', until: 0 }] } : plain)));
+    this.report('warning', 'shaping', `${times} fois 1 maille de ${more ? 'plus' : 'moins'} de chaque côté des ${marks} marqueurs, tous les ${every} tours, à une maille du marqueur : ${live} mailles, puis ${after}`);
+    return true;
+  }
+
+  protected override setAside(s: string): void {
+    super.setAside(s);
+    const n = this.fw.rounds.exec(s)?.[1];
+    if (n !== undefined) this.insteadOf = Number(n);
+  }
+
+  protected override wayDone(rows: number): void {
+    super.wayDone(rows);
+    const { insteadOf } = this;
+    this.insteadOf = undefined;
+    if (insteadOf === undefined || insteadOf === rows) return;
+    this.report('warning', 'height-differs', `cette façon de faire a ${rows} tours, le texte principal ${insteadOf} : ${Math.abs(rows - insteadOf)} de ${rows > insteadOf ? 'plus' : 'moins'}, et le patron ne donne qu'une hauteur`);
   }
 
   /** « Reprendre les m. en attente de la manche, relever 5 m. pm, relever 5 m. et joindre en rond. » */

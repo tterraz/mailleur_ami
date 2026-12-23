@@ -15,6 +15,7 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; pad
 header b { font-size: 17px; letter-spacing: .5px; }
 #title { flex: 1; min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header select, header button, summary { background: var(--dark2); color: #f6f3ee; border: 0; border-radius: 4px; padding: 4px 10px; }
+#ways { display: contents; }
 #export { position: relative; }
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
@@ -150,7 +151,7 @@ dialog button { border: 1px solid var(--line); border-radius: 4px; background: #
 .figure { flex: none; line-height: 0; }
 
 /* Suivi : le diagramme et le rang en cours, en grand. */
-.following header :is(#new, #open, #export, label:has(#sizes, #variants, #gauge)) { display: none; }
+.following header :is(#new, #open, #export, #ways, label:has(#sizes, #variants, #gauge)) { display: none; }
 .following :is(#side, #view-tabs) { display: none; }
 .following main { grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); }
 .following main > section:first-child { display: none; }

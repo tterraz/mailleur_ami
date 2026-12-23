@@ -22,6 +22,9 @@ export interface FlowWords {
   front: RegExp;
   /** (1) tours unis. */
   rounds: RegExp;
+  /** Corps cintre : (1) tours, (2) moins ou plus, (3) tous les n tours, de chaque cote des marqueurs. */
+  waist: RegExp;
+  more: RegExp;
   /** Mailles de la manche reprises : (1) mailles relevees avant le debut du tour, (2) apres. */
   sleeveBack: RegExp;
   /** (1) tous les n tours, (2) dernier tour. */
@@ -30,9 +33,6 @@ export interface FlowWords {
   alone: RegExp;
   /** Titre qui parle des deux manches. */
   sleeves: RegExp;
-  /** Autre facon de faire une partie. */
-  variant: RegExp;
-  shawl: RegExp;
   body: string;
   /** Une maille, telle qu'on l'ecrit dans un tour. */
   one: string;
@@ -77,12 +77,12 @@ export const FLOW: Record<Lang, FlowWords> = {
     sleeve: /^sleeve/i,
     front: /^front/i,
     rounds: /^(?:continue|cont|work|knit)\s+in\s+the\s+round\s+for\s+(\d+)\s+(?:rounds?|rnds?)\s*[:.]?$/i,
+    waist: /^(?:continue|cont|work|knit)\s+in\s+the\s+round\s+for\s+(\d+)\s+(?:rounds?|rnds?)\b[,\s]*(?:while\s+)?((?:in|de)creas|reduc)\w*\b.*?\b(?:each|either)\s+side\s+of\s+(?:the|each|both)\s+(?:side\s+)?markers?\b.*?\bevery\s+(\d+)(?:th|nd|rd)?\s+(?:rounds?|rnds?)\.?$/i,
+    more: /^inc/i,
     sleeveBack: new RegExp(String.raw`^(?:take|return|put\s+back)\s+(?:the\s+)?${S}\s+(?:waiting|on\s+hold)\s+(?:for|of)\s+(?:the|one)\s+sleeve\s*,\s*pick\s+up\s+(\d+)\s+${S}\s*,?\s*pm\s*,\s*pick\s+up\s+(\d+)\s+${S}\b(?:\s+and\s+join\s+in\s+the\s+round)?\.?$`, 'i'),
     taper: /^work\s+in\s+the\s+round\b.*?\bdecreas\w*\s+every\s+(\d+)\s+(?:rounds?|rnds?)\s+with\s+(?:one|1)\s+st(?:itch)?\s+on\s+(?:either|each)\s+side\s+of\b.*?\bmarker\b.*?\buntil\s+round\s*:?\s*(\d+)\.?$/i,
     alone: new RegExp(String.raw`^(?:-+>|→)?\s*(\d+)\s+${S}\.?$`, 'i'),
     sleeves: /^(?:the\s+)?sleeves$/i,
-    variant: /^for\s+an?\s+(?:[\w-]+\s+){0,3}(?:variant|version)\b/i,
-    shawl: /^to\s+(?:make|work)\s+the\s+shawl\b/i,
     body: 'Body',
     one: 'k1',
     neck: new RegExp(String.raw`^pick\s+up\s+${S}\s+along\s+the\s+neck(?:line)?\b.*?\b(\d+)\s+${S}\s+(?:for|per|in)\s+(?:every\s+)?(\d+)\s+rows\b`, 'i'),
@@ -111,12 +111,12 @@ export const FLOW: Record<Lang, FlowWords> = {
     sleeve: /^manche/i,
     front: /^devant/i,
     rounds: /^(?:poursui(?:vre|vez)|continue[rz]|tricote[rz])\s+en\s+rond\s+pendant\s+(\d+)\s+tours?\s*[:.]?$/i,
+    waist: /^(?:poursui(?:vre|vez)|continue[rz]|tricote[rz])\s+en\s+rond\s+pendant\s+(\d+)\s+tours?[,\s]*\ben\s+(r[ée]dui|dimin|augm)\p{L}*(?!\p{L}).*?\bde\s+(?:part\s+et\s+d['’]autre|chaque\s+c[ôo]t[ée])\s+(?:des|de\s+chaque)\s+(?:marqueurs?|rep[èe]res?)(?!\p{L}).*?\btous\s+les\s+(\d+)\s+tours\.?$/iu,
+    more: /^aug/i,
     sleeveBack: new RegExp(String.raw`^repren(?:dre|ez)\s+les\s+${MA}\s+en\s+attente\s+(?:de\s+la|d['’]une)\s+manche\s*,\s*relev(?:er|ez)\s+(\d+)\s*${MA}\s*,?\s*pm\s*,\s*relev(?:er|ez)\s+(\d+)\s*${MA}(?:\s+et\s+joi\p{L}+\s+en\s+rond)?\.?$`, 'iu'),
     taper: new RegExp(String.raw`^tricote[rz]\s+en\s+rond\b.*?\bdiminuant\s+tous\s+les\s+(\d+)\s+tours\s+à\s+(?:une|1)\s+${MA}\s+de\s+part\s+et\s+d['’]autre\s+du\s+marqueur\b.*?\bjusqu['’]au\s+tour\s*:?\s*(\d+)\.?$`, 'iu'),
     alone: new RegExp(String.raw`^(?:-+>|→)?\s*(\d+)\s*${MA}$`, 'iu'),
     sleeves: /^(?:les\s+)?manches$/i,
-    variant: /^pour\s+une\s+(?:variante|version)\b/i,
-    shawl: /^pour\s+(?:r[ée]aliser|faire)\s+la\s+(?:variante|version)\b/i,
     body: 'Corps',
     one: '1 m. end.',
     neck: new RegExp(String.raw`^relev(?:er|ez)\s+(?:des|les)\s+${MA}\s+(?:le\s+long|autour)\s+de\s+l['’]encolure\b.*?\b(\d+)\s*${MA}\s+pour\s+(\d+)\s+rangs`, 'iu'),

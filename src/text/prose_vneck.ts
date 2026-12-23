@@ -9,15 +9,18 @@ import { foldItems, merged } from './row_tools.ts';
 type Rib = 'k' | 'p';
 
 export abstract class ProseVneck extends ProseFlow {
-  private bordered = false;
+  /** Mailles relevees par rang, d'apres la bordure decrite. */
+  protected neckRate: number | undefined;
 
   protected override opened(s: string): boolean {
     return super.opened(s) || this.vneck(s);
   }
 
-  /** Un col chale decrit apres la bordure la remplace. */
-  protected override otherVersion(s: string): boolean {
-    return super.otherVersion(s) || (this.bordered && this.fw.shawl.test(s));
+  /** Un autre col garde ses proportions. */
+  protected override setAside(s: string): void {
+    super.setAside(s);
+    const m = this.fw.neck.exec(s.trim());
+    if (m) this.neckRate = Number(m[1]) / Number(m[2]);
   }
 
   /** « Relever des mailles le long de l'encolure (environ 3 mailles pour 4 rangs…), cotes torses 1/1… » */
@@ -36,7 +39,6 @@ export abstract class ProseVneck extends ProseFlow {
     const n = Number(every[2]);
     const d = this.from(start, true, 0);
     this.add(ribbing(before, after, n, fw.twisted.test(text)));
-    this.bordered = true;
     const total = before + 1 + after;
     const less = Math.floor(n / 2);
     this.report('warning', 'picked-up', `« ${d.piece.name} » : ${total} mailles relevées le long de l'encolure (${start.map((x) => x.n).join(' + ')}), comptées par l'outil à raison de ${m[1] as string} pour ${m[2] as string} rangs`);

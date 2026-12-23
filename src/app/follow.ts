@@ -112,7 +112,8 @@ function hash(source: string): string {
 }
 
 export function workKey(doc: PatternDocument): string {
-  return `${hash(doc.source)}-${doc.size}-${doc.variant}`;
+  const ways = doc.ways.some((w) => w > 0) ? `-${doc.ways.map((w) => w ?? 0).join('')}` : '';
+  return `${hash(doc.source)}-${doc.size}-${doc.variant}${ways}`;
 }
 
 const fresh = (doc: PatternDocument, piece: number): PieceProgress => ({ done: 0, within: 0, rows: doc.fabrics[piece]?.rows.length ?? 0 });

@@ -1,7 +1,7 @@
 // Application : en-tete (patron, piece, taille, fichiers) et mise en place des vues.
 
 import { EMPTY, openDocument, reopen } from '../app/index.ts';
-import type { OpenOptions } from '../app/index.ts';
+import type { OpenOptions, PatternDocument } from '../app/index.ts';
 import { newPattern } from '../base/index.ts';
 import { writePattern } from '../model/index.ts';
 import { pdfText } from '../pdf/index.ts';
@@ -198,6 +198,7 @@ const pieces = byId('pieces') as HTMLSelectElement;
 pieces.onchange = () => store.set({ piece: Number(pieces.value), selection: EMPTY });
 const sizes = byId('sizes') as HTMLSelectElement;
 const variants = byId('variants') as HTMLSelectElement;
+const ways = byId('ways');
 const gauge = byId('gauge') as HTMLInputElement;
 /** Relit le meme patron dans une autre taille, un autre fil ou avec un autre echantillon. */
 function reread(change: OpenOptions): void {
@@ -210,6 +211,16 @@ variants.onchange = () => reread({ variant: Number(variants.value) });
 gauge.onchange = () => {
   if (gauge.value !== '' && gauge.checkValidity()) reread({ rowsPer10: Number(gauge.value) });
 };
+
+/** Une liste par choix que laisse le patron : le texte principal, ou une autre facon de faire. */
+function wayLists({ choices: list, ways: taken }: PatternDocument): HTMLElement[] {
+  return list.map(({ part, ways: names }, i) => {
+    const select = h('select', { title: 'Le patron propose une autre façon de faire', onchange: () =>
+      reread({ ways: list.map((_, k) => (k === i ? Number(select.value) : taken[k] ?? 0)) }) });
+    choices(select, ['texte principal', ...names], taken[i] ?? 0);
+    return h('label', { textContent: `${part || 'Façon'} ` }, select);
+  });
+}
 
 function choices(select: HTMLSelectElement, labels: readonly string[], current: number): void {
   select.replaceChildren(...labels.map((textContent, i) => h('option', { textContent, value: String(i) })));
@@ -226,6 +237,7 @@ store.subscribe((s: State, p) => {
     document.title = `${title} — Mailleur ami`;
     choices(sizes, s.doc.sizes, s.doc.size);
     choices(variants, s.doc.variants, s.doc.variant);
+    ways.replaceChildren(...wayLists(s.doc));
     (gauge.parentElement as HTMLElement).hidden = !s.doc.skipped;
     gauge.value = s.doc.rowsPer10 === undefined ? '' : String(Math.round(s.doc.rowsPer10 * 10) / 10);
   }

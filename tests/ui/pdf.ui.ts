@@ -61,6 +61,28 @@ test('grosseur de fil : proposee si le patron en donne plusieurs, relu dans cell
   assert.equal(await shown('variants'), false);
 });
 
+test('facon de faire : proposee si le patron en a une autre, gardee dans une autre taille et apres rechargement', async () => {
+  const way = (label: string): Promise<null> => page.eval(`(() => { const s = document.querySelector('#ways select');
+    s.value = [...s.options].find((o) => o.textContent === ${JSON.stringify(label)}).value; s.dispatchEvent(new Event('change')); return null; })()`);
+  await drop('hem.txt', 'Sizes: Small (Large)\n### Hem\nCast on 9 (13) sts.\nWork 8 rows in stockinette.\n---\nFor a longer version:\nWork 20 rows in stockinette.\n---\nBind off.\n');
+  assert.match(await text('#ways'), /^Hem texte principallonger version$/);
+  assert.match(await text('#check'), /9 rangs, .*9 m\./);
+  assert.match(await text('#check'), /« longer version » : autre façon de faire, au choix en haut de la page \(Hem\)/);
+  await way('longer version');
+  assert.match(await text('#check'), /21 rangs, .*9 m\./);
+  await choose('sizes', 'Large');
+  assert.match(await text('#check'), /21 rangs, .*13 m\./);
+  await capture('pdf_facon');
+  await page.reload();
+  await enter();
+  assert.match(await text('#check'), /21 rangs, .*13 m\./);
+  assert.equal(await page.eval('document.querySelector("#ways select").value'), '1');
+  await way('texte principal');
+  assert.match(await text('#check'), /9 rangs, .*13 m\./);
+  await drop('autre.txt', '# Autre\n\nCO 4 sts.\nRow 1: k to end.\n');
+  assert.equal(await count('#ways select'), 0);
+});
+
 test('teintes : choisies pour les fils d\'un patron publie, gardees dans une autre taille et apres rechargement', async () => {
   await drop('scarf.txt', 'Sizes: S (M)\nGauge: 20 sts x 30 rows = 10 cm\nSCARF:\nWith CA, cast on 10 (14) sts.\nRow 1: With CA, knit.\nRow 2: With CB, purl.\nBind off.\n');
   assert.match(await text('#check'), /couleurs choisies par l'outil pour les fils du patron : CA, CB/);

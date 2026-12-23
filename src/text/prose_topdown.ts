@@ -256,7 +256,7 @@ export abstract class ProseTopDown extends ProseSplit {
   // ----- Encolure -----
 
   /** Mailles avant chaque marqueur pose au premier rang. */
-  private firstMarkers(d: Draft): number[] {
+  protected firstMarkers(d: Draft): number[] {
     const [first] = this.rowsIn(d);
     let done = 0;
     const out: number[] = [];
