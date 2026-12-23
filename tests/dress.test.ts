@@ -318,6 +318,43 @@ test('types proposes : ce que les pieces peuvent enfiler, quoi que dise le titre
   for (const stand of standsFor(bonnet, assemble(bonnet).fabrics)) assert.ok(solid(bonnet, stand).volume.corners.every(Number.isFinite), stand);
 });
 
+test('pull a epaules tombantes, col inacheve : panneaux droits poses a l\'endroit, col montre jusqu\'ou il est lu', () => {
+  const [k, purl, off] = [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }, { row: [{ st: 'bo', until: 0 }] }];
+  const jersey = (times: number): object => ({ repeat: [k, purl], times });
+  const side = (of: string, take: string, n: number, more: object = {}): object => ({ take, of, n, ...more });
+  // Des cotes serrees en bas : le milieu des rangs les plus larges est au-dessus du milieu du panneau
+  const panel = (name: string): object => ({ name, construction: 'flat', castOn: { n: 78 },
+    rows: [jersey(10), { row: [{ st: 'k' }, { st: 'm1l' }, { st: 'k', until: 1 }, { st: 'm1r' }, { st: 'k' }] }, purl, jersey(39)] });
+  const sleeve = (name: string): object => ({ name, construction: 'flat', castOn: { n: 56 }, rows: [jersey(30), off] });
+  const arm = (name: string, front: string, back: string): object[] => [
+    { join: 'sew', a: side(name, 'top-edge', 28), b: side('Dos', back, 36, { rows: [65, 100] }) },
+    { join: 'sew', a: side(name, 'top-edge', 28, { after: 28 }), b: side('Devant', front, 36, { rows: [65, 100] }) },
+    { join: 'sew', a: side(name, 'right-edge', 60, { rows: [1, 60] }), b: side(name, 'left-edge', 60, { rows: [1, 60] }) }];
+  const p = { ...bonnet, title: 'Modele 16', notes: '', pieces: [panel('Dos'), panel('Devant'), sleeve('Manche A'), sleeve('Manche B'),
+    // Une repetition qui ne tombe pas juste arrete le col a son cinquieme tour
+    { name: 'Col', construction: 'round', start: [side('Dos', 'needle', 36, { after: 22 }), side('Devant', 'needle', 36, { after: 22 })],
+      rows: [{ repeat: [k], times: 4 }, { row: [{ rep: [{ st: 'k', n: 4 }, { st: 'p', n: 3 }], until: 0 }] }, off] }],
+  joins: [...arm('Manche A', 'right-edge', 'left-edge'), ...arm('Manche B', 'left-edge', 'right-edge'),
+    { join: 'sew', a: side('Devant', 'right-edge', 64, { rows: [1, 64] }), b: side('Dos', 'left-edge', 64, { rows: [1, 64] }) },
+    { join: 'sew', a: side('Devant', 'left-edge', 64, { rows: [1, 64] }), b: side('Dos', 'right-edge', 64, { rows: [1, 64] }) },
+    { join: 'three-needle', a: side('Devant', 'needle', 22), b: side('Dos', 'needle', 22, { after: 58 }) },
+    { join: 'three-needle', a: side('Devant', 'needle', 22, { after: 58 }), b: side('Dos', 'needle', 22) }] } as unknown as Pattern;
+  const { fabrics } = assemble(p);
+  assert.deepEqual(fabrics.map((f) => f.complete), [true, true, true, true, false]);
+  assert.equal(standFor(p, fabrics), 'torso');
+  // Une piece du corps inachevee, elle, ne se montre pas portee
+  assert.equal(standFor(p, fabrics.map((f, i) => ({ ...f, complete: i !== 1 }))), undefined);
+  const job = new Dressing(p, fabrics, 'torso');
+  for (let i = 0; i < MOST && !job.done; i++) job.step();
+  const volume = job.draw();
+  const height = (piece: number, row: number): number => {
+    const ys = volume.patches.flatMap((q, i) => (q.piece === piece && fabrics[piece]!.nodes[q.node]?.row === row ? [place(volume, i)[1]] : []));
+    return ys.reduce((a, b) => a + b, 0) / ys.length;
+  };
+  for (const piece of [0, 1]) assert.ok(height(piece, 95) > height(piece, 5) + 30, `${fabrics[piece]!.piece} a l'envers`);
+  assert.ok(height(4, 3) > height(0, 95), 'col en haut');
+});
+
 test('poncho en deux panneaux : tenu aux epaules, cotes ouverts, col dresse au milieu', () => {
   const [k, purl] = [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }];
   const panel = (name: string): object => ({ name, construction: 'flat', castOn: { n: 50 }, rows: [{ repeat: [k, purl], times: 40 }] });

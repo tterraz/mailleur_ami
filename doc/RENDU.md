@@ -138,7 +138,10 @@ cliquer une de ses mailles choisit celle de la première, et le patron n'est pas
 Poncho en deux panneaux (`draped`, 4898) : réunis aux deux épaules seulement, sans manches, aussi larges en haut qu'en bas ; les bras restent
 dessous, les côtés ouverts. Le col montant est dressé, pas rabattu ; les attaches ne sont pas dessinées.
 
-Limites : empiècement lu en partie (Søstrene), montré pièce par pièce ; l'échantillon en mailles d'un PDF n'arrive pas jusqu'à la pose, qui
+Un col ou une bordure dont la fin n'est pas lue n'empêche pas de montrer l'ouvrage (`readable`) : il est dessiné jusqu'où il est lu (DK847 : la
+bordure se répète par 12 mailles + 6, ce qui ne tombe pas juste dans trois de ses six tailles ; faute du patron).
+
+Limites : DK847, un pli en haut des manches ; empiècement lu en partie (Søstrene), montré pièce par pièce ; l'échantillon en mailles d'un PDF n'arrive pas jusqu'à la pose, qui
 suppose 22 mailles pour 10 cm (un poncho en deux panneaux est mis à la taille d'un adulte) ; une pièce à plat n'est pas dessinée dans l'impression ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
 graphique ou sur tablette.
 
@@ -147,6 +150,8 @@ graphique ou sur tablette.
 - **Le départ compte** : le calcul s'arrête avant l'équilibre complet (120 tours, 144 pour un grand ouvrage). Un défaut vient d'abord d'une pièce
   partie au mauvais endroit : col enfilé sur un bras, bord posé trop loin. Mesurer les mailles les plus tendues avant de toucher aux réglages.
 - **Hauteur** : dos et devant cousus partent 5 cm plus haut (`HUNG`), ce qui détend les épaules ; les gilets et les pulls à corps en rond, non : ils s'emmêlent.
+- **Sens d'un panneau cousu** (`upward`) : la couture des côtés est sous l'emmanchure. Ses rangs les plus larges ne servent qu'à défaut : un panneau
+  droit, à épaules tombantes (DK847), partait la tête en bas.
 - **Bras** : une maille n'est repoussée que par les parties du corps données par `meets`. Épaules tombantes : si le devant ignore le bras, il plisse
   contre la manche ou l'emmanchure bâille ; bras trop bas (moins de 0,8 rad), l'épaule fait des bosses.
 - **Reprise sur l'aiguille** (`continued`, tous les ouvrages) : les mailles en attente tiennent aussi aux voisines de celles qui les reprennent.

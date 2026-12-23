@@ -50,6 +50,8 @@ const ROOTED = 0.2;
 const LAP = 4;
 /** Hauteur dont le haut des panneaux depasse le milieu du cou au depart, en cm. */
 const HUNG = 5;
+/** Une bordure compte au plus cette part des mailles de l'ouvrage. */
+const TRIM = 0.1;
 /** Tour de buste d'un poncho en deux panneaux, en part de leur largeur. */
 const CAPE = 0.7;
 /** Tour de buste d'un adulte, en cm. */
@@ -71,11 +73,19 @@ const PARTS: [Stand, RegExp][] = [
   ['torso', /manche|sleeve|\bcorps\b|\bbody\b/i],
 ];
 
+/** Tout est lu, sauf peut-etre la fin d'une bordure ou d'un col, montree jusqu'ou elle l'est : petite, relevee sur d'autres pieces, reprise par aucune. */
+function readable(fabrics: readonly Fabric[]): boolean {
+  const all = fabrics.reduce((n, f) => n + f.nodes.length, 0);
+  const used = new Set(fabrics.flatMap((f) => [...f.start, ...f.beside].map((l) => f.loops[l]?.origin?.piece)));
+  return fabrics.every((f, i) => f.complete || f.rows.length > 0 && f.nodes.length < TRIM * all && !used.has(i)
+    && f.start.length > 0 && f.start.every((l) => f.loops[l]?.origin));
+}
+
 /** Mannequin qui convient au patron, d'apres son titre et le nom de ses pieces ; il faut une piece en rond a enfiler, ou un dos et un devant
  * cousus. `alone` : seul ouvrage du patron, dont le titre parle surement. */
 export function standFor(p: Pattern, fabrics: readonly Fabric[], alone = true): Stand | undefined {
   const sewn = panels(p, fabrics) ?? gathered(fabrics);
-  if (!sewn && !fabrics.some((f) => f.construction === 'round') || fabrics.some((f) => !f.complete)) return undefined;
+  if (!sewn && !fabrics.some((f) => f.construction === 'round') || !readable(fabrics)) return undefined;
   const named = (list: typeof NAMES): Stand | undefined => list.find(([, r]) => fabrics.some((f) => r.test(f.piece)))?.[0];
   const title = NAMES.find(([, r]) => r.test(p.title ?? ''))?.[0];
   const stand = (alone ? title : undefined) ?? named(NAMES) ?? (fabrics.length > 1 ? named(PARTS) : undefined) ?? title;
@@ -86,7 +96,7 @@ export function standFor(p: Pattern, fabrics: readonly Fabric[], alone = true): 
 
 /** Corps que ces pieces peuvent enfiler, quoi qu'en disent leurs noms : a l'utilisateur de choisir quand `standFor` se trompe. */
 export function standsFor(p: Pattern, fabrics: readonly Fabric[]): readonly Stand[] {
-  if (fabrics.some((f) => !f.complete)) return [];
+  if (!readable(fabrics)) return [];
   if (panels(p, fabrics) ?? gathered(fabrics)) return ['torso'];
   if (!fabrics.some((f) => f.construction === 'round')) return [];
   return trunk(fabrics) ? STANDS : STANDS.filter((s) => s !== 'torso');
@@ -812,10 +822,17 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     // tete, et monte sur un corps en rond, c'est ce corps qui remonterait
     const high = sewn.front.length > 1 || sewn.under ? 1 : HUNG;
     const hung = { q: sides[0]!, s: 0, way: 1 };
+    /** Panneau tricote de bas en haut : la couture des cotes laisse l'emmanchure libre au-dessus d'elle ; sinon `full`, ses rangs les plus larges, le disent. */
+    const upward = (q: Part, full: readonly number[]): boolean => {
+      // Chaque rang une fois : l'epaule, cousue elle aussi, n'en occupe que quelques-uns
+      const seam = sewn.cape ? [] : [...new Set(fit.tied(q, (o) => o !== q && sides.includes(o)).map(([a]) => q.f.nodes[q.mesh.points[a - q.offset]!.node]?.row ?? 0))];
+      const middle = median(seam) / q.f.rows.length;
+      return seam.length > 0.3 * q.f.rows.length && Math.abs(middle - 0.5) > 0.1 ? middle < 0.5 : median(full) < 0.55 * q.f.rows.length;
+    };
     sides.forEach((q) => {
       const { most } = rings(q.f);
       const full = q.f.rows.flatMap((r, j) => (r.count === most ? [j] : []));
-      const up = median(full) < 0.55 * q.f.rows.length;
+      const up = upward(q, full);
       const way = up ? -1 : 1;
       // Un devant se met a la hauteur du dos, d'apres leur couture : son haut est parfois une piece a part
       const level = q === hung.q ? [] : fit.tied(q, (o) => o === hung.q)
