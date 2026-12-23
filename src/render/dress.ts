@@ -50,6 +50,10 @@ const ROOTED = 0.2;
 const LAP = 4;
 /** Hauteur dont le haut des panneaux depasse le milieu du cou au depart, en cm. */
 const HUNG = 5;
+/** Tour de buste d'un poncho en deux panneaux, en part de leur largeur. */
+const CAPE = 0.7;
+/** Tour de buste d'un adulte, en cm. */
+const ADULT = 92;
 /** Poids : un pull tient aux epaules et pend. */
 const WEIGHT = 0.01;
 
@@ -100,6 +104,8 @@ interface Panels {
   back: Fabric;
   /** Bas du corps tricote en rond, dont partent les deux. */
   under?: Fabric;
+  /** Poncho : reunis aux seules epaules, cotes ouverts ; les bras sont dessous. */
+  cape?: boolean;
 }
 
 /** Devant et dos tricotes a part, cousus l'un a l'autre par leurs deux cotes, ou montes sur un corps en rond. */
@@ -124,7 +130,29 @@ function panels(p: Pattern, fabrics: readonly Fabric[]): Panels | undefined {
     const [one, two] = (JSON.parse(key) as string[]).map((name) => fabrics.find((f) => f.piece === name && f.construction === 'flat'));
     if (one && two) return paired(one, two);
   }
-  return cardigan(p, fabrics);
+  return cardigan(p, fabrics) ?? draped(p, fabrics);
+}
+
+/** Poncho en deux panneaux : reunis aux deux epaules, sans manches, aussi larges en haut qu'en bas. */
+function draped(p: Pattern, fabrics: readonly Fabric[]): Panels | undefined {
+  if (fabrics.some((f) => f.construction !== 'flat' || /manche|sleeve/i.test(f.piece))) return undefined;
+  /** Panneau que continue cette piece : un cote d'encolure part du devant. */
+  const root = (f: Fabric): Fabric => {
+    const from = new Set(f.start.map((l) => f.loops[l]?.origin?.piece));
+    const [one] = from;
+    return from.size === 1 && one !== undefined ? root(fabrics[one]!) : f;
+  };
+  const shoulders = (p.joins ?? []).flatMap(({ join, a, b }) => {
+    const [one, two] = [a, b].map(({ of, take }) => (/-edge$/.test(take) && take !== 'top-edge' ? undefined : fabrics.find((f) => f.piece === of)));
+    return one && two && (join !== 'sew' || a.take === b.take) && root(one) !== root(two) ? [[root(one), root(two)] as const] : [];
+  });
+  // Un col se coud aussi aux deux panneaux, mais une seule fois a chacun
+  const [front, back] = shoulders.find((s) => shoulders.filter((o) => o.every((f) => s.includes(f))).length === 2) ?? [];
+  if (!front || !back) return undefined;
+  const straight = (f: Fabric): boolean => (f.rows[Math.floor(0.85 * f.rows.length)]?.count ?? 0) > 0.9 * rings(f).most;
+  if (![front, back].every(straight)) return undefined;
+  const swap = /devant|front/i.test(back.piece) || /\bdos\b|back/i.test(front.piece);
+  return { front: [swap ? back : front], back: swap ? front : back, cape: true };
 }
 
 /** Gilet : deux devants, chacun cousu au dos par un cote ; d'abord celui que l'on porte a gauche. */
@@ -192,11 +220,12 @@ function trunk(fabrics: readonly Fabric[]): Fabric | undefined {
   return big.nodes.some((n) => n.st === 'hold') && fabrics.filter((f) => f.construction === 'round').length === 2 ? big : undefined;
 }
 
-/** Mailles pour 10 cm, d'apres les notes du patron. */
-function gauge(p: Pattern): number {
+/** Mailles pour 10 cm, d'apres les notes du patron ; a defaut, celles qui mettent un poncho en deux panneaux a la taille d'un adulte. */
+function gauge(p: Pattern, sewn: Panels | undefined): number {
   const m = /(\d+(?:[.,]\d+)?)\s*(?:m\.|mailles|sts|stitches)[^\n]{0,40}?(?:10\s*cm|4\s*(?:in|"|”))/i.exec(p.notes ?? '');
   const v = m ? Number((m[1] as string).replace(',', '.')) : NaN;
-  return v >= 5 && v <= 60 ? v : 22;
+  if (v >= 5 && v <= 60) return v;
+  return sewn?.cape ? (10 * CAPE * (rings(sewn.back).most + rings(sewn.front[0]!).most)) / (1.07 * ADULT) : 22;
 }
 
 type V = [number, number, number];
@@ -722,7 +751,8 @@ function rings(f: Fabric): { first: number; last: number; most: number } {
 }
 
 export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seams: readonly Seam[] = []): Outfit {
-  const sts = gauge(p);
+  const sewn = stand === 'torso' ? panels(p, fabrics) : undefined;
+  const sts = gauge(p, sewn);
   const k = sts / 10;
   const fit = new Fitting(p, fabrics, k, stand === 'torso', seams);
   const { parts } = fit;
@@ -767,14 +797,14 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
 
   let weight = 0;
   let above: V = [0, 0, 1];
-  const sewn = stand === 'torso' ? panels(p, fabrics) : undefined;
 
   if (sewn) {
     // Dos et devant, chacun sur une moitie du buste ; puis le second cote de l'encolure ; puis les manches
     const sides = [sewn.back, ...sewn.front].map((f) => parts.find((q) => q.f === f) as Part);
     const around = sides.reduce((s, q) => s + rings(q.f).most, 0);
-    const bust = Math.min(150, Math.max(36, around / k / 1.07));
-    const body = fit.body = mannequin(measures(tallness(bust), bust));
+    // Un poncho couvre aussi les bras : bien plus large que le buste
+    const bust = Math.min(150, Math.max(36, (around / k / 1.07) * (sewn.cape ? CAPE : 1)));
+    const body = fit.body = mannequin(measures(tallness(bust), bust), sewn.cape ? 0.2 : undefined);
     const spine = line([0, 0, 1], body.at.neck, [0, 0, 0]);
     const deep = (0.82 * around) / (2 * Math.PI);
     const upper = PART.torso | PART.head | (parts.some((q) => q.tube && !sides.includes(q) && q.f.construction === 'flat') ? PART.armLeft | PART.armRight : 0);
@@ -797,7 +827,8 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
       q.mesh.points.forEach((pt, j) => {
         const row = q.f.nodes[pt.node]?.row ?? 0;
         const rise = up ? (row - last) / Math.max(1, q.f.rows.length - last) : (first - row) / Math.max(1, first);
-        if (rise <= 0) fit.meets[q.offset + j] = PART.torso | PART.legLeft | PART.legRight;
+        if (sewn.cape) fit.meets[q.offset + j] = PART.torso | PART.head | PART.armLeft | PART.armRight | PART.handLeft | PART.handRight | PART.legLeft | PART.legRight;
+        else if (rise <= 0) fit.meets[q.offset + j] = PART.torso | PART.legLeft | PART.legRight;
         else if (rise > 0.6) fit.meets[q.offset + j] = upper; // plus bas, le bras sort par l'emmanchure
       });
     });

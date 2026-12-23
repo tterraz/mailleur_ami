@@ -135,8 +135,11 @@ Une manche décrite une seule fois (« faire deux fois ») est dessinée des deu
 copie reprend l'autre groupe de mailles en attente, ou se coud en miroir à l'autre emmanchure. Elle n'existe que dans le dessin :
 cliquer une de ses mailles choisit celle de la première, et le patron n'est pas modifié. Même chose pour une bordure d'emmanchure.
 
-Limites : poncho en deux panneaux (4898) et empiècement lu en partie
-(Søstrene) restent montrés pièce par pièce ; une pièce à plat n'est pas dessinée dans l'impression ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
+Poncho en deux panneaux (`draped`, 4898) : réunis aux deux épaules seulement, sans manches, aussi larges en haut qu'en bas ; les bras restent
+dessous, les côtés ouverts. Le col montant est dressé, pas rabattu ; les attaches ne sont pas dessinées.
+
+Limites : empiècement lu en partie (Søstrene), montré pièce par pièce ; l'échantillon en mailles d'un PDF n'arrive pas jusqu'à la pose, qui
+suppose 22 mailles pour 10 cm (un poncho en deux panneaux est mis à la taille d'un adulte) ; une pièce à plat n'est pas dessinée dans l'impression ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
 graphique ou sur tablette.
 
 ### Régler la pose d'un ouvrage

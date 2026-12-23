@@ -318,6 +318,38 @@ test('types proposes : ce que les pieces peuvent enfiler, quoi que dise le titre
   for (const stand of standsFor(bonnet, assemble(bonnet).fabrics)) assert.ok(solid(bonnet, stand).volume.corners.every(Number.isFinite), stand);
 });
 
+test('poncho en deux panneaux : tenu aux epaules, cotes ouverts, col dresse au milieu', () => {
+  const [k, purl] = [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }];
+  const panel = (name: string): object => ({ name, construction: 'flat', castOn: { n: 50 }, rows: [{ repeat: [k, purl], times: 40 }] });
+  const side = (of: string, take: string, n: number, more: object = {}): object => ({ take, of, n, ...more });
+  const p = { ...bonnet, title: 'Modele 15', notes: '', pieces: [panel('Dos'), panel('Devant'),
+    { name: 'Col', construction: 'flat', castOn: { n: 44 }, rows: [{ repeat: [k, purl], times: 10 }] }],
+  joins: [
+    { join: 'three-needle', a: side('Devant', 'needle', 14), b: side('Dos', 'needle', 14, { after: 36 }) },
+    { join: 'three-needle', a: side('Devant', 'needle', 14, { after: 36 }), b: side('Dos', 'needle', 14) },
+    { join: 'sew', a: side('Col', 'needle', 22), b: side('Devant', 'needle', 22, { after: 14 }) },
+    { join: 'sew', a: side('Col', 'needle', 22, { after: 22 }), b: side('Dos', 'needle', 22, { after: 14 }) },
+    { join: 'sew', a: side('Col', 'right-edge', 20, { rows: [1, 20] }), b: side('Col', 'left-edge', 20, { rows: [1, 20] }) },
+  ] } as unknown as Pattern;
+  const { fabrics } = assemble(p);
+  assert.equal(standFor(p, fabrics), 'torso');
+  // Sans l'une des epaules, ou avec des manches : autre chose
+  assert.equal(standFor({ ...p, joins: p.joins!.slice(1) }, fabrics), undefined);
+  assert.equal(standFor(p, fabrics.map((f) => (f.piece === 'Col' ? { ...f, piece: 'Manche' } : f))), undefined);
+  const { volume } = solid(p, 'torso');
+  const meshes = fabrics.map((f) => buildMesh(f));
+  const first = meshes.map((_, i) => meshes.slice(0, i).reduce((n, m) => n + m.points.length, 0));
+  const of = (piece: number): V[] => meshes[piece]!.points.map((_, i) => place(volume, first[piece]! + i));
+  const [back, front, collar] = [0, 1, 2].map((i) => mean(of(i))) as [V, V, V];
+  assert.ok(front[2] > back[2] + 5, `devant ${front} contre dos ${back}`);
+  close(front[1], back[1], 6, 'hauteur du devant');
+  assert.ok(collar[1] > Math.max(front[1], back[1]) + 15 && Math.abs(collar[0]) < 2, `col ${collar}`);
+  meshes.forEach((m, i) => {
+    const gaps = m.links.map(({ a, b, dx, dy }) => far(place(volume, first[i]! + a), place(volume, first[i]! + b)) - Math.hypot(dx, dy));
+    assert.ok(Math.max(...gaps) < 2, `${fabrics[i]!.piece} : maille etiree de ${Math.max(...gaps)}`);
+  });
+});
+
 test('talon rapporte : le fil de recuperation retire ouvre le talon, sous la cheville', () => {
   const p = made('toe-up', 'Enfant 3 ans');
   const { fabrics } = assemble(p);
