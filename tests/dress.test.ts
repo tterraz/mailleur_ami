@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BASES, PLAIN, basePattern } from '../src/base/index.ts';
-import { assemble, facing } from '../src/model/index.ts';
+import { assemble, facing, gaugeNote, knitPattern } from '../src/model/index.ts';
 import type { Fabric, Pattern } from '../src/model/index.ts';
-import { Dressing, buildMesh, garments, relax, standFor, standsFor } from '../src/render/index.ts';
+import { Dressing, buildMesh, garments, relax, roll, standFor, standsFor } from '../src/render/index.ts';
 import type { Mesh, Stand, Volume } from '../src/render/index.ts';
+import { ground } from '../src/render/dress.ts';
 import type { Outfit } from '../src/render/dress.ts';
 import type { Shape } from '../src/render/inflate.ts';
 import { readText } from '../src/text/index.ts';
@@ -506,6 +507,20 @@ test('gilet a deux devants et poche : chaque devant de son cote, bordure cousue 
   }
 });
 
+test('maille tiree a travers le corps : ramenee d\'abord ou elle etait, puis liberee de l\'autre cote', () => {
+  // Un cou de 5 cm de rayon, une maille par cm : elle part devant, ses voisines sont derriere
+  const { push } = ground({ distance: (x, _, z) => Math.hypot(x, z) - 5 }, 1, new Int32Array([1]), 0, 1);
+  const go = (z: number): [string, number] => {
+    const p = new Float64Array([0, 0, z]);
+    return [push(0, p), p[2]!];
+  };
+  assert.deepEqual(go(8), ['free', 8]);
+  assert.deepEqual(go(-1), ['back', 8]);
+  const rest = Array.from({ length: 20 }, () => go(-1));
+  const out = rest.find(([how]) => how === 'out');
+  assert.ok(out && out[1] < -5, `encore ramenee apres vingt tours : ${rest[19]!.join(' ')}`);
+});
+
 test('grand col tricote a plat puis referme par une couture : dresse au milieu, pas enfile sur un bras', () => {
   const jersey = (times: number): object => ({ repeat: [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }], times });
   const off = { row: [{ st: 'bo', until: 0 }] };
@@ -621,4 +636,53 @@ test('epaules tombantes, taille adulte : aucune maille ne reste accrochee au bra
   };
   const last = fabrics[0]!.rows.length - 1;
   assert.ok(dot(slope(0, last, last - 5), slope(5, 5, 0)) > Math.cos(0.12), 'charniere sous le dos');
+});
+
+test('le corps suit l\'echantillon : le meme pull en mailles deux fois plus larges habille un corps plus grand', () => {
+  const p = made('pull', 'Enfant 4 ans');
+  const { fabrics } = assemble(p);
+  /** Hauteur de l'encolure au-dessus du sol a la pose, en cm. */
+  const neck = (sts: number): number => {
+    const notes = (p.notes ?? '').replace(gaugeNote(22, 30), gaugeNote(sts, 30));
+    assert.ok(notes.includes(gaugeNote(sts, 30)));
+    const { outfit } = new Dressing({ ...p, notes }, fabrics, 'torso') as unknown as { outfit: Outfit };
+    return outfit.start.at.reduce((m, y, i) => (i % 3 === 1 ? Math.max(m, y) : m), -Infinity) / (sts / 10);
+  };
+  // Le corps d'un enfant, puis d'un adulte : un echantillon non lu mettrait la seconde encolure deux fois plus haut que la premiere
+  close(neck(22), 98, 10, 'encolure du pull d\'enfant');
+  close(neck(11), 154, 10, 'encolure en mailles deux fois plus larges');
+});
+
+/** Angles des mailles de l'aiguille apres chaque rang (0 : montage), dans l'ordre du tricot vu de l'endroit, pour une piece a plat enroulee. */
+function rolled(castOn: number, rows: object[]): number[][] {
+  const [f] = knitPattern({ ...bonnet, pieces: [{ name: 'Piece', construction: 'flat', castOn: { n: castOn }, rows }], joins: [] } as unknown as Pattern) as [Fabric];
+  assert.deepEqual(f.diagnostics, []);
+  const mesh = buildMesh(f, false);
+  const { angle } = roll(f, mesh, 2 * Math.PI);
+  return [f.start, ...f.rows.map((r) => r.needle ?? [])].map((n) => n.map((l) => angle[mesh.ofLoop[l]!]!));
+}
+
+test('manche a plat, grosse torsade au milieu : les bords restent aux deux bouts du tour', () => {
+  const purl = { row: [{ st: 'p', until: 0 }] };
+  const gain = (n: number): object => ({ row: [{ st: 'k' }, { st: 'm1l' }, { st: 'k', n: n / 2 - 5 }, { st: '4/4LC' }, { st: 'k', n: n / 2 - 5 }, { st: 'm1r' }, { st: 'k' }] });
+  const rows = rolled(20, Array.from({ length: 12 }, (_, i) => [gain(20 + 2 * i), purl]).flat());
+  assert.equal(rows.at(-1)!.length, 44);
+  rows.forEach((a, k) => {
+    const [first, last] = [a[0]!, a.at(-1)!];
+    const inner = a.slice(1, -1);
+    assert.ok(first > Math.max(...inner) && last < Math.min(...inner), `rang ${k} : bords a ${first} et ${last}, mailles de ${Math.min(...inner)} a ${Math.max(...inner)}`);
+    // Un tour entier, moins une maille
+    close(first - last, 2 * Math.PI * (1 - 1 / a.length), 1e-6, `largeur du rang ${k}`);
+  });
+});
+
+test('piece a plat, encolure rabattue au milieu : le trou reste a sa place', () => {
+  const [k, purl] = [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }];
+  const rows = rolled(40, [k, purl, { row: [{ st: 'k', n: 15 }, { st: 'bo', n: 10 }, { st: 'k', until: 0 }] }, purl, k, purl]);
+  const before = rows[2]!;
+  const kept = [...before.slice(0, 15), ...before.slice(25)];
+  for (const a of rows.slice(3)) {
+    assert.equal(a.length, 30);
+    a.forEach((x, i) => close(x, kept[i]!, 1e-6, `maille ${i}`));
+  }
 });

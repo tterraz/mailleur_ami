@@ -2,7 +2,7 @@
 // pied, main, tete), les autres se posent contre leurs voisines ; puis tout se met en place ensemble (`inflate.ts`), les mailles
 // reprises ou assemblees reunies, sans traverser le corps.
 
-import { facing } from '../model/index.ts';
+import { facing, stitchesPer10 } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
 import { Settling, centred, stack, upright } from './inflate.ts';
 import { LumpedSettling } from './lumps.ts';
@@ -232,9 +232,8 @@ function trunk(fabrics: readonly Fabric[]): Fabric | undefined {
 
 /** Mailles pour 10 cm, d'apres les notes du patron ; a defaut, celles qui mettent un poncho en deux panneaux a la taille d'un adulte. */
 function gauge(p: Pattern, sewn: Panels | undefined): number {
-  const m = /(\d+(?:[.,]\d+)?)\s*(?:m\.|mailles|sts|stitches)[^\n]{0,40}?(?:10\s*cm|4\s*(?:in|"|”))/i.exec(p.notes ?? '');
-  const v = m ? Number((m[1] as string).replace(',', '.')) : NaN;
-  if (v >= 5 && v <= 60) return v;
+  const told = stitchesPer10(p.notes);
+  if (told !== undefined) return told;
   return sewn?.cape ? (10 * CAPE * (rings(sewn.back).most + rings(sewn.front[0]!).most)) / (1.07 * ADULT) : 22;
 }
 
@@ -310,6 +309,11 @@ interface Part {
   placed: boolean;
 }
 
+/** Mailles dont le tricot depasse l'aiguille, a partir desquelles un rang est coupe en son milieu. */
+const SPLIT = 6;
+/** Un rang a toute sa largeur a partir de cette part du plus large : les cotes du bas ont parfois quelques mailles de plus que le corps. */
+const FULL = 0.98;
+
 /**
  * Piece a plat enroulee sur `span` radians, le milieu a l'angle 0 : chaque rang va d'un bord a l'autre tant qu'elle s'elargit ; au-dela du
  * dernier rang le plus large, emmanchures et tete de manche gardent sa courbure.
@@ -336,8 +340,10 @@ export function roll(f: Fabric, mesh: Mesh, span: number): Tube {
     // L'aiguille va de droite a gauche ; le rang se met au-dessus des mailles qu'il prend
     const shifts = ids.flatMap((i, j) => (own[j] === undefined || below[i]!.length === 0 ? [] : [under(i) + own[j]!]));
     const shift = shifts.length > 0 ? shifts.reduce((s, v) => s + v, 0) / shifts.length : (needle.length - 1) / 2;
-    // Mailles rabattues au milieu, encolure ou poche : l'aiguille s'y referme, pas le tricot
-    const split = ids.some((i, j) => own[j] !== undefined && below[i]!.length > 0 && Math.abs(under(i) - (shift - own[j]!)) > 3);
+    // Mailles rabattues au milieu, encolure ou poche : l'aiguille s'y referme, pas le tricot, qui reste plus large qu'elle ; une torsade ne change pas la largeur
+    const kept = ids.filter((i, j) => own[j] !== undefined && below[i]!.length > 0);
+    const extent = (of: (i: number) => number): number => kept.reduce((m, i) => Math.max(m, of(i)), -Infinity) - kept.reduce((m, i) => Math.min(m, of(i)), Infinity);
+    const split = kept.length > 0 && extent(under) - extent((i) => rank.get(mesh.points[i]!.loop ?? -1)!) > SPLIT;
     // Un rang monte d'un seul pas : des colonnes de mailles inegales (cotes torses) ne se decalent pas l'une de l'autre
     const risen = ids.filter((i) => below[i]!.length > 0);
     const step = risen.reduce((s, i) => s + rise[i]!, 0) / Math.max(1, risen.length);
@@ -843,7 +849,7 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     };
     sides.forEach((q) => {
       const { most } = rings(q.f);
-      const full = q.f.rows.flatMap((r, j) => (r.count === most ? [j] : []));
+      const full = q.f.rows.flatMap((r, j) => (r.count >= FULL * most ? [j] : []));
       const [first, last] = [q.f.rows[full[0] ?? 0]!.number, q.f.rows[full[full.length - 1] ?? 0]!.number];
       const up = upward(q, full);
       const way = up ? -1 : 1;
@@ -1173,8 +1179,11 @@ const ARMPIT = 0.85;
 /** Un point qui a bouge de moins que cela garde sa direction de sortie, en centimetres. */
 const SAME = 0.25;
 const DEEP = 0.7;
+/** Tours de suite apres lesquels un point ramene sort par la peau la plus proche : ses voisines le tirent a travers le corps, il resterait fige. */
+const HELD = 10;
 
-function ground(body: Body, k: number, meets: Int32Array, weight: number, grip: number): Ground {
+/** Contact avec le corps. */
+export function ground(body: Pick<Body, 'distance'>, k: number, meets: Int32Array, weight: number, grip: number): Ground {
   const step = 0.05;
   const n = meets.length;
   /** Derniere place interrogee et distance trouvee : tant qu'un point s'en est moins eloigne, il ne touche pas. */
@@ -1182,6 +1191,8 @@ function ground(body: Body, k: number, meets: Int32Array, weight: number, grip: 
   const [out, near] = [new Float64Array(3 * n), new Float64Array(3 * n).fill(Infinity)];
   /** Derniere place hors du corps. */
   const safe = new Float64Array(3 * n).fill(Infinity);
+  /** Tours de suite ou chaque point a du y revenir. */
+  const held = new Int32Array(n);
   return {
     weight,
     grip,
@@ -1195,11 +1206,13 @@ function ground(body: Body, k: number, meets: Int32Array, weight: number, grip: 
       const lack = GAP / k - d;
       [asked[a], asked[b], asked[c], room[i]] = [x, y, z, -lack];
       if (lack <= 1e-4) {
+        held[i] = 0;
         safe.set([x, y, z], a);
         return 'free';
       }
-      if (lack > DEEP && safe[a]! < Infinity) {
+      if (lack > DEEP && safe[a]! < Infinity && held[i]! < HELD) {
         // Entre trop loin : il ressortirait peut-etre de l'autre cote ; il revient ou il etait
+        held[i]!++;
         for (let q = 0; q < 3; q++) p[q] = safe[a + q]! * k;
         return 'back';
       }
@@ -1210,6 +1223,7 @@ function ground(body: Body, k: number, meets: Int32Array, weight: number, grip: 
         out.set([g[0] / l, g[1] / l, g[2] / l], a);
         near.set([x, y, z], a);
       }
+      held[i] = 0;
       for (let q = 0; q < 3; q++) {
         p[q]! += lack * k * out[a + q]!;
         safe[a + q] = p[q]! / k;

@@ -110,7 +110,8 @@ Corps en 5XL, Firefox sans carte graphique : premier dessin 3 s, en place 7,5 s,
   réglé sur ses tours. Il n'est **pas dessiné** (décision) : il ne sert qu'à donner la forme. Mesures ordinaires estimées, sans source.
 - **Pose** (`dress.ts`) : la pièce principale est enfilée, les autres partent des mailles auxquelles elles sont réunies, puis tout
   se met en place ensemble ; les mailles sont repoussées hors du corps (ADMM) et le tricot pèse. La taille du corps vient du
-  nombre de mailles et de l'échantillon écrit dans les notes (22 mailles pour 10 cm à défaut).
+  nombre de mailles et de l'échantillon écrit dans les notes (`src/model/gauge.ts`), par les patrons de base comme par la lecture des PDF ;
+  à défaut, 22 mailles pour 10 cm, ou ce qui met un poncho en deux panneaux à la taille d'un adulte.
 - **Au sol** (`laid`) : même départ, mais chaque maille est tenue sur la couche du devant ou du dos, selon le côté où elle regarde.
 - **Sommet fermé** (`drawn` de `dress.ts`) : les dernières mailles d'une pièce en rond (16 au plus, non reprises ailleurs) sont réunies,
   comme par le fil qu'on y passe pour serrer. Des tours de diminutions qui se suivent s'allongent (`DRAWN_ROW` de `mesh.ts`), sinon le
@@ -141,8 +142,7 @@ dessous, les côtés ouverts. Le col montant est dressé, pas rabattu ; les atta
 Un col ou une bordure dont la fin n'est pas lue n'empêche pas de montrer l'ouvrage (`readable`) : il est dessiné jusqu'où il est lu (DK847 : la
 bordure se répète par 12 mailles + 6, ce qui ne tombe pas juste dans trois de ses six tailles ; faute du patron).
 
-Limites : empiècement lu en partie (Søstrene), montré pièce par pièce ; l'échantillon en mailles d'un PDF n'arrive pas jusqu'à la pose, qui
-suppose 22 mailles pour 10 cm (un poncho en deux panneaux est mis à la taille d'un adulte) ; une pièce à plat n'est pas dessinée dans l'impression ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
+Limites : empiècement lu en partie (Søstrene), montré pièce par pièce ; plusieurs échantillons dans un patron : le premier vaut pour tout ; une pièce à plat n'est pas dessinée dans l'impression ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
 graphique ou sur tablette.
 
 ### Régler la pose d'un ouvrage
@@ -154,7 +154,11 @@ graphique ou sur tablette.
   droit, à épaules tombantes (DK847), partait la tête en bas.
 - **Hauteur d'un panneau à épaules tombantes** (`dropped`), avec des manches : il ne se resserre pas en haut ; le haut de la couture des côtés part de l'aisselle du
   corps. Accroché par le haut comme les autres, DK847 avait ses emmanchures 10 cm trop haut, et le bras y faisait un pli (mailles étirées de 12 à
-  20 largeurs, 3 au plus maintenant). Un panneau à emmanchures creusées n'y gagne rien : il reste accroché par le haut.
+  20 largeurs, 2 au plus maintenant, dans ses six tailles). « Toute sa largeur » s'entend à 2 % près (`FULL`) : les côtes du bas ont parfois
+  quelques mailles de plus que le corps. Un panneau à emmanchures creusées n'y gagne rien : il reste accroché par le haut.
+- **Pièce à plat enroulée** (`roll`) : un rang rabattu en son milieu se reconnaît au tricot plus large que l'aiguille (`SPLIT`), pas à des mailles
+  décalées : une grosse torsade en décale aussi, et la manche de DK847 ne s'élargissait plus au départ, sa couture ouverte de 30 mailles.
+- **Vérifier toutes les tailles** : un défaut peut n'en toucher qu'une ou deux.
 - **Bras** : une maille n'est repoussée que par les parties du corps données par `meets`. Épaules tombantes : si le devant ignore le bras, il plisse
   contre la manche ou l'emmanchure bâille ; bras trop bas (moins de 0,8 rad), l'épaule fait des bosses.
 - **Reprise sur l'aiguille** (`continued`, tous les ouvrages) : les mailles en attente tiennent aussi aux voisines de celles qui les reprennent.
@@ -166,6 +170,9 @@ graphique ou sur tablette.
 - **Talon rapporté** (chaussette depuis la pointe) : le fil de récupération retiré, les mailles du dessous et du dessus ne se tiennent plus (`opened`) ;
   laissées liées, le talon ne pouvait pas prendre sa poche. Il se place d'après ces mailles, non d'après leur rang, qui fait tout le tour.
   Écart le plus grand entre mailles voisines : 6,7 → 2,0.
+- **Maille figée** (`ground`) : entrée trop loin dans le corps, une maille revient à sa dernière place dehors ; si ses voisines la tirent de l'autre côté
+  du cou ou du bras, elle y restait pour toujours. Après `HELD` tours de suite, elle sort par la peau la plus proche. Écart le plus grand entre mailles
+  voisines : gilet 4721 en 6 ans 28 → 1, W817 en 9e taille 24 → 1, Léopold en 15e taille 23 → 2.
 - **Devants qui se croisent** : l'écart de hauteur atteint 1,7 maille, un décalage fixe ne suffit pas ; `overlap` enfonce chaque maille sous ce qui
   la couvre, au moment du dessin seulement.
 
