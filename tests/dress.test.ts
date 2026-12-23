@@ -7,6 +7,8 @@ import { assemble, facing } from '../src/model/index.ts';
 import type { Fabric, Pattern } from '../src/model/index.ts';
 import { Dressing, buildMesh, garments, relax, standFor, standsFor } from '../src/render/index.ts';
 import type { Mesh, Stand, Volume } from '../src/render/index.ts';
+import type { Outfit } from '../src/render/dress.ts';
+import type { Shape } from '../src/render/inflate.ts';
 import { readText } from '../src/text/index.ts';
 import { load } from './outils.ts';
 
@@ -326,15 +328,16 @@ test('pull a epaules tombantes, col inacheve : panneaux droits poses a l\'endroi
   const panel = (name: string): object => ({ name, construction: 'flat', castOn: { n: 78 },
     rows: [jersey(10), { row: [{ st: 'k' }, { st: 'm1l' }, { st: 'k', until: 1 }, { st: 'm1r' }, { st: 'k' }] }, purl, jersey(39)] });
   const sleeve = (name: string): object => ({ name, construction: 'flat', castOn: { n: 56 }, rows: [jersey(30), off] });
-  const arm = (name: string, front: string, back: string): object[] => [
-    { join: 'sew', a: side(name, 'top-edge', 28), b: side('Dos', back, 36, { rows: [65, 100] }) },
-    { join: 'sew', a: side(name, 'top-edge', 28, { after: 28 }), b: side('Devant', front, 36, { rows: [65, 100] }) },
+  // Le haut de la manche se coud du dessous de bras a l'epaule, puis de l'epaule au dessous de bras
+  const arm = (name: string, one: string, other: string): object[] => [
+    { join: 'sew', a: side(name, 'top-edge', 28, { after: 0 }), b: side(one, 'left-edge', 36, { rows: [65, 100] }) },
+    { join: 'sew', a: side(name, 'top-edge', 28, { after: 28 }), b: side(other, 'right-edge', 36, { rows: [65, 100] }) },
     { join: 'sew', a: side(name, 'right-edge', 60, { rows: [1, 60] }), b: side(name, 'left-edge', 60, { rows: [1, 60] }) }];
   const p = { ...bonnet, title: 'Modele 16', notes: '', pieces: [panel('Dos'), panel('Devant'), sleeve('Manche A'), sleeve('Manche B'),
     // Une repetition qui ne tombe pas juste arrete le col a son cinquieme tour
     { name: 'Col', construction: 'round', start: [side('Dos', 'needle', 36, { after: 22 }), side('Devant', 'needle', 36, { after: 22 })],
       rows: [{ repeat: [k], times: 4 }, { row: [{ rep: [{ st: 'k', n: 4 }, { st: 'p', n: 3 }], until: 0 }] }, off] }],
-  joins: [...arm('Manche A', 'right-edge', 'left-edge'), ...arm('Manche B', 'left-edge', 'right-edge'),
+  joins: [...arm('Manche A', 'Dos', 'Devant'), ...arm('Manche B', 'Devant', 'Dos'),
     { join: 'sew', a: side('Devant', 'right-edge', 64, { rows: [1, 64] }), b: side('Dos', 'left-edge', 64, { rows: [1, 64] }) },
     { join: 'sew', a: side('Devant', 'left-edge', 64, { rows: [1, 64] }), b: side('Dos', 'right-edge', 64, { rows: [1, 64] }) },
     { join: 'three-needle', a: side('Devant', 'needle', 22), b: side('Dos', 'needle', 22, { after: 58 }) },
@@ -353,6 +356,12 @@ test('pull a epaules tombantes, col inacheve : panneaux droits poses a l\'endroi
   };
   for (const piece of [0, 1]) assert.ok(height(piece, 95) > height(piece, 5) + 30, `${fabrics[piece]!.piece} a l'envers`);
   assert.ok(height(4, 3) > height(0, 95), 'col en haut');
+  // Le haut de la couture des cotes part de l'aisselle : plus haut, le bras retient les manches et le panneau
+  const { outfit: { links }, settling } = job as unknown as { outfit: Outfit; settling: { shape(): Shape } };
+  const { at } = settling.shape();
+  const apart = (a: number, b: number): number => Math.hypot(...[0, 1, 2].map((i) => at[3 * a + i]! - at[3 * b + i]!));
+  const worst = links.reduce((m, l) => Math.max(m, apart(l.a, l.b) - Math.hypot(l.dx, l.dy)), 0);
+  assert.ok(worst < 3, `maille etiree de ${worst}`);
 });
 
 test('poncho en deux panneaux : tenu aux epaules, cotes ouverts, col dresse au milieu', () => {

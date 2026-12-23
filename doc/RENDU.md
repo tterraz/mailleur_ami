@@ -141,7 +141,7 @@ dessous, les côtés ouverts. Le col montant est dressé, pas rabattu ; les atta
 Un col ou une bordure dont la fin n'est pas lue n'empêche pas de montrer l'ouvrage (`readable`) : il est dessiné jusqu'où il est lu (DK847 : la
 bordure se répète par 12 mailles + 6, ce qui ne tombe pas juste dans trois de ses six tailles ; faute du patron).
 
-Limites : DK847, un pli en haut des manches ; empiècement lu en partie (Søstrene), montré pièce par pièce ; l'échantillon en mailles d'un PDF n'arrive pas jusqu'à la pose, qui
+Limites : empiècement lu en partie (Søstrene), montré pièce par pièce ; l'échantillon en mailles d'un PDF n'arrive pas jusqu'à la pose, qui
 suppose 22 mailles pour 10 cm (un poncho en deux panneaux est mis à la taille d'un adulte) ; une pièce à plat n'est pas dessinée dans l'impression ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
 graphique ou sur tablette.
 
@@ -152,6 +152,9 @@ graphique ou sur tablette.
 - **Hauteur** : dos et devant cousus partent 5 cm plus haut (`HUNG`), ce qui détend les épaules ; les gilets et les pulls à corps en rond, non : ils s'emmêlent.
 - **Sens d'un panneau cousu** (`upward`) : la couture des côtés est sous l'emmanchure. Ses rangs les plus larges ne servent qu'à défaut : un panneau
   droit, à épaules tombantes (DK847), partait la tête en bas.
+- **Hauteur d'un panneau à épaules tombantes** (`dropped`), avec des manches : il ne se resserre pas en haut ; le haut de la couture des côtés part de l'aisselle du
+  corps. Accroché par le haut comme les autres, DK847 avait ses emmanchures 10 cm trop haut, et le bras y faisait un pli (mailles étirées de 12 à
+  20 largeurs, 3 au plus maintenant). Un panneau à emmanchures creusées n'y gagne rien : il reste accroché par le haut.
 - **Bras** : une maille n'est repoussée que par les parties du corps données par `meets`. Épaules tombantes : si le devant ignore le bras, il plisse
   contre la manche ou l'emmanchure bâille ; bras trop bas (moins de 0,8 rad), l'épaule fait des bosses.
 - **Reprise sur l'aiguille** (`continued`, tous les ouvrages) : les mailles en attente tiennent aussi aux voisines de celles qui les reprennent.

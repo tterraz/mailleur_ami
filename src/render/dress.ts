@@ -822,25 +822,37 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     // tete, et monte sur un corps en rond, c'est ce corps qui remonterait
     const high = sewn.front.length > 1 || sewn.under ? 1 : HUNG;
     const hung = { q: sides[0]!, s: 0, way: 1 };
+    const rowOf = (q: Part, i: number): number => q.f.nodes[q.mesh.points[i]!.node]?.row ?? 0;
+    /** Mailles d'un panneau cousues aux autres panneaux : les cotes, et l'epaule sur quelques rangs. */
+    const seamed = (q: Part): number[] => (sewn.cape ? [] : fit.tied(q, (o) => o !== q && sides.includes(o)).map(([a]) => a - q.offset));
     /** Panneau tricote de bas en haut : la couture des cotes laisse l'emmanchure libre au-dessus d'elle ; sinon `full`, ses rangs les plus larges, le disent. */
     const upward = (q: Part, full: readonly number[]): boolean => {
       // Chaque rang une fois : l'epaule, cousue elle aussi, n'en occupe que quelques-uns
-      const seam = sewn.cape ? [] : [...new Set(fit.tied(q, (o) => o !== q && sides.includes(o)).map(([a]) => q.f.nodes[q.mesh.points[a - q.offset]!.node]?.row ?? 0))];
+      const seam = [...new Set(seamed(q).map((i) => rowOf(q, i)))];
       const middle = median(seam) / q.f.rows.length;
       return seam.length > 0.3 * q.f.rows.length && Math.abs(middle - 0.5) > 0.1 ? middle < 0.5 : median(full) < 0.55 * q.f.rows.length;
+    };
+    /** Epaules tombantes (des manches, un panneau qui ne se resserre pas en haut) : place le long du corps qui met le haut de la couture des cotes a l'aisselle. */
+    const dropped = (q: Part, way: 1 | -1, first: number, last: number): number => {
+      const n = q.f.rows.length;
+      const seam = seamed(q).filter((i) => (way < 0 ? rowOf(q, i) < 0.9 * n : rowOf(q, i) > 0.1 * n));
+      // Une manche se coud le long du bord, un col sur le dernier rang
+      const sleeve = new Set(fit.tied(q, (o) => !sides.includes(o)).map(([a]) => rowOf(q, a - q.offset))).size > 0.1 * n;
+      if (!sleeve || seam.length === 0 || (way < 0 ? last < 0.9 * n : first > 0.1 * n)) return -Infinity;
+      return (body.at.neck[1] - body.at.armpit) * k - seam.reduce((m, i) => Math.min(m, way * q.tube!.height[i]!), Infinity);
     };
     sides.forEach((q) => {
       const { most } = rings(q.f);
       const full = q.f.rows.flatMap((r, j) => (r.count === most ? [j] : []));
+      const [first, last] = [q.f.rows[full[0] ?? 0]!.number, q.f.rows[full[full.length - 1] ?? 0]!.number];
       const up = upward(q, full);
       const way = up ? -1 : 1;
       // Un devant se met a la hauteur du dos, d'apres leur couture : son haut est parfois une piece a part
       const level = q === hung.q ? [] : fit.tied(q, (o) => o === hung.q)
         .map(([a, b]) => hung.s + hung.way * hung.q.tube!.height[b - hung.q.offset]! - way * q.tube!.height[a - q.offset]!);
-      const s = level.length > 0 ? median(level) : (up ? tall(q) : 0) - high * k;
+      const s = level.length > 0 ? median(level) : Math.max((up ? tall(q) : 0) - high * k, dropped(q, way, first, last));
       if (q === hung.q) Object.assign(hung, { s, way });
       fit.slip(q, spine, s, way, sector(sewn, q.f)!.turn, PART.torso | PART.head, deep);
-      const [first, last] = [q.f.rows[full[0] ?? 0]!.number, q.f.rows[full[full.length - 1] ?? 0]!.number];
       q.mesh.points.forEach((pt, j) => {
         const row = q.f.nodes[pt.node]?.row ?? 0;
         const rise = up ? (row - last) / Math.max(1, q.f.rows.length - last) : (first - row) / Math.max(1, first);
