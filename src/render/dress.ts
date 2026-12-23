@@ -17,7 +17,8 @@ import type { Volume } from './tube.ts';
 import { twin } from './twin.ts';
 import type { Seam } from './twin.ts';
 
-export type Stand = 'torso' | 'head' | 'neck' | 'hand' | 'foot';
+export const STANDS = ['torso', 'head', 'neck', 'hand', 'foot'] as const;
+export type Stand = typeof STANDS[number];
 
 export interface Outfit {
   /** Direction d'ou l'on regarde l'ouvrage etale au sol. */
@@ -77,6 +78,14 @@ export function standFor(p: Pattern, fabrics: readonly Fabric[], alone = true): 
   // Dos et devant cousus : un haut, meme si seul son col a un nom connu ; un bonnet ou une moufle en deux moities reste a plat
   if (sewn) return stand === undefined || stand === 'torso' || stand === 'neck' ? 'torso' : undefined;
   return stand !== 'torso' || (trunk(fabrics) && !fabrics.some(gaping)) ? stand : undefined;
+}
+
+/** Corps que ces pieces peuvent enfiler, quoi qu'en disent leurs noms : a l'utilisateur de choisir quand `standFor` se trompe. */
+export function standsFor(p: Pattern, fabrics: readonly Fabric[]): readonly Stand[] {
+  if (fabrics.some((f) => !f.complete)) return [];
+  if (panels(p, fabrics) ?? gathered(fabrics)) return ['torso'];
+  if (!fabrics.some((f) => f.construction === 'round')) return [];
+  return trunk(fabrics) ? STANDS : STANDS.filter((s) => s !== 'torso');
 }
 
 /** Empiecement en rond qui reunit corps et manches et ne se resserre pas : le patron n'est pas lu jusqu'au cou. */
@@ -888,7 +897,7 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const { ankleLeft: ankle, toeLeft: toe, heelLeft: heel } = body.at;
     const leg = line([0, 1, 1], [ankle[0], ankle[1] + 0.35 * height, ankle[2]], ankle, toe);
     const others = parts.filter((q) => q !== foot && (!q.tube || afterthought));
-    const back = (afterthought ? facingOf(foot, (n) => foot.f.nodes[n]?.row === heelRow) : towards(foot, (o) => others.includes(o))) ?? turned(foot) ?? 0;
+    const back = (afterthought ? facingOf(foot, (n) => foot.f.nodes[n]?.st === 'waste') : towards(foot, (o) => others.includes(o))) ?? turned(foot) ?? 0;
     const end = leg.length + 0.4 * k;
     /** Talon rapporte : son ouverture est au coin du pied. */
     const corner = leg.near(scaled(add(ankle, [0, -0.03 * height, 0])));
@@ -947,7 +956,10 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     }
   }
 
-  const links = [...parts.flatMap((q) => q.mesh.links.map((l) => ({ ...l, a: l.a + q.offset, b: l.b + q.offset }))),
+  const links = [...parts.flatMap((q) => {
+    const open = opened(q, parts);
+    return q.mesh.links.flatMap((l) => (open.get(l.a) === l.b ? [] : [{ ...l, a: l.a + q.offset, b: l.b + q.offset }]));
+  }),
     ...fit.ties.map(([a, b]) => ({ a, b, dx: 0, dy: 0 })), ...continued(parts)];
   return { above, meshes: parts.map((q) => q.mesh), offset: parts.map((q) => q.offset), links, ties: fit.ties, start: fit.shape, under: fit.under,
     ...(sewn && sewn.front.length > 1 || stand === 'torso' && gathered(fabrics) ? { lap: laps(fit) } : {}),
@@ -959,6 +971,20 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const own = q.mesh.points.flatMap((pt, i) => (q.f.nodes[pt.node]?.row === row ? [q.tube!.height[i]!] : []));
     return own.length > 0 ? Math.max(...own) : tall(q);
   }
+}
+
+/** Fil de recuperation retire, dont une autre piece a repris les mailles : chaque maille du dessous, et celle du dessus dont elle est detachee. */
+function opened(part: Part, parts: readonly Part[]): Map<number, number> {
+  const piece = parts.indexOf(part);
+  const { f, mesh } = part;
+  const taken = new Set(parts.flatMap((q) => (q === part ? [] : q.f.start.flatMap((l) => {
+    const o = q.f.loops[l]?.origin;
+    return o?.piece === piece ? [o.loop] : [];
+  }))));
+  return new Map(f.nodes.flatMap((n) => {
+    const [below, above] = [n.inputs[0] ?? -1, n.outputs[0] ?? -1];
+    return n.st === 'waste' && (taken.has(below) || taken.has(above)) ? [[mesh.ofLoop[below] ?? -1, mesh.ofLoop[above] ?? -1] as const] : [];
+  }));
 }
 
 /** Mailles en attente reprises sur l'aiguille : le tricot continue. Chacune tient aussi aux voisines de celle qui la reprend, sinon la reunion

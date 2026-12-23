@@ -6,7 +6,7 @@ import { BASES, basePattern } from '../../src/base/index.ts';
 import { writePattern } from '../../src/model/index.ts';
 import { KEYS } from './firefox.ts';
 import type { Point } from './firefox.ts';
-import { capture, cell, choose, click, count, drop, enter, page, sample, text } from './harness.ts';
+import { capture, cell, choose, click, count, drop, enter, key, page, sample, text } from './harness.ts';
 
 await enter();
 
@@ -199,6 +199,41 @@ test('tube au titre neutre : en volume, etale, sans bouton', async () => {
   assert.equal(await shown('#fabric .knitted'), false);
   assert.equal((await worn()).shown, false);
   await capture('volume_tube');
+});
+
+/** Menu du type d'ouvrage : choix montre, et tous ceux qu'il propose. */
+const kind = (): Promise<{ shown: boolean; value: string; all: string[] }> => page.eval(`(() => { const s = document.querySelector('#kind');
+  return { shown: s.checkVisibility(), value: s.selectedOptions[0]?.textContent ?? '', all: [...s.options].map((o) => o.textContent) }; })()`);
+
+test('type d\'ouvrage : choisi a la place de celui devine, annulable ; rien a enfiler : pas de menu', async () => {
+  const b = BASES.find((x) => x.id === 'hat')!;
+  await drop('neutre.json', writePattern({ ...basePattern(b, b.sizes[0]!.values, { sts: 22, rows: 30 }), title: 'Modele 12' }));
+  await click('.tab', 'Tricot');
+  await solid();
+  const before = await kind();
+  assert.deepEqual([before.shown, before.all.slice(1)], [true, ['Haut', 'Bonnet', 'Tour de cou', 'Moufle ou gant', 'Chaussette', 'Pièce par pièce']]);
+  await choose('kind', 'Tour de cou');
+  assert.ok((await solid()).changed > 0.02);
+  assert.deepEqual([(await kind()).value, await worn()], ['Tour de cou', { shown: true, on: true }]);
+  await choose('kind', 'Bonnet');
+  assert.ok((await solid()).changed > 0.02, 'autre corps, autre forme');
+  await capture('type_bonnet');
+  await choose('kind', 'Pièce par pièce');
+  assert.ok((await solid()).painted > 0.02);
+  assert.equal((await worn()).shown, false);
+  await key('z', KEYS.control);
+  assert.equal((await kind()).value, 'Bonnet');
+  await choose('kind', 'Auto');
+  assert.equal((await kind()).value, before.value);
+  await choose('kind', 'Chaussette');
+  await page.reload();
+  await enter();
+  await click('.tab', 'Tricot');
+  await solid();
+  assert.equal((await kind()).value, 'Chaussette', 'garde a la reouverture');
+  await drop('essai.txt', PATTERN);
+  await click('.tab', 'Tricot');
+  assert.equal((await kind()).shown, false);
 });
 
 test('defiler : la bande decouverte se raccorde au reste', async () => {

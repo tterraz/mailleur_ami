@@ -18,6 +18,7 @@ import { PhraseBook } from './phrase_book.ts';
 import { PICTURE, fillPrint } from './print.ts';
 import { SideView } from './side_view.ts';
 import { Store, solid, solids, standOf } from './store.ts';
+import { KindMenu } from './kind_menu.ts';
 import type { State } from './store.ts';
 import { TextView } from './text_view.ts';
 import { ToolsView } from './tools_view.ts';
@@ -67,7 +68,7 @@ const tool = (textContent: string, title: string, onclick: () => void): HTMLButt
 const worn = tool('Porté', 'L\'ouvrage tel qu\'il se porte, ou étalé à plat sur le sol', () => store.set({ worn: !store.state.worn }));
 const choosing = tool('Sélectionner', 'Glisser choisit les mailles d\'un rectangle ; en 3D, Maj + glisser fait alors tourner', () => store.set({ choosing: !store.state.choosing }));
 byId('fabric-tools').append(tool('−', 'Réduire', () => knitted().zoom(1 / 1.3)), tool('+', 'Agrandir', () => knitted().zoom(1.3)),
-  tool('Recadrer', 'Voir toute la pièce', () => knitted().fit()), choosing, worn);
+  tool('Recadrer', 'Voir toute la pièce', () => knitted().fit()), choosing, worn, new KindMenu(store).select);
 store.subscribe((s) => {
   worn.hidden = !s.volume || !standOf(s);
   worn.classList.toggle('on', s.worn);

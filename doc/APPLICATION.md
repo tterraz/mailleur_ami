@@ -17,7 +17,7 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
   en rose).
 - **Diagramme** : zoom (−, +, Ctrl + molette), `Recadrer` à la largeur ; ouvert sur la première maille, en bas à droite.
 - **Tricot** : l'ouvrage en rond en volume, porté ou étalé au sol, ou la pièce à plat, maille à maille ; sélection et édition
-  comprises (`doc/RENDU.md`).
+  comprises ; menu du type d'ouvrage quand il est mal reconnu (`doc/RENDU.md`).
 - **Sélection partagée** entre le texte, le diagramme et le tricot (bleu), avec les mailles qu'une modification changerait en même
   temps (jaune : les répétitions).
 - **Contrôle** : comptes de la pièce, erreurs et avertissements ; un clic montre l'endroit (ligne du texte d'origine,

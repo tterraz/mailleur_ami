@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { BASES, PLAIN, basePattern } from '../src/base/index.ts';
 import { assemble, facing } from '../src/model/index.ts';
 import type { Fabric, Pattern } from '../src/model/index.ts';
-import { Dressing, buildMesh, garments, relax, standFor } from '../src/render/index.ts';
+import { Dressing, buildMesh, garments, relax, standFor, standsFor } from '../src/render/index.ts';
 import type { Mesh, Stand, Volume } from '../src/render/index.ts';
 import { readText } from '../src/text/index.ts';
 import { load } from './outils.ts';
@@ -305,6 +305,35 @@ test('ouvrage reconnu a ses pieces, sans titre parlant', () => {
   assert.equal(named(made('sock', 'Enfant 3 ans'), ['Cuff', 'Heel Flap', 'Gusset']), 'foot');
   assert.equal(named(made('mittens', 'Enfant 4 ans'), ['Right', 'Thumb']), 'hand');
   assert.equal(named(made('hat', 'Enfant'), ['Body']), undefined, 'une piece seule ne suffit pas');
+});
+
+test('types proposes : ce que les pieces peuvent enfiler, quoi que dise le titre', () => {
+  const stands = (p: Pattern): readonly string[] => standsFor(p, assemble(p).fabrics);
+  const all = ['torso', 'head', 'neck', 'hand', 'foot'];
+  assert.deepEqual(stands(tube()), all);
+  assert.deepEqual(stands(bonnet), all);
+  assert.deepEqual(stands(load('justes', 'torsade.json')), [], 'rien a enfiler');
+  assert.deepEqual(stands(made('pull', 'Enfant 2 ans')), ['torso'], 'dos et devant cousus');
+  // Un mauvais choix reste un dessin
+  for (const stand of standsFor(bonnet, assemble(bonnet).fabrics)) assert.ok(solid(bonnet, stand).volume.corners.every(Number.isFinite), stand);
+});
+
+test('talon rapporte : le fil de recuperation retire ouvre le talon, sous la cheville', () => {
+  const p = made('toe-up', 'Enfant 3 ans');
+  const { fabrics } = assemble(p);
+  const { volume } = solid(p, 'foot');
+  const meshes = fabrics.map((f) => buildMesh(f, f.construction === 'round'));
+  const first = meshes.map((_, i) => meshes.slice(0, i).reduce((n, m) => n + m.points.length, 0));
+  const [sock, heel] = [1, 2];
+  const at = (piece: number, i: number): V => place(volume, first[piece]! + i);
+  // Bords de l'ouverture : la poche du talon les ecarte
+  const wide = fabrics[sock]!.nodes.filter((n) => n.st === 'waste').map((n) => far(at(sock, meshes[sock]!.ofLoop[n.inputs[0]!]!), at(sock, meshes[sock]!.ofLoop[n.outputs[0]!]!)));
+  assert.ok(wide[Math.floor(wide.length / 2)]! > 4, `ouverture de ${wide[Math.floor(wide.length / 2)]}`);
+  const gaps = meshes[heel]!.links.map(({ a, b, dx, dy }) => far(at(heel, a), at(heel, b)) - Math.hypot(dx, dy));
+  assert.ok(Math.max(...gaps) < 3, `talon etire de ${Math.max(...gaps)}`);
+  // Le talon est au milieu de la largeur du pied, pas sur un cote
+  const own = (piece: number): V[] => meshes[piece]!.points.map((_, i) => at(piece, i));
+  close(mean(own(heel))[0], mean(own(sock))[0], 3, 'talon de cote');
 });
 
 test('haut commence a plat puis ferme en rond : manches de part et d\'autre, col au-dessus', () => {

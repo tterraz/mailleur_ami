@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cellRuns, describe, dyeYarn, openDocument, reopen, selectCells, selectPath, selectSymbol, siblings, sourceKeys, toggle } from '../src/app/index.ts';
+import { cellRuns, describe, dyeYarn, openDocument, reopen, selectCells, selectPath, selectSymbol, siblings, sourceKeys, toggle, wearAs } from '../src/app/index.ts';
 import type { PatternDocument, Selection } from '../src/app/index.ts';
 import { cellAt, cellOrigin, chartGeometry, legendItems } from '../src/chart/index.ts';
 import type { Chart } from '../src/chart/index.ts';
@@ -186,4 +186,13 @@ test('teinte d\'un patron a un seul fil : il prend le nom A, comme en ajoutant u
   assert.deepEqual(reopen(dyed, {}).pattern, dyed.pattern);
   assert.equal(dyeYarn(dyed, 'A', '#aabbcc').pattern?.yarns?.['A']?.color, '#aabbcc');
   assert.match(writeText(dyed.pattern as Pattern, 'fr'), /#336699/);
+});
+
+test('type d\'ouvrage choisi : garde dans une autre taille, le patron ne change pas', () => {
+  const doc = openDocument('scarf.txt', STRIPED, { pages: [], size: 0 });
+  const chosen = wearAs(doc, 'Scarf', 'neck');
+  assert.deepEqual([chosen.wears, chosen.edited, doc.wears], [{ Scarf: 'neck' }, false, undefined]);
+  assert.equal(chosen.fabrics, doc.fabrics);
+  assert.deepEqual(reopen(chosen, { size: 1 }).wears, { Scarf: 'neck' });
+  assert.deepEqual(wearAs(chosen, 'Scarf').wears, {});
 });

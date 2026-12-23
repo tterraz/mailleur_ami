@@ -2,7 +2,7 @@
 // assemblees n'en font qu'un ; une piece que rien ne relie reste seule.
 
 import type { Fabric, Pattern } from '../model/index.ts';
-import { standFor } from './dress.ts';
+import { standFor, standsFor } from './dress.ts';
 import type { Stand } from './dress.ts';
 
 export interface Garment {
@@ -11,7 +11,9 @@ export interface Garment {
   /** Patron et tricots de ces seules pieces. */
   pattern: Pattern;
   fabrics: readonly Fabric[];
+  /** Corps devine ; `stands` : tous ceux qu'il peut enfiler. */
   stand: Stand | undefined;
+  stands: readonly Stand[];
 }
 
 /** Numero d'ouvrage de chaque piece. */
@@ -33,7 +35,7 @@ function linked(p: Pattern, fabrics: readonly Fabric[]): number[] {
 export function garments(p: Pattern, fabrics: readonly Fabric[]): Garment[] {
   const of = linked(p, fabrics);
   const groups = [...new Set(of)].map((g) => fabrics.flatMap((_, i) => (of[i] === g ? [i] : [])));
-  if (groups.length < 2) return [{ pieces: fabrics.map((_, i) => i), pattern: p, fabrics, stand: standFor(p, fabrics) }];
+  if (groups.length < 2) return [{ pieces: fabrics.map((_, i) => i), pattern: p, fabrics, stand: standFor(p, fabrics), stands: standsFor(p, fabrics) }];
   const size = (g: readonly number[]): number => g.reduce((n, i) => n + fabrics[i]!.nodes.length, 0);
   const main = groups.reduce((a, b) => (size(b) > size(a) ? b : a));
   return groups.map((pieces) => {
@@ -45,6 +47,6 @@ export function garments(p: Pattern, fabrics: readonly Fabric[]): Garment[] {
       const f = fabrics[i]!;
       return { ...f, loops: f.loops.map((l) => (l.origin ? { ...l, origin: { ...l.origin, piece: pieces.indexOf(l.origin.piece) } } : l)) };
     });
-    return { pieces, pattern, fabrics: own, stand: standFor(pattern, own, false) };
+    return { pieces, pattern, fabrics: own, stand: standFor(pattern, own, false), stands: standsFor(pattern, own) };
   });
 }

@@ -2,7 +2,7 @@
 // autre.
 
 import { EMPTY, carry, moveTo } from '../app/index.ts';
-import type { PatternDocument, Selection, Works } from '../app/index.ts';
+import type { PatternDocument, Selection, Wear, Works } from '../app/index.ts';
 import type { Chart } from '../chart/index.ts';
 import type { Fabric, Pattern, Piece } from '../model/index.ts';
 import { garments } from '../render/index.ts';
@@ -161,9 +161,27 @@ function garment({ doc, piece }: State): Garment | undefined {
   return known.find((g) => g.pieces.includes(piece));
 }
 
-/** Mannequin qui convient a cet ouvrage. */
+/** Type de l'ouvrage montre : celui devine, ceux qu'il admet, et celui choisi a la place ; `piece` : nom qui retient ce choix. */
+export interface Kind {
+  piece: string;
+  guess: Stand | undefined;
+  stands: readonly Stand[];
+  chosen: Wear | undefined;
+}
+
+export function kindOf(s: State): Kind | undefined {
+  const g = garment(s);
+  const piece = g?.fabrics[0]?.piece;
+  if (!g || piece === undefined) return undefined;
+  const wear = s.doc.wears?.[piece];
+  // Patron modifie depuis : le choix peut ne plus convenir
+  return { piece, guess: g.stand, stands: g.stands, chosen: wear === 'pieces' || (wear && g.stands.includes(wear)) ? wear : undefined };
+}
+
+/** Mannequin de l'ouvrage montre ; aucun : ses pieces se montrent une a une. */
 export function standOf(s: State): Stand | undefined {
-  return garment(s)?.stand;
+  const kind = kindOf(s);
+  return kind?.chosen === 'pieces' ? undefined : kind?.chosen ?? kind?.guess;
 }
 
 /** Tricot montre en volume : ouvrage porte, ou etale au sol ; a defaut de corps qui convienne, la piece en rond etalee. */
@@ -181,7 +199,8 @@ const alone = new WeakMap<Fabric, readonly Fabric[]>();
 export function solid(s: State): Solid | undefined {
   if (!s.volume) return undefined;
   const g = garment(s);
-  if (g?.stand) return { ...g, as: s.worn ? 'worn' : 'laid' };
+  const stand = standOf(s);
+  if (g && stand) return { ...g, stand, as: s.worn ? 'worn' : 'laid' };
   const f = currentFabric(s);
   if (!s.doc.pattern || f?.construction !== 'round') return undefined;
   let own = alone.get(f);

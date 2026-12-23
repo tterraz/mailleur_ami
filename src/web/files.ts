@@ -1,7 +1,7 @@
 // Fichiers : export du patron et du diagramme, dernier patron garde dans le navigateur.
 
-import { openDocument, withPattern } from '../app/index.ts';
-import type { PatternDocument } from '../app/index.ts';
+import { WEARS, openDocument, withPattern } from '../app/index.ts';
+import type { PatternDocument, Wear } from '../app/index.ts';
 import { chartSvg } from '../chart/index.ts';
 import { readPattern, writePattern } from '../model/index.ts';
 import { fabricSvg, renderFabric } from '../render/index.ts';
@@ -115,6 +115,7 @@ export function remember(doc: PatternDocument): void {
   try {
     localStorage.setItem(LAST, JSON.stringify({ name: doc.name, source: doc.source, size: doc.size, variant: doc.variant, lang: doc.lang,
       ...(doc.pages ? { pages: doc.pages } : {}), ...(doc.gauge === undefined ? {} : { gauge: doc.gauge }), ...(doc.dyes ? { dyes: doc.dyes } : {}),
+      ...(doc.wears ? { wears: doc.wears } : {}),
       ...(doc.edited && doc.pattern ? { edited: writePattern(doc.pattern) } : {}) }));
   } catch { /* sans effet */ }
 }
@@ -122,6 +123,11 @@ export function remember(doc: PatternDocument): void {
 function readDyes(v: unknown): Record<string, string> {
   if (typeof v !== 'object' || v === null) return {};
   return Object.fromEntries(Object.entries(v).filter((e): e is [string, string] => typeof e[1] === 'string' && /^#[0-9a-f]{6}$/i.test(e[1])));
+}
+
+function readWears(v: unknown): Record<string, Wear> {
+  if (typeof v !== 'object' || v === null) return {};
+  return Object.fromEntries(Object.entries(v).filter((e): e is [string, Wear] => WEARS.includes(e[1] as Wear)));
 }
 
 /** Dernier patron, avec ses modifications. */
@@ -133,7 +139,7 @@ export function recall(phrases: readonly Phrase[]): PatternDocument | undefined 
     const doc = openDocument(`${v['name']}.txt`, v['source'], { size: v['size'], ...lang,
       ...(typeof v['variant'] === 'number' ? { variant: v['variant'] } : {}),
       ...(Array.isArray(v['pages']) ? { pages: v['pages'] as number[] } : {}),
-      ...(typeof v['gauge'] === 'number' ? { rowsPer10: v['gauge'] } : {}), dyes: readDyes(v['dyes']), phrases });
+      ...(typeof v['gauge'] === 'number' ? { rowsPer10: v['gauge'] } : {}), dyes: readDyes(v['dyes']), wears: readWears(v['wears']), phrases });
     const edited = typeof v['edited'] === 'string' ? readPattern(v['edited']).pattern : undefined;
     return edited ? withPattern(doc, edited) : doc;
   } catch {

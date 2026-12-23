@@ -6,8 +6,14 @@ import type { Chart } from '../chart/index.ts';
 import { dyeYarns } from '../edit/create.ts';
 import { assemble, readPattern } from '../model/index.ts';
 import type { Assembly, Diagnostic, Fabric, Pattern } from '../model/index.ts';
+import { STANDS } from '../render/index.ts';
+import type { Stand } from '../render/index.ts';
 import { colourNote, detectLanguage, readProse, readText } from '../text/index.ts';
 import type { Lang, Phrase, Skipped, Translated } from '../text/index.ts';
+
+/** Type d'ouvrage choisi par l'utilisateur ; `pieces` : montre piece par piece. */
+export type Wear = Stand | 'pieces';
+export const WEARS: readonly Wear[] = [...STANDS, 'pieces'];
 
 export interface PatternDocument {
   /** Nom du fichier, sans extension. */
@@ -42,6 +48,8 @@ export interface PatternDocument {
   gauge?: number;
   /** Teintes choisies par l'utilisateur, par nom de fil ; elles restent quand le patron est relu. */
   dyes?: Record<string, string>;
+  /** Types d'ouvrage choisis a la place de ceux devines, par nom de la premiere piece de l'ouvrage ; ils restent aussi. */
+  wears?: Record<string, Wear>;
   /** Vrai si le patron a ete modifie depuis l'ouverture : il differe de `source`. */
   edited: boolean;
 }
@@ -57,6 +65,8 @@ export interface OpenOptions {
   rowsPer10?: number;
   /** Teintes choisies, par nom de fil. */
   dyes?: Record<string, string>;
+  /** Types d'ouvrage choisis. */
+  wears?: Record<string, Wear>;
   /** Traductions retenues, pour un patron publie. */
   phrases?: readonly Phrase[];
 }
@@ -67,7 +77,8 @@ export function openDocument(fileName: string, source: string, opts: OpenOptions
   const kind = /^\uFEFF?\s*\{/.test(source) ? 'json' : 'text';
   const doc: PatternDocument = { name, source, kind, lang: opts.lang ?? 'fr', sizes: [], size: opts.size ?? 0, variants: [], variant: opts.variant ?? 0, fabrics: [],
     charts: [], reading: [], diagnostics: [], edited: false, ...(opts.pages ? { pages: opts.pages } : {}),
-    ...(opts.rowsPer10 === undefined ? {} : { gauge: opts.rowsPer10 }), ...(opts.dyes ? { dyes: opts.dyes } : {}) };
+    ...(opts.rowsPer10 === undefined ? {} : { gauge: opts.rowsPer10 }), ...(opts.dyes ? { dyes: opts.dyes } : {}),
+    ...(opts.wears ? { wears: opts.wears } : {}) };
   if (kind === 'json') {
     const r = readPattern(source.replace(/^\uFEFF/, ''));
     doc.reading = r.diagnostics;
@@ -99,7 +110,8 @@ export function openDocument(fileName: string, source: string, opts: OpenOptions
 /** Relit la source d'un patron en changeant sa taille, son echantillon ou les traductions ; ses modifications n'y sont plus. */
 export function reopen(doc: PatternDocument, change: OpenOptions): PatternDocument {
   return { ...openDocument(doc.name, doc.source, { size: doc.size, variant: doc.variant, lang: doc.lang, ...(doc.pages ? { pages: doc.pages } : {}),
-    ...(doc.gauge === undefined ? {} : { rowsPer10: doc.gauge }), ...(doc.dyes ? { dyes: doc.dyes } : {}), ...change }), name: doc.name };
+    ...(doc.gauge === undefined ? {} : { rowsPer10: doc.gauge }), ...(doc.dyes ? { dyes: doc.dyes } : {}),
+    ...(doc.wears ? { wears: doc.wears } : {}), ...change }), name: doc.name };
 }
 
 function knitted(doc: PatternDocument, pattern: Pattern, { fabrics, joins }: Assembly): PatternDocument {
@@ -120,4 +132,10 @@ export function dyeYarn(doc: PatternDocument, yarn: string, color: string): Patt
   const next = { ...doc, dyes, pattern, reading: doc.reading.flatMap((d) => colourNote(d, dyes)), diagnostics: doc.diagnostics.flatMap((d) => colourNote(d, dyes)) };
   // un fil qui n'avait pas de nom en prend un : chaque boucle le porte
   return pattern.pieces === doc.pattern.pieces ? next : { ...knitted(next, pattern, assemble(pattern)), edited: doc.edited };
+}
+
+/** Choisit le type de l'ouvrage qui commence par cette piece ; sans `wear`, il est de nouveau devine. Le patron ne change pas. */
+export function wearAs(doc: PatternDocument, piece: string, wear?: Wear): PatternDocument {
+  const { [piece]: _, ...others } = doc.wears ?? {};
+  return { ...doc, wears: wear ? { ...others, [piece]: wear } : others };
 }

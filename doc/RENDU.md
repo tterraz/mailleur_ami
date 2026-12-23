@@ -17,6 +17,11 @@ Onglet **Tricot**, à côté de Diagramme. Ce qu'il montre dépend de l'ouvrage 
 Une pièce en rond n'est donc jamais montrée dépliée (décision du 2026-12-23). L'ouvrage est reconnu à son titre ou aux noms de
 ses pièces (`standFor`, `src/render/dress.ts`) : « Manches » et « Corps » font un pull, « Heel » une chaussette, « Thumb » une moufle.
 
+**Type d'ouvrage** (menu à droite de « Porté », `src/web/kind_menu.ts`) : « Auto » suit ce que l'application devine ; sinon Haut, Bonnet, Tour de
+cou, Moufle ou gant, Chaussette, ou Pièce par pièce. Le menu ne propose que ce que les pièces peuvent enfiler (`standsFor`) : dos et devant cousus,
+un haut seulement ; aucune pièce en rond, ou patron lu en partie, pas de menu. Le choix vaut pour l'ouvrage montré, s'annule, reste dans une autre
+taille et à la réouverture de l'application (`wears` du document) ; il n'est pas écrit dans le patron exporté.
+
 Un patron peut contenir plusieurs ouvrages (`garments.ts`) : bonnet et moufles, deux façons de tricoter la même chaussette. Les
 pièces reprises l'une sur l'autre ou assemblées n'en font qu'un ; l'onglet montre celui de la pièce choisie.
 
@@ -147,6 +152,9 @@ graphique ou sur tablette.
   devant ou derrière le bras (`aside` ; poussés vers l'extérieur, leurs mailles glissaient le long du bras et y restaient), la manche part du bord de
   l'emmanchure (`clear`, `root`). Écart le plus grand entre mailles voisines, XS : 34 → 1 ; les dix tailles sont à 1 au plus.
   `aside`, `clear` et `root` essayés ensemble sur les pulls et gilets cousus : aucun gain, et 3544 et C402 se dégradent (1 → 18, 1,5 → 13) ; pas étendus.
+- **Talon rapporté** (chaussette depuis la pointe) : le fil de récupération retiré, les mailles du dessous et du dessus ne se tiennent plus (`opened`) ;
+  laissées liées, le talon ne pouvait pas prendre sa poche. Il se place d'après ces mailles, non d'après leur rang, qui fait tout le tour.
+  Écart le plus grand entre mailles voisines : 6,7 → 2,0.
 - **Devants qui se croisent** : l'écart de hauteur atteint 1,7 maille, un décalage fixe ne suffit pas ; `overlap` enfonce chaque maille sous ce qui
   la couvre, au moment du dessin seulement.
 

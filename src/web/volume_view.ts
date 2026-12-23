@@ -55,6 +55,11 @@ function facing({ as, stand }: Solid): [number, number] {
   return as === 'laid' ? [0, 0] : [stand === 'foot' ? -1 : stand === 'hand' ? 0.9 : 0, 0.25];
 }
 
+/** Facon de montrer un ouvrage : porte ou etale, et par quel corps. */
+const posture = ({ as, stand }: Solid): string => `${as} ${stand ?? ''}`;
+/** Meme forme a montrer. */
+const alike = (a: Solid, b: Solid): boolean => a.fabrics === b.fabrics && posture(a) === posture(b);
+
 /** Rotation d'une vue. */
 function turned(yaw: number, pitch: number): number[] {
   const [c, s, p, q] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
@@ -103,7 +108,7 @@ export class VolumeView {
   private readonly frame_ = h('div', { className: 'choice', hidden: true });
   private readonly scene: Scene | undefined;
   /** Formes deja calculees. */
-  private readonly volumes = { worn: new WeakMap<readonly Fabric[], Volume>(), laid: new WeakMap<readonly Fabric[], Volume>() };
+  private readonly volumes = new WeakMap<readonly Fabric[], Map<string, Volume>>();
   private volume: Volume | undefined;
   private pending: Solid | undefined;
   private subject: Solid | undefined;
@@ -176,9 +181,9 @@ export class VolumeView {
     if (!subject) return;
     const p = this.shown;
     this.shown = s;
-    const { as, fabrics } = subject;
-    if (fabrics !== this.subject?.fabrics || as !== this.subject.as) {
-      const moved = !p || s.doc.source !== p.doc.source || as !== this.subject?.as || String(subject.pieces) !== String(this.subject.pieces);
+    if (!this.subject || !alike(subject, this.subject)) {
+      const { subject: q } = this;
+      const moved = !p || !q || s.doc.source !== p.doc.source || posture(subject) !== posture(q) || String(subject.pieces) !== String(q.pieces);
       if (moved) this.anchor = undefined;
       if (moved) [this.yaw, this.pitch] = facing(subject);
       this.subject = subject;
@@ -193,6 +198,15 @@ export class VolumeView {
 
   // ----- Forme -----
 
+  private known(subject: Solid): Volume | undefined {
+    return this.volumes.get(subject.fabrics)?.get(posture(subject));
+  }
+
+  private keep(subject: Solid, volume: Volume): void {
+    const all = this.volumes.get(subject.fabrics) ?? new Map<string, Volume>();
+    this.volumes.set(subject.fabrics, all.set(posture(subject), volume));
+  }
+
   private job({ as, stand, pattern, fabrics }: Solid): Dressing | undefined {
     return fabrics.some((f) => f.nodes.length > 0) ? new Dressing(pattern, fabrics, stand, as === 'laid') : undefined;
   }
@@ -200,7 +214,7 @@ export class VolumeView {
   private load(subject: Solid, moved: boolean): void {
     if (moved) this.held = false;
     this.pending = undefined;
-    const known = this.volumes[subject.as].get(subject.fabrics);
+    const known = this.known(subject);
     const job = known ? undefined : this.job(subject);
     if (!job) {
       this.show(known);
@@ -213,7 +227,7 @@ export class VolumeView {
       const volume = drawn(job, subject);
       cost = performance.now() - start;
       if (job.done) {
-        this.volumes[subject.as].set(subject.fabrics, volume);
+        this.keep(subject, volume);
         this.pending = undefined;
       }
       this.show(volume);
@@ -242,18 +256,15 @@ export class VolumeView {
 
   /** Attend que l'ouvrage ait sa forme, sans figer la page ; faux s'il n'y a rien a montrer. */
   async shape(subject: Solid): Promise<boolean> {
-    const known = this.volumes[subject.as];
     let job: Dressing | undefined;
-    while (!known.has(subject.fabrics)) {
+    while (!this.known(subject)) {
       // L'onglet calcule peut-etre deja cette forme
-      if (this.pending?.fabrics !== subject.fabrics || this.pending.as !== subject.as) {
+      if (!this.pending || !alike(this.pending, subject)) {
         job ??= this.job(subject);
         if (!job) return false;
         this.status('Le tricot prend sa forme…');
         advance(job, SLICE);
-        if (job.done) {
-          known.set(subject.fabrics, drawn(job, subject));
-        }
+        if (job.done) this.keep(subject, drawn(job, subject));
       }
       await new Promise((r) => setTimeout(r));
     }
@@ -264,10 +275,10 @@ export class VolumeView {
   /** Image de tout l'ouvrage sur fond blanc, `size` pixels au plus grand cote, tourne comme dans l'onglet s'il y est ; rien si sa
    * forme n'est pas encore connue (`shape`). */
   picture(subject: Solid, size: number): HTMLCanvasElement | undefined {
-    const v = this.volumes[subject.as].get(subject.fabrics);
+    const v = this.known(subject);
     if (!v) return undefined;
     // Patron modifie depuis : l'onglet garderait lui aussi son orientation
-    const here = this.subject?.as === subject.as && String(this.subject.pieces) === String(subject.pieces)
+    const here = this.subject && posture(this.subject) === posture(subject) && String(this.subject.pieces) === String(subject.pieces)
       && this.shown?.doc.source === this.store.state.doc.source;
     const turn = here ? turned(this.yaw, this.pitch) : turned(...facing(subject));
     const [x0, x1, y0, y1] = extent(v, turn).map((e, i) => e + (i % 2 === 0 ? -OVERHANG : OVERHANG)) as [number, number, number, number];
