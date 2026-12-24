@@ -241,3 +241,11 @@ test('fin de rang inexpliquee : le rang reste en erreur', () => {
   const d = openDocument('m.txt', HOLES('P1, * BO 3, K2tog, K3; rep from * to last 5 sts; BO 3, P2tog, P2.', 'K1, * CO 4, P4; rep from * to last 1 st; CO 4, end K1.'));
   assert.ok(errors(d).some((e) => /rang 3 ne tombe pas juste/.test(e)));
 });
+
+test('compte d\'une seule taille au milieu de listes par taille : signale sans erreur', () => {
+  const text = `${ROPE_EN.replace('Gauge', 'Sizes: S (M, L)\nGauge').replace('CO 26 sts', 'CO 26 (28, 30) sts').replace('P6 (keep', 'P6 (7, 8) (keep').replace('PM; P6; PM', 'PM; P6 (7, 8); PM').replace('—32 sts', '—32 (34, 36) sts')}`;
+  const at = (t: string, size: number): PatternDocument => openDocument('m.txt', t, { size });
+  for (const size of [0, 1, 2]) assert.deepEqual(errors(at(text, size)), []);
+  assert.deepEqual([0, 1, 2].map((size) => codes(at(text, size)).includes('one-size')), [false, true, true]);
+  assert.ok(errors(at(text.replace('—28 sts', '—29 sts'), 0)).some((e) => /annonce 29 mailles/.test(e)));
+});

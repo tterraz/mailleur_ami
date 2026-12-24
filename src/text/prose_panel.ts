@@ -484,7 +484,18 @@ export abstract class ProsePanel extends ProseShape {
     const m = this.q.shaped.exec(steps);
     if (!m || !this.shapedNow(this.q.inc.test(m[2] as string) ? 'inc' : 'dec')) return false;
     const said = /[—–=]\s*(\d+)\s*(?:sts?|m)\b/i.exec(steps);
-    if (said) this.checkCount(`(${said[1] as string} ${this.lang === 'en' ? 'sts' : 'm'})`);
+    if (said && !this.otherSize(said)) this.checkCount(`(${said[1] as string} ${this.lang === 'en' ? 'sts' : 'm'})`);
+    return true;
+  }
+
+  /** Compte donne pour la premiere taille seule, au milieu de listes par taille : signale s'il ne va pas a celle-ci. */
+  private otherSize(said: RegExpExecArray): boolean {
+    const n = this.sizes?.length ?? 0;
+    const live = this.live();
+    const raw = this.lines[this.line - 1] ?? '';
+    if (n < 2 || !this.size || live === undefined || live === Number(said[1]) || !raw.includes(said[0])) return false;
+    if (!new RegExp(String.raw`\d\s*\(\s*\d+(?:\s*,\s*\d+){${n - 2}}\s*\)`).test(raw)) return false;
+    this.report('warning', 'one-size', `le patron n'annonce ici qu'un compte pour toutes les tailles, ${said[1] as string} mailles ; ${live} dans celle-ci`);
     return true;
   }
 
