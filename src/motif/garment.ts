@@ -1,12 +1,14 @@
 // Pose d'un motif sur toutes les pieces d'un ouvrage : du jersey d'apres les cotes a celui d'avant les suivantes. Une
 // piece qui part des mailles d'une autre (second cote d'un devant, manche d'un raglan) en prolonge le motif ; une manche
-// cousue le reprend, a l'emmanchure, au meme rang que le corps.
+// cousue le reprend, a l'emmanchure, au meme rang que le corps, et reste centree : sur un motif ou entre deux, selon ce qui
+// prolonge le mieux celui du corps.
 
 import type { Chart } from '../chart/index.ts';
 import type { Fabric, Join } from '../model/index.ts';
 import type { Motif } from './motif.ts';
 import { plainRows, planMotif } from './place.ts';
 import type { Origin, PiecePlan, Placing, Plan } from './place.ts';
+import { jumpAcross, seamsOf } from './seams.ts';
 
 export interface GarmentPlan {
   plans: PiecePlan[];
@@ -48,22 +50,6 @@ function linksOf(f: Fabric, own: ReadonlyMap<number, Origin>, fabrics: readonly 
   return [...found.values()].sort((a, b) => b.loops - a.loops);
 }
 
-/** Couture entre deux pieces : le rang `here` de l'une y rencontre le rang `there` de `other`. */
-interface Seam {
-  other: number;
-  here: number;
-  there: number;
-}
-
-/** Coutures de la piece `i` avec d'autres, le long de leurs rangs. */
-function seamsOf(i: number, fabrics: readonly Fabric[], joins: readonly Join[]): Seam[] {
-  const find = (name: string): number => fabrics.findIndex((f) => f.piece === name);
-  return joins.filter((j) => j.join === 'sew').flatMap(({ a, b }) => [[a, b], [b, a]] as const).flatMap(([own, facing]) => {
-    const other = find(facing.of);
-    return find(own.of) === i && other >= 0 && other !== i && own.rows && facing.rows ? [{ other, here: own.rows[0], there: facing.rows[0] }] : [];
-  });
-}
-
 /**
  * Motif repete sur toutes les pieces en jersey : `all`, partout ; `band`, une frise au-dessus des cotes de chaque piece qui
  * a son montage. `gap` : rangs laisses unis avant lui ; `joins` : coutures du patron.
@@ -72,6 +58,7 @@ export function planGarment(fabrics: readonly Fabric[], charts: readonly Chart[]
   const plain = charts.map(plainRows);
   const at = charts.map(spots);
   const links = fabrics.map((f, i) => linksOf(f, at[i] as Map<number, Origin>, fabrics, at).filter((l) => plain[l.parent]));
+  const seams = fabrics.map((_, i) => seamsOf(i, fabrics, joins));
   const plan = (i: number, origin?: Origin): Plan | undefined => {
     const [chart, rows] = [charts[i], plain[i]];
     if (!chart || !rows) return undefined;
@@ -88,7 +75,7 @@ export function planGarment(fabrics: readonly Fabric[], charts: readonly Chart[]
     const parent = first && plans.get(first.parent)?.origin;
     let own = plan(i, first && parent && { x: parent.x + first.x, y: parent.y + first.y });
     if (!own) return;
-    const seam = first || layout === 'band' ? undefined : seamsOf(i, fabrics, joins).find((x) => plans.get(x.other)?.origin);
+    const seam = first || layout === 'band' ? undefined : seams[i]?.find((x) => x.other !== i && plans.get(x.other)?.origin);
     const facing = seam && plans.get(seam.other)?.origin;
     if (seam && facing && own.origin) own = plan(i, { x: own.origin.x, y: facing.y + seam.here - seam.there }) ?? own;
     plans.set(i, own);
@@ -102,6 +89,17 @@ export function planGarment(fabrics: readonly Fabric[], charts: readonly Chart[]
       if (fitted) plans.set(l.parent, fitted);
     }
   });
+  // Manches cousues, fermees par leur propre couture : decalees d'un demi-motif, elles restent centrees. Toutes le sont, ou aucune.
+  const origins = new Map([...plans].flatMap(([i, { origin }]) => (origin ? [[i, origin] as const] : [])));
+  const sleeves = layout === 'all' ? [...origins.keys()].filter((i) => !links[i]?.length && !settled.has(i) && seams[i]?.some((s) => s.other === i)) : [];
+  const half = Math.ceil(m.width / 2);
+  const jump = (dx: number): number => sleeves.reduce((s, i) => s + jumpAcross(i, dx, seams[i] ?? [], charts, origins, m.width), 0);
+  if (jump(half) < jump(0)) {
+    for (const i of sleeves) {
+      const { x, y } = origins.get(i) as Origin;
+      plans.set(i, plan(i, { x: x + half, y }) as Plan);
+    }
+  }
   const name = (i: number): string => fabrics[i]?.piece || `pièce ${i + 1}`;
   const said = new Map<string, string[]>();
   for (const [i, { warnings }] of plans) for (const w of warnings) said.set(w, [...(said.get(w) ?? []), name(i)]);

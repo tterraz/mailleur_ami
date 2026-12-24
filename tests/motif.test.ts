@@ -249,6 +249,54 @@ test('manches cousues : au meme rang du motif que le corps a l\'emmanchure', () 
   assert.ok(moved > 0);
 });
 
+/** Colonnes dont le motif saute, a chaque rang `up` au-dessus du dessous de bras, de la manche 1 au dos. */
+function jumpsAtArmhole(g: ReturnType<typeof garment>, plan: ReturnType<typeof planGarment>, width: number, ups: readonly number[]): number[] {
+  const seam = g.p.joins?.find((j) => j.a.of === 'Manche 1' && j.b.of === 'Dos');
+  assert.ok(seam?.a.rows && seam.b.rows);
+  /** Colonne du motif sous la quatrieme maille du bord : les diminutions du bord n'y touchent pas. */
+  const column = (piece: string, row: number, k: number): number => {
+    const i = g.fabrics.findIndex((f) => f.piece === piece);
+    const xs = g.charts[i]?.rows[row - 1]?.cells.flatMap((c, x) => (c.kind === 'stitch' ? [x] : [])) ?? [];
+    return (xs.at(k) as number) - (plan.plans.find((x) => x.piece === i)?.plan.origin?.x as number);
+  };
+  const [sleeve, back] = [seam.a.rows[0], seam.b.rows[0]];
+  return ups.map((up) => {
+    // De la quatrieme maille de la manche a la quatrieme du dos : trois mailles de chaque cote, dont une dans la couture
+    const off = Math.abs(column('Dos', back + up, 3) - column('Manche 1', sleeve + up, -4) - 5) % width;
+    return Math.min(off, width - off);
+  });
+}
+
+test('manches cousues : centrees, de la facon qui prolonge le mieux le motif du corps', () => {
+  const sum = (list: readonly number[]): number => list.reduce((s, x) => s + x, 0);
+  const ups = [2, 3, 4, 5, 6, 7, 8, 9];
+  let shifted = 0;
+  for (const sts of [18, 22]) {
+    const g = garment('pull', sts);
+    const at = (piece: string): number => g.fabrics.findIndex((f) => f.piece === piece);
+    for (const width of [4, 5, 8, 16, 24]) {
+      const m = blank('', width, 1, ['#000000', '#ffffff']);
+      const where = `${sts} m., motif de ${width}`;
+      const [sewn, apart] = [planGarment(g.fabrics, g.charts, m, 'all', 0, g.p.joins), planGarment(g.fabrics, g.charts, m, 'all', 0)];
+      const x = (plan: typeof sewn, piece: string): number => plan.plans.find((q) => q.piece === at(piece))?.plan.origin?.x as number;
+      for (const piece of ['Dos', 'Devant', 'Devant, second côté']) assert.equal(x(sewn, piece), x(apart, piece), `${where}, ${piece}`);
+      const move = x(sewn, 'Manche 1') - x(apart, 'Manche 1');
+      assert.ok(move === 0 || move === Math.ceil(width / 2), where);
+      assert.equal(x(sewn, 'Manche 2'), x(sewn, 'Manche 1'), where); // les deux manches restent pareilles
+      // Autant de mailles du motif coupe des deux cotes, a une pres
+      const wide = g.charts[at('Manche 1')]?.width as number;
+      const [left, right] = [x(sewn, 'Manche 1') % width, (((wide - x(sewn, 'Manche 1')) % width) + width) % width];
+      assert.ok([0, 1, width - 1].includes(Math.abs(left - right)), `${where} : ${left} et ${right}`);
+      const [now, before] = [sum(jumpsAtArmhole(g, sewn, width, ups)), sum(jumpsAtArmhole(g, apart, width, ups))];
+      assert.ok(move === 0 ? now === before : now < before, `${where} : ${before} puis ${now}`);
+      if (move !== 0) shifted++;
+    }
+    const [band, alone] = [planGarment(g.fabrics, g.charts, DIAMOND, 'band', 0, g.p.joins), planGarment(g.fabrics, g.charts, DIAMOND, 'band', 0)];
+    assert.deepEqual(band.plans.map((q) => q.plan.origin), alone.plans.map((q) => q.plan.origin));
+  }
+  assert.ok(shifted > 0);
+});
+
 test('motif repris du tricot : une seule repetition, le fil de la piece pour fond', () => {
   const { p, fabrics, charts } = garment('round-yoke', 18);
   const i = fabrics.findIndex((f) => f.piece === 'Corps');

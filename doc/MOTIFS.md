@@ -53,7 +53,9 @@ frise d'un patron se garde ainsi, puis se pose sur un autre ouvrage.
   motif. Une maille de lisière reste unie de chaque côté des pièces à plat. Les pièces sans jersey (col, bandes) sont
   laissées et nommées ;
 - les manches d'un pull cousu sont au même rang du motif que le corps à l'emmanchure, d'après les coutures du patron
-  (`joins`) ; dans le sens de la largeur, elles restent centrées ;
+  (`joins`), et centrées : leur devant et leur dos se répondent, et les deux manches sont pareilles. Il y a deux façons de
+  centrer, un motif au milieu de la manche ou le milieu entre deux motifs : l'outil prend celle qui prolonge le mieux le motif
+  du corps au-dessus du dessous de bras (voir « Raccord en largeur des manches cousues ») ;
 - une pièce qui part des mailles d'une autre en prolonge le motif : second côté du devant, manches d'un raglan, pied d'une
   chaussette. Les manches réunies par un empiècement se calent sur lui. Là où les nombres de mailles ne le permettent pas, le
   saut est annoncé ;
@@ -71,6 +73,33 @@ Dans toutes les poses :
 - Fils : une couleur déjà présente dans le patron reprend son fil, sinon un fil est ajouté. Un patron sans fil nommé prend
   le fond du motif pour fil principal.
 - Une pose est une seule étape à annuler.
+
+### Raccord en largeur des manches cousues
+
+Code : `src/motif/seams.ts` (`jumpAcross`), choix dans `planGarment`. Une seule chose est libre, la colonne où commence le motif de la
+manche ; les largeurs et les diminutions viennent du patron.
+
+- **Impossible tout le long** : au-dessus du dessous de bras, corps et manche diminuent à des rythmes différents, et la colonne qui
+  touche la couture change tous les deux rangs environ. En moyenne sur toute la couture, le motif saute d'un quart de sa largeur,
+  comme au hasard ; la meilleure des colonnes n'y gagne que 10 % au plus. Le haut de la tête coud des mailles à des rangs : aucune colonne à
+  comparer.
+- **Un seul côté juste** (le dos, par exemple) : l'autre s'écarte d'autant, et la manche n'est plus symétrique. Écarté.
+- **Règle** : garder la manche centrée et, des deux façons, prendre celle qui saute le moins sur les huit rangs qui suivent les
+  rabats du dessous de bras, devant et dos ensemble : là, les rangs des deux pièces se suivent encore. À égalité, rien ne change.
+
+Colonnes sautées à la couture, en moyenne, avant puis après (2026-12-24 ; pull de base, 11 tailles et 3 échantillons, soit 33 pulls ; deux vrais
+patrons cousus, 4 tailles chacun) :
+
+| Largeur du motif | Pulls de base, 8 rangs | Vrais patrons, 8 rangs | Pulls de base, toute la couture |
+|---|---|---|---|
+| 6 m. | 1,5 → 1,3 | 1,4 → 1,5 | 1,5 → 1,5 |
+| 12 m. | 2,8 → 2,0 | 2,9 → 2,5 | 3,1 → 3,0 |
+| 16 m. | 4,4 → 2,4 | 4,1 → 3,9 | 4,0 → 4,0 |
+| 24 m. | 7,0 → 3,4 | 5,5 → 4,8 | 5,0 → 5,8 |
+| 30 m. | 8,9 → 4,1 | 9,1 → 4,7 | 7,3 → 7,3 |
+
+Le gain se voit sur les grands motifs et près du dessous de bras seulement ; à moins de 10 mailles, il est faible, et parfois
+nul ou négatif sur un vrai patron.
 
 ## Fil à prévoir
 
