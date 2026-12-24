@@ -28,6 +28,8 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
 - **Teintes des fils** : le crayon à côté d'un fil (`doc/EDITION.md`). Elles sont gardées à part des modifications (`dyes` de
   `document.ts`) : elles restent dans une autre taille ou un autre échantillon, et au lancement suivant. Rouvrir le fichier d'un PDF les
   oublie ; l'export JSON les garde.
+- **Fil** : longueur estimée de chaque couleur pour tout l'ouvrage ; **Motif jacquard…** et **En faire un motif**, dans la palette
+  (`doc/MOTIFS.md`).
 - **Légende** : un clic sur un symbole choisit toutes ses mailles.
 - **Exporter** : patron JSON, texte dans la langue affichée, diagramme SVG ou PNG (avec titre et légende), tricot en PNG,
   ou en SVG pour une pièce à plat (`doc/RENDU.md`) ; « Imprimer, PDF… » passe par l'impression du navigateur (ouvrage en volume, texte, puis le diagramme de chaque pièce, en feuilles s'il est grand).

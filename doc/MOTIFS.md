@@ -56,8 +56,10 @@ frise d'un patron se garde ainsi, puis se pose sur un autre ouvrage.
 - une pièce qui part des mailles d'une autre en prolonge le motif : second côté du devant, manches d'un raglan, pied d'une
   chaussette. Les manches réunies par un empiècement se calent sur lui. Là où les nombres de mailles ne le permettent pas, le
   saut est annoncé ;
-- une frise ne va que sur les pièces qui ont leur propre montage ; sur un pull cousu, celle des
-  manches part de leurs propres côtes.
+- une frise ne va que sur les pièces qui ont leur propre montage ; sur un pull cousu, celle des manches
+  part de leurs propres côtes.
+
+Dans toutes les poses :
 
 - **Seuls les fils changent, jamais les points.** Les mailles glissées, rabattues ou en attente gardent le leur ; le fond du
   motif efface un motif posé avant.
