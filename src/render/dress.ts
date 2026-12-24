@@ -58,6 +58,8 @@ const BORDER = 0.2;
 const CAPE = 0.7;
 /** Tour de buste d'un adulte, en cm. */
 const ADULT = 92;
+/** Un col se rabat sur lui-meme a partir de cette hauteur, en cm ; plus bas, il reste dresse. */
+const FOLDED = 12;
 /** Poids : un pull tient aux epaules et pend. */
 const WEIGHT = 0.01;
 
@@ -392,8 +394,11 @@ class Fitting {
   body!: Body;
   readonly k: number;
 
-  constructor(p: Pattern, fabrics: readonly Fabric[], k: number, upright: boolean, seams: readonly Seam[]) {
-    this.k = k;
+  /** Les grands cols se rabattent. */
+  private readonly folds: boolean;
+
+  constructor(p: Pattern, fabrics: readonly Fabric[], k: number, upright: boolean, seams: readonly Seam[], folds: boolean) {
+    [this.k, this.folds] = [k, folds];
     const sewn = upright ? panels(p, fabrics) : undefined;
     let offset = 0;
     const open = sewn || !upright ? undefined : [trunk(fabrics), opening(fabrics)];
@@ -528,18 +533,19 @@ class Fitting {
     return rim.length === 0 ? undefined : (angle) => rim.reduce((a, b) => (Math.cos(b.a - angle) > Math.cos(a.a - angle) ? b : a)).p;
   }
 
-  /** Raccorde un tube deja enfile au bord penche ou il est reuni, par son montage ou son dernier rang : ce rang vient sur ce bord, le reste le rejoint peu a peu. */
+  /** Raccorde un tube deja enfile au bord penche ou il est reuni, par son montage ou son dernier rang : ce rang vient sur ce bord, le reste le suit de moins en moins. */
   fair(part: Part): void {
     const { tube, offset } = part;
-    const rim = tube && this.rim(part);
-    if (!rim) return;
+    if (!tube) return;
     const high = tube.height.reduce((a, b) => Math.max(a, b), 1);
-    const pairs = this.tied(part, (o) => o.placed);
-    const own = pairs.reduce((sum, [q]) => sum + tube.height[q - offset]!, 0) / pairs.length;
+    const rim = this.tied(part, (o) => o.placed).map(([i, j]) => ({ a: tube.angle[i - offset]!, h: tube.height[i - offset]!, away: add(this.where(j), this.where(i), -1) }));
+    if (rim.length === 0) return;
+    const own = rim.reduce((sum, { h }) => sum + h, 0) / rim.length;
     for (let i = 0; i < tube.angle.length; i++) {
+      // Toute la colonne se deplace avec sa maille du bord : tiree vers elle, elle partirait froissee
+      const { away } = rim.reduce((a, b) => (Math.cos(b.a - tube.angle[i]!) > Math.cos(a.a - tube.angle[i]!) ? b : a));
       const share = Math.max(0, 1 - Math.abs(tube.height[i]! - own) / high);
-      const p = add(this.where(offset + i), add(rim(tube.angle[i]!), this.where(offset + i), -1), share);
-      this.shape.at.set(this.outside(p, this.meets[offset + i]!).p, 3 * (offset + i));
+      this.shape.at.set(this.outside(add(this.where(offset + i), away, share), this.meets[offset + i]!).p, 3 * (offset + i));
     }
   }
 
@@ -713,6 +719,42 @@ class Fitting {
     part.placed = true;
   }
 
+  /**
+   * Grand col deja en place, reuni a l'encolure par ses mailles `seam` : sa moitie libre se rabat dehors sur l'autre, dont chaque maille tient la
+   * sienne, et se dessine dessus. Un col chale, plus etroit aux deux bouts qui se croisent, n'y est pas plie : le pli monte de la vers la nuque.
+   */
+  fold(part: Part, { x, y }: { x: Float64Array; y: Float64Array }, seam: readonly number[]): void {
+    const { offset, f } = part;
+    const [side, height] = middle(seam.map((i) => this.where(offset + i)));
+    const { armpit, shoulderLeft } = this.body.at;
+    if (!this.folds || /capuche|hood/i.test(f.piece) || height < armpit * this.k || Math.abs(side) > 0.4 * shoulderLeft[0] * this.k) return;
+    /** Distance de chaque maille a l'encolure, et mailles de chaque colonne. */
+    const far = y.map((h, i) => seam.reduce((m, j) => Math.min(m, Math.hypot(x[j]! - x[i]!, y[j]! - h)), Infinity));
+    const columns = new Map<number, number[]>();
+    x.forEach((at, i) => {
+      const own = columns.get(Math.round(at));
+      if (own) own.push(i);
+      else columns.set(Math.round(at), [i]);
+    });
+    const around = (c: number): number[] => [c - 1, c, c + 1].flatMap((q) => columns.get(q) ?? []);
+    const wide = new Map([...columns.keys()].map((c) => [c, around(c).reduce((m, i) => Math.max(m, far[i]!), 0)]));
+    const [high, ...ends] = [Math.max(...wide.values()), wide.get(Math.min(...wide.keys()))!, wide.get(Math.max(...wide.keys()))!];
+    if (high < FOLDED * this.k) return;
+    const low = Math.max(...ends) < high / 2 ? Math.max(...ends) : 0;
+    const crease = (c: number): number => wide.get(c)! - (high / 2) * Math.max(0, (wide.get(c)! - low) / (high - low));
+    x.forEach((at, i) => {
+      const c = Math.round(at);
+      const over = far[i]! - crease(c);
+      if (over <= 0) return;
+      const off = (j: number): number => Math.hypot(x[j]! - at, far[j]! - (crease(c) - over));
+      const j = around(c).filter((q) => far[q]! <= crease(Math.round(x[q]!))).reduce((a, b) => (off(b) < off(a) ? b : a));
+      for (const m of [this.shape.at, this.shape.u, this.shape.v]) m.copyWithin(3 * (offset + i), 3 * (offset + j), 3 * (offset + j) + 3);
+      for (let q = 3 * (offset + i); q < 3 * (offset + i) + 3; q++) this.shape.v[q]! *= -1;
+      this.ties.push([offset + j, offset + i]);
+      this.under[offset + i] = UNDER * Math.min(1, over / 2); // retournee, elle s'enfonce vers le dehors
+    });
+  }
+
   /** Pose une piece a plat contre ses voisines deja en place : le long d'un bord, sinon d'un seul bloc. */
   lay(part: Part, onto: (o: Part) => boolean = () => true): void {
     const pairs = this.tied(part, (o) => o.placed && onto(o));
@@ -730,6 +772,7 @@ class Fitting {
       const rim = pairs.filter(([i]) => row(i) === own);
       if (rim.length <= 10 || new Set(rim.map(([i]) => i)).size <= 0.6 * n) continue;
       this.edge(part, sheet, rim, way);
+      this.fold(part, sheet, rim.map(([i]) => i - offset));
       return;
     }
     const local = (i: number): V => [sheet.x[i - offset]!, sheet.y[i - offset]!, 0];
@@ -768,11 +811,11 @@ function rings(f: Fabric): { first: number; last: number; most: number } {
   return { first: counts[0] ?? 0, last: f.live.length || (counts[counts.length - 1] ?? 0), most: Math.max(...counts) };
 }
 
-export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seams: readonly Seam[] = []): Outfit {
+export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seams: readonly Seam[] = [], folds = true): Outfit {
   const sewn = stand === 'torso' ? panels(p, fabrics) : undefined;
   const sts = gauge(p, sewn);
   const k = sts / 10;
-  const fit = new Fitting(p, fabrics, k, stand === 'torso', seams);
+  const fit = new Fitting(p, fabrics, k, stand === 'torso', seams, folds && stand === 'torso');
   const { parts } = fit;
   const tubes = parts.filter((q) => q.tube).sort((a, b) => b.mesh.points.length - a.mesh.points.length);
   const main = tubes[0] as Part;
@@ -886,7 +929,9 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
       // Reunie au milieu du corps et non sur un cote : un col tricote a plat puis referme par une couture, dresse autour du cou
       if (Math.abs(side) < 0.4 * body.at.shoulderLeft[0]) {
         fit.follow(q, spine, -1, PART.torso | PART.head);
+        const seam = fit.tied(q, (o) => o.placed).map(([i]) => i - q.offset);
         fit.fair(q);
+        fit.fold(q, { x: q.tube.angle.map((a, i) => a * q.tube!.radius[i]!), y: q.tube.height }, seam);
         continue;
       }
       if (tall(q) < BORDER * rings(q.f).most) continue; // bordure d'emmanchure : elle suivra le bord
@@ -1376,9 +1421,9 @@ export class Dressing {
   private readonly onward: readonly ReadonlyMap<number, 1 | -1>[];
 
   constructor(p: Pattern, fabrics: readonly Fabric[], stand: Stand | undefined, flat = false) {
-    const once = stand ? dress(p, fabrics, stand) : alone(fabrics[0] as Fabric);
+    const once = stand ? dress(p, fabrics, stand, [], !flat) : alone(fabrics[0] as Fabric);
     const both = stand === 'torso' ? twin(p, fabrics, once) : undefined;
-    const outfit = both ? dress(both.pattern, both.fabrics, 'torso', both.seams) : once;
+    const outfit = both ? dress(both.pattern, both.fabrics, 'torso', both.seams, !flat) : once;
     this.outfit = flat ? laid(outfit) : outfit;
     this.fabrics = both?.fabrics ?? fabrics;
     this.shows = both?.shows ?? [...fabrics.keys()];

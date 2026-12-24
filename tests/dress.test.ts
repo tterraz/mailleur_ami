@@ -521,21 +521,28 @@ test('maille tiree a travers le corps : ramenee d\'abord ou elle etait, puis lib
   assert.ok(out && out[1] < -5, `encore ramenee apres vingt tours : ${rest[19]!.join(' ')}`);
 });
 
-test('grand col tricote a plat puis referme par une couture : dresse au milieu, pas enfile sur un bras', () => {
-  const jersey = (times: number): object => ({ repeat: [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }], times });
+const jersey = (times: number): object => ({ repeat: [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }], times });
+
+/** Pull sans manches, et un col releve sur l'encolure, a plat ; `closed` : ses deux bouts cousus ensemble. */
+function collared(rows: object[], closed: boolean): Pattern {
   const off = { row: [{ st: 'bo', until: 0 }] };
   const panel = (name: string): object => ({ name, construction: 'flat', castOn: { n: 46 }, rows: [jersey(34), off] });
   const sew = (a: object, b: object): object => ({ join: 'sew', a, b });
   const side = (of: string, take: string, n: number, more: object = {}): object => ({ take, of, n, ...more });
-  const p = { ...bonnet, title: 'Modele 13', notes: '', pieces: [panel('Dos'), panel('Devant'),
-    { name: 'Col', construction: 'flat', start: ['Dos', 'Devant'].map((of) => side(of, 'top-edge', 26, { after: 10, bindOffs: true })), rows: [jersey(12), off] },
+  const times = (rows[0] as { times?: number }).times ?? 0;
+  return { ...bonnet, title: 'Modele 13', notes: '', pieces: [panel('Dos'), panel('Devant'),
+    { name: 'Col', construction: 'flat', start: ['Dos', 'Devant'].map((of) => side(of, 'top-edge', 26, { after: 10, bindOffs: true })), rows: [...rows, off] },
   ], joins: [
     sew(side('Dos', 'left-edge', 44, { rows: [1, 44] }), side('Devant', 'right-edge', 44, { rows: [1, 44] })),
     sew(side('Dos', 'right-edge', 44, { rows: [1, 44] }), side('Devant', 'left-edge', 44, { rows: [1, 44] })),
     sew(side('Dos', 'top-edge', 10, { after: 0, bindOffs: true }), side('Devant', 'top-edge', 10, { after: 36, bindOffs: true })),
     sew(side('Dos', 'top-edge', 10, { after: 36, bindOffs: true }), side('Devant', 'top-edge', 10, { after: 0, bindOffs: true })),
-    sew(side('Col', 'left-edge', 24), side('Col', 'right-edge', 24)),
+    ...(closed ? [sew(side('Col', 'left-edge', 2 * times), side('Col', 'right-edge', 2 * times))] : []),
   ] } as unknown as Pattern;
+}
+
+test('grand col tricote a plat puis referme par une couture : dresse au milieu, pas enfile sur un bras', () => {
+  const p = collared([jersey(12)], true);
   const { volume, fabrics } = solid(p, 'torso');
   const meshes = fabrics.map((f) => buildMesh(f, f.construction === 'round'));
   const first = meshes.map((_, i) => meshes.slice(0, i).reduce((n, m) => n + m.points.length, 0));
@@ -547,6 +554,41 @@ test('grand col tricote a plat puis referme par une couture : dresse au milieu, 
     const gap = far(place(volume, first[i]! + meshes[i]!.ofLoop[l]!), place(volume, first[j]! + meshes[j]!.ofLoop[m]!));
     assert.ok(gap < 3, `${fabrics[i]!.piece} et ${fabrics[j]!.piece} : ${gap}`);
   }
+});
+
+/** Par colonne du col, depuis sa maille de l'encolure : distance de la maille du bord libre, et de la plus eloignee. */
+function columns(p: Pattern, flat = false): { gap: number; tall: number }[] {
+  const { volume, fabrics } = solid(p, 'torso', flat);
+  const meshes = fabrics.map((f) => buildMesh(f, f.construction === 'round'));
+  const [f, mesh] = [fabrics[2]!, meshes[2]!];
+  const first = meshes[0]!.points.length + meshes[1]!.points.length;
+  const up = new Map(mesh.links.filter((l) => l.dy !== 0).map((l) => [l.a, l.b]));
+  return f.start.map((l) => {
+    const own = [mesh.ofLoop[l]!];
+    for (let i = up.get(own[0]!); i !== undefined; i = up.get(i)) own.push(i);
+    const at = own.map((i) => place(volume, first + i));
+    return { gap: far(at[0]!, at.at(-1)!), tall: Math.max(...at.map((q) => far(q, at[0]!))) };
+  });
+}
+
+test('grand col : rabattu sur lui-meme jusqu\'a l\'encolure ; etale au sol, deplie', () => {
+  // 60 rangs de jersey : 44 largeurs de maille, donc 22 rabattues
+  const p = collared([jersey(30)], true);
+  for (const { gap, tall } of columns(p)) {
+    assert.ok(gap < 5, `bord libre a ${gap} de l'encolure`);
+    close(tall, 20, 4, 'pli');
+  }
+  const flat = columns(p, true);
+  assert.ok(flat.every(({ gap }) => gap > 35), 'col plie au sol');
+});
+
+test('col chale : rabattu dans la nuque, a plat aux deux bouts', () => {
+  // Rangs raccourcis, une maille de plus a chaque fois de chaque cote, puis quelques rangs entiers
+  const short = Array.from({ length: 33 }, (_, i) => ({ row: [{ st: i % 2 === 0 ? 'p' : 'k', n: 16 + i }], turn: true }));
+  const own = columns(collared([{ row: [{ st: 'k', n: 34 }], turn: true }, ...short, { row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }, jersey(6)], false));
+  const middle = own[26]!;
+  assert.ok(middle.gap < 0.35 * middle.tall && middle.tall > 10, `milieu : bord libre a ${middle.gap}, pli a ${middle.tall}`);
+  for (const { gap, tall } of [own[0]!, own.at(-1)!]) close(gap, tall, 0.5, 'bout plie');
 });
 
 test('gilet commence par les epaules : corps ouvert devant sous le dos et les devants, deux manches, bande le long des bords', () => {

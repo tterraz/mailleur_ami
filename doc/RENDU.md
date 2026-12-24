@@ -137,7 +137,12 @@ copie reprend l'autre groupe de mailles en attente, ou se coud en miroir à l'au
 cliquer une de ses mailles choisit celle de la première, et le patron n'est pas modifié. Même chose pour une bordure d'emmanchure.
 
 Poncho en deux panneaux (`draped`, 4898) : réunis aux deux épaules seulement, sans manches, aussi larges en haut qu'en bas ; les bras restent
-dessous, les côtés ouverts. Le col montant est dressé, pas rabattu ; les attaches ne sont pas dessinées.
+dessous, les côtés ouverts. Les attaches ne sont pas dessinées.
+
+Grand col (`fold`, plus de `FOLDED` = 12 cm, tricoté à part) : sa moitié libre est rabattue dehors, chaque maille tenue par celle qu'elle couvre et
+dessinée au-dessus, comme un fond de poche (poncho 4898, col châle de Léopold). Un col châle est plus étroit aux deux bouts, qui se croisent :
+ils restent à plat, et le pli monte de là jusqu'à la moitié du col dans la nuque. Une capuche, d'après son nom, reste dressée ; étalé au sol,
+le col est déplié. Un col tricoté à la suite de l'empiècement, dans la même pièce, n'est pas rabattu.
 
 Un col ou une bordure dont la fin n'est pas lue n'empêche pas de montrer l'ouvrage (`readable`) : il est dessiné jusqu'où il est lu (DK847 : la
 bordure se répète par 12 mailles + 6, ce qui ne tombe pas juste dans trois de ses six tailles ; faute du patron).
@@ -180,6 +185,9 @@ graphique ou sur tablette.
 - **Dessous de bras greffé** (empiècement rond et raglan de bas en haut) : le fil saute les mailles en attente, et les deux mailles qu'il relie
   ne sont pas voisines (`apart`). Liées comme deux mailles ordinaires, elles fronçaient l'aisselle et y ouvraient un trou. Écart le plus grand entre
   mailles voisines, 50 poses de base : 7,3 → 1,3. Si une autre pièce reprend les mailles en attente (pouce, manche de haut en bas), la liaison reste.
+- **Grand col** : la hauteur d'une maille au-dessus de l'encolure est sa distance à la couture, non un écart vertical : dépliée, une bande longue et
+  étroite se courbe, et des bordures de 11 rangs passaient pour de grands cols. Au départ, `fair` déplace chaque colonne d'un bloc : tirée vers
+  la maille du bord, elle partait froissée ; dressé, le col se redéployait, plié il restait en accordéon, à la moitié de sa hauteur.
 - **Creux** : l'étirement ne les montre pas. Compter les liaisons où les normales de deux mailles voisines se rapprochent de plus de 15°.
 - **Talon rapporté** (chaussette depuis la pointe) : le fil de récupération retiré, les mailles du dessous et du dessus ne se tiennent plus (`opened`) ;
   laissées liées, le talon ne pouvait pas prendre sa poche. Il se place d'après ces mailles, non d'après leur rang, qui fait tout le tour.
