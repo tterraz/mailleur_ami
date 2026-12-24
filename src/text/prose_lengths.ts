@@ -1,6 +1,10 @@
 // Longueurs que le patron laisse au choix (« 1.5 inches less than desired sleeve length ») : demandees a l'utilisateur, avec une
-// valeur de depart quand il y en a une sure.
+// valeur de depart quand il y en a une sure. Envergure d'un chale qui part du milieu de son grand bord.
 
+import { isItemRepeat } from '../model/pattern.ts';
+import type { Item } from '../model/pattern.ts';
+import { stitch } from '../model/stitches.ts';
+import { flat } from './halves.ts';
 import { LENGTH } from './prose_lexicon.ts';
 import { LENGTHS, SLEEVE_CM } from './prose_lengths_lexicon.ts';
 import type { LengthWords } from './prose_lengths_lexicon.ts';
@@ -11,6 +15,8 @@ import type { AskedLength } from './read.ts';
 const cm = (text: string): number => centimetres(LENGTH.exec(text) as RegExpExecArray);
 const tenth = (x: number): number => Math.round(x * 10) / 10;
 const shown = (x: number): string => String(tenth(x)).replace('.', ',');
+/** Mailles du bord ou chercher l'augmentation d'une lisiere. */
+const EDGE = 4;
 
 export abstract class ProseLengths extends ProseShawl {
   protected readonly asked: AskedLength[] = [];
@@ -68,4 +74,48 @@ export abstract class ProseLengths extends ProseShawl {
     }
     return undefined;
   }
+
+  // ----- Envergure -----
+
+  override untilMeasure(text: string, unit: number, done: number): number | undefined {
+    const m = this.ln.across.exec(text);
+    return m ? this.span(m[1] as string, unit) : super.untilMeasure(text, unit, done);
+  }
+
+  /**
+   * Repetitions a ajouter pour l'envergure `text`. Le chale part du milieu de son grand bord et augmente aux deux lisieres et de
+   * part et d'autre du milieu : chaque lisiere, en biais, fait la moitie du grand bord. Undefined pour une autre forme.
+   */
+  private span(text: string, unit: number): number | undefined {
+    const d = this.current();
+    const sts = this.stitchesPer10();
+    const f = this.knit(d);
+    const n = f.rows.length;
+    const [now, before] = [f.rows[n - 1]?.count, f.rows[n - 1 - unit]?.count];
+    if (this.rows === undefined || sts === undefined || now === undefined || before === undefined || now <= before || d.piece.construction !== 'flat') return undefined;
+    if (!this.rowsIn(d).slice(-unit).some((r) => fourWays(r.row))) return undefined;
+    const start = f.start.length;
+    // chaque quart des augmentations ecarte la lisiere de la verticale
+    const side = (k: number): number => Math.hypot((n + k * unit) * 10 / (this.rows as number), (now + k * (now - before) - start) / 4 * 10 / sts);
+    const wide = (k: number): number => 2 * side(k) + start * 10 / sts;
+    const wanted = cm(text);
+    let k = 0;
+    while (Math.abs(wide(k + 1) - wanted) < Math.abs(wide(k) - wanted)) k++;
+    this.report('warning', 'span', `« ${text} » d'envergure = ${k} répétitions de plus : ${shown(wide(k))} cm sur ${shown(side(k))} de profondeur, d'après l'échantillon`);
+    return k;
+  }
+}
+
+/** Rang qui augmente a ses deux lisieres et de part et d'autre des marqueurs du milieu. */
+function fourWays(row: readonly Item[]): boolean {
+  const grows = (i: Item | undefined): boolean => i !== undefined && !isItemRepeat(i) && (stitch(i.st)?.consumes ?? 1) < (stitch(i.st)?.outputs.length ?? 0);
+  const marks = row.flatMap((i, k) => (!isItemRepeat(i) && i.st === 'sm' ? [k] : []));
+  const [a, b] = [marks[0], marks.at(-1)];
+  if (a === undefined || b === undefined) return false;
+  const ends = [row.slice(0, a), row.slice(b + 1)];
+  return grows(row[a - 1]) && grows(row[b + 1]) && ends.every((x, k) => {
+    const plain = x.filter((i) => !isItemRepeat(i));
+    const near = k === 0 ? plain.slice(0, EDGE) : plain.slice(-EDGE);
+    return x.length > 1 && near.filter(grows).length > 0 && flat(near).length > 1;
+  });
 }

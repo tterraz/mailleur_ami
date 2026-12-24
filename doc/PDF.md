@@ -481,6 +481,10 @@ rend les valeurs choisies, par ligne. Valeur de départ, signalée par un averti
 Les rangs déjà tricotés dans la pièce sont déduits. S'ils dépassent la longueur, rien n'est ajouté et le message dit ce que la pièce
 mesurera. Changer la longueur garde l'avancement du mode « Suivre ».
 
+**Envergure** (« répéter jusqu'à 100 cm de large ») : seulement pour un châle qui part du milieu de son grand bord et augmente aux deux
+lisières et de part et d'autre du milieu. Chaque lisière, en biais, fait la moitié du grand bord ; sa longueur vient de l'échantillon.
+Pour une autre forme, le nombre de répétitions reste à donner.
+
 ### Façons de faire au choix
 
 `forksOf` (`prose_ways.ts`) parcourt le texte avant la lecture. Une ligne qui annonce une autre façon de faire ouvre un passage ;
@@ -503,7 +507,7 @@ Une tournure nouvelle s'ajoute dans les tables `PROSE` (reconnaître) `EDGE` (bo
 `HEM` (ourlets, i-cord) en tête de `prose_hem.ts`, `RING`, `COLOUR`, `YOKE` (tours, jacquard, empiècement) en tête de `prose_ring.ts`,
 `prose_colour.ts`, `prose_yoke.ts`, `MARKS` (diminutions à des marqueurs) en tête de `prose_marks.ts`, `TOP` (pull de haut en bas) en tête de `prose_topdown.ts`,
 `ZONES` (panneaux entre marqueurs) de `prose_zones_lexicon.ts`, `SHOULDERS` (corps séparé, épaules) de `prose_shoulders_lexicon.ts`,
-`PATTERN` (motif par ses rangs, pouce) de `prose_pattern_lexicon.ts`, `GIVEN` (passages entre étoiles) en tête de `prose_given.ts`, `SPLIT` (bas séparé) de `prose_split_lexicon.ts`, `FLOW` (tours depuis un marqueur, encolure en V) de `prose_flow_lexicon.ts`, `WAYS` (façons de faire) de `prose_ways_lexicon.ts`, `SHAWL` (col châle) de `prose_shawl_lexicon.ts`, `LENGTHS` (longueurs au choix) de `prose_lengths_lexicon.ts`, `POINTS`, `PHRASES`, `WORDS` (NORO) de `noro.ts`.
+`PATTERN` (motif par ses rangs, pouce) de `prose_pattern_lexicon.ts`, `GIVEN` (passages entre étoiles) en tête de `prose_given.ts`, `SPLIT` (bas séparé) de `prose_split_lexicon.ts`, `FLOW` (tours depuis un marqueur, encolure en V) de `prose_flow_lexicon.ts`, `WAYS` (façons de faire) de `prose_ways_lexicon.ts`, `SHAWL` (col châle) de `prose_shawl_lexicon.ts`, `LENGTHS` (longueurs au choix, envergure) de `prose_lengths_lexicon.ts`, `POINTS`, `PHRASES`, `WORDS` (NORO) de `noro.ts`.
 
 ## Ajouter une règle
 
@@ -532,7 +536,7 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 | Chaussettes Galt, quatre tailles, trois fils | les deux versions entières (de la jambe à la pointe, de la pointe à la jambe) : tous les nombres de mailles annoncés retrouvés | rien ; hauteur de la jambe de la seconde au choix, celle de la première par défaut |
 | Pull Bernat, de haut en bas (jamais vu), six tailles | en entier dans cinq tailles : empiècement, corps, manche, col | XL : le patron se contredit (52 mailles en attente d'un côté, 54 de l'autre) : signalé ; seconde manche non écrite |
 | Raglan Søstrene Grene, de bas en haut (jamais vu), trois tailles | tout, sans erreur : corps, deux manches, réunion, raglans, col ; tous les nombres annoncés retrouvés, diminutions du raglan comprises (elles tombent juste dans les trois tailles) | une diminution sur deux annoncée « après » un marqueur que suit la seule maille du raglan : faite avant lui, signalé ; hauteur du col laissée au choix : 3 cm ; couture des dessous de bras, que le patron ne mentionne pas |
-| Châle Cascade A458 (jamais vu) | en entier | nombre de répétitions, « 53” ou la taille voulue » : 1 phrase |
+| Châle Cascade A458 (jamais vu) | en entier | rien ; répétitions calculées d'après l'envergure de 53” |
 | Léopold, raglan à col V, français et anglais (jamais vu), 18 tailles | tout, dans les deux langues : empiècement, corps droit ou cintré, deux manches, bordure d'encolure ou col châle (au choix) ; largeurs entre marqueurs et mailles des manches retrouvées ; sans erreur dans treize tailles | cinq tailles (M, M+, L+, XXL, 3XL+) : le patron se contredit, ses manches n'ont pas assez de tours pour leurs diminutions : une erreur ; le corps cintré n'a la hauteur du corps droit que dans une taille (XL+), signalé ; aucun rabattage dit ; anglais : « jusqu'au marqueur » pour « une maille avant », signalé |
 | Pull à torsades Cascade DK847 (jamais vu), six tailles | manche, dos et devant entiers, torsades, trous, encolures et épaules compris (chaque côté finit à zéro maille dans les six tailles) ; col relié à l'encolure ; coutures des épaules, de la manche et des côtés | trous trop près de l'encolure ou des épaules : non faits, signalés ; M, L et 2XL : le rang de diminutions du col ne tombe pas juste (156 et 168 mailles pour un multiple de 12 plus 6), le patron se contredit : signalé |
 | Châle à dentelle Cascade DK834 (jamais vu) | en entier, sans erreur : son diagramme dessiné corrige les rangs 9 et 13 du texte, faux dès que le motif se répète ; bordure reliée, elle prend les 301 mailles du châle en 602 rangs | rien |

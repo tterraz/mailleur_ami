@@ -1,4 +1,4 @@
-// Longueurs laissees au choix par le patron (patrons inventes).
+// Longueurs laissees au choix par le patron, et envergure d'un chale (patrons inventes).
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -74,4 +74,28 @@ Rabattre toutes les mailles.
 `);
   assert.deepEqual(errors(d), []);
   assert.deepEqual(d.asked, [{ line: 6, label: 'Longueur de manche', cm: 43 }]);
+});
+
+const SHAWL = `Gauge: 16 sts x 24 rows = 10 cm
+### Body
+CO 9 sts.
+Row 1 (RS): K2, yo, k2, yo, pm, k1, pm, yo, k2, yo, k2.
+Row 2 (WS): Purl.
+Row 3: K2, yo, k to marker, yo, sm, k1, sm, yo, k to last 2 sts, yo, k2.
+Row 4: Purl.
+Repeat Body Rows 3-4 until 100 cm across or desired size.
+Bind off.
+`;
+
+test('chale parti du milieu du bord : repetitions d\'apres l\'envergure', () => {
+  const d = open(SHAWL);
+  assert.deepEqual(errors(d), []);
+  const span = Number(/répétitions de plus : ([\d,]+) cm/.exec(said(d, 'span'))?.[1]?.replace(',', '.'));
+  assert.ok(Math.abs(span - 100) < 2, `${span} cm`);
+  assert.equal((rows(d) as number) % 2, 1); // rangs par deux, et le rabattage
+});
+
+test('envergure d\'une autre forme : nombre de repetitions toujours demande', () => {
+  const d = open(SHAWL.replace(/yo, (pm|sm), k1, (pm|sm), yo/g, '$1, k1, $2'));
+  assert.ok(errors(d).includes('measure'));
 });

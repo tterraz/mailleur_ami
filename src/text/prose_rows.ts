@@ -202,6 +202,11 @@ export abstract class ProseRows extends Reader {
     return r.rows;
   }
 
+  /** Mailles pour 10 cm du premier echantillon. */
+  protected stitchesPer10(): number | undefined {
+    return this.swatches[0]?.sts;
+  }
+
   protected done(): number {
     return this.doneOf(this.current());
   }

@@ -1,4 +1,4 @@
-// Tournures des longueurs que le patron laisse au choix.
+// Tournures des longueurs que le patron laisse au choix, et des mesures d'un chale.
 
 import { LENGTH } from './prose_lexicon.ts';
 
@@ -12,6 +12,8 @@ export interface LengthWords {
   foot: RegExp;
   /** « until work measures 7” total », dans la jambe d'une autre version : (1). */
   whole: RegExp;
+  /** « until 53” across » : l'envergure. */
+  across: RegExp;
   /** `n` rangs de plus, comme les precedents. */
   even: (n: number, round: boolean) => string;
 }
@@ -23,6 +25,7 @@ export const LENGTHS: Record<'en' | 'fr', LengthWords> = {
     leg: /\b(?:leg|ankle|cuff)\b/i,
     foot: /\b(?:foot|sole)\b/i,
     whole: new RegExp(String.raw`\buntil\s+(?:the\s+)?(?:work|leg|sock|piece)\s+measures\s+(${L})\s+total\b`, 'i'),
+    across: new RegExp(String.raw`\buntil\s+(?:(?:the\s+)?(?:shawl|piece|work|it)\s+(?:is|measures)\s+)?(${L})\s+(?:across|wide)\b`, 'i'),
     even: (n, round) => `Work even for ${n} ${round ? 'rounds' : 'rows'}.`,
   },
   fr: {
@@ -31,6 +34,7 @@ export const LENGTHS: Record<'en' | 'fr', LengthWords> = {
     leg: /\b(?:jambe|cheville|tige)/i,
     foot: /\b(?:pied|semelle)/i,
     whole: new RegExp(String.raw`\bjusqu['’]à\s+ce\s+que\s+(?:la\s+|le\s+|l['’])?(?:ouvrage|jambe|travail)\s+mesure\s+(${L})\s+(?:au|en)\s+(?:total|tout)`, 'i'),
+    across: new RegExp(String.raw`\bjusqu['’]à\s+(?:ce\s+que\s+(?:le\s+ch[âa]le|l['’]ouvrage)\s+mesure\s+)?(${L})\s+(?:d['’]envergure|de\s+large)`, 'i'),
     even: (n, round) => `Tricoter ${n} ${round ? 'tours' : 'rangs'} droit.`,
   },
 };

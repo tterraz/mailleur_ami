@@ -5,6 +5,7 @@
 
 import { isRepeat } from '../model/pattern.ts';
 import type { Item, RowBlock } from '../model/pattern.ts';
+import { key } from './lexicon.ts';
 import type { Lang } from './lexicon.ts';
 import { findPhrase } from './phrases.ts';
 import { HEEL, LENGTH, STITCHES } from './prose_lexicon.ts';
@@ -191,10 +192,18 @@ class ProseReader extends ProseLengths {
     else this.sentence(s);
   }
 
+  /** « Repeat Body Rows 1-4 » dans la section « Body », dont les rangs n'ont que leur numero : « Repeat Rows 1-4 ». */
+  private ownRows(s: string): string {
+    const prefix = this.re.rep.exec(s)?.[1]?.trim();
+    if (!prefix || !this.section || key(prefix) !== key(this.section.replace(/\s*:\s*$/, '')) || !this.started) return s;
+    if ([...this.current().labels.keys()].some((x) => x.startsWith(`${key(prefix)} `))) return s;
+    return s.replace(new RegExp(`\\b${prefix}\\s+`), '');
+  }
+
   /** Une phrase hors d'un rang ; faux si elle ne donne rien a tricoter. */
   protected sentence(s: string): void {
     const { p } = this;
-    s = this.formed(s);
+    s = this.ownRows(this.formed(s));
     if (p.verb.test(s) || this.re.rep.test(s)) this.sweep();
     if (this.yarnStep(s, (rest) => this.sentence(rest))) return;
     if (this.started && !this.re.rep.test(s) && this.along(s)) return;
