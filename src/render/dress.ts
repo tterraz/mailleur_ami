@@ -70,8 +70,8 @@ const REACH = 30;
 const WEIGHT = 0.01;
 
 const NAMES: [Stand, RegExp][] = [
-  ['foot', /chauss|\bsock|\bpied\b|\bfoot\b/i],
-  ['hand', /mouf|mitai|\bmitt|gant|glove/i],
+  ['foot', /chauss|\bsock|\bpied\b(?![- ]de[- ](?:poule|coq|puce))|\bfoot\b/i],
+  ['hand', /mouf|mitai|\bmitt|(?<!\p{L})gant|glove/iu],
   ['torso', /pull|gilet|raglan|sweater|cardigan|jumper|poncho|empi[eè]cement|yoke|d[ée]bardeur|\bvest/i],
   ['neck', /tour de cou|cowl|snood|\bcol\b/i],
   ['head', /bonnet|\bhat\b|beanie|bandeau|headband|b[ée]ret|toque/i],
@@ -91,14 +91,19 @@ function readable(fabrics: readonly Fabric[]): boolean {
     && f.start.length > 0 && f.start.every((l) => f.loops[l]?.origin));
 }
 
+/** Partie du corps que disent le titre et le nom des pieces ; `alone` : seul ouvrage du patron, dont le titre parle surement. */
+export function wornOn(p: Pattern, fabrics: readonly Fabric[], alone = true): Stand | undefined {
+  const named = (list: typeof NAMES): Stand | undefined => list.find(([, r]) => fabrics.some((f) => r.test(f.piece)))?.[0];
+  const title = NAMES.find(([, r]) => r.test(p.title ?? ''))?.[0];
+  return (alone ? title : undefined) ?? named(NAMES) ?? (fabrics.length > 1 ? named(PARTS) : undefined) ?? title;
+}
+
 /** Mannequin qui convient au patron, d'apres son titre et le nom de ses pieces ; il faut une piece en rond a enfiler, ou un dos et un devant
- * cousus. `alone` : seul ouvrage du patron, dont le titre parle surement. */
+ * cousus. */
 export function standFor(p: Pattern, fabrics: readonly Fabric[], alone = true): Stand | undefined {
   const sewn = panels(p, fabrics) ?? gathered(fabrics);
   if (!sewn && !fabrics.some((f) => f.construction === 'round') || !readable(fabrics)) return undefined;
-  const named = (list: typeof NAMES): Stand | undefined => list.find(([, r]) => fabrics.some((f) => r.test(f.piece)))?.[0];
-  const title = NAMES.find(([, r]) => r.test(p.title ?? ''))?.[0];
-  const stand = (alone ? title : undefined) ?? named(NAMES) ?? (fabrics.length > 1 ? named(PARTS) : undefined) ?? title;
+  const stand = wornOn(p, fabrics, alone);
   // Dos et devant cousus : un haut, meme si seul son col a un nom connu ; un bonnet ou une moufle en deux moities reste a plat
   if (sewn) return stand === undefined || stand === 'torso' || stand === 'neck' ? 'torso' : undefined;
   return stand !== 'torso' || (trunk(fabrics) && !fabrics.some(gaping)) ? stand : undefined;

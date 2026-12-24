@@ -15,11 +15,11 @@ const CARRIED = 10;
 /** Points sans fil de l'ouvrage : mailles reprises d'une autre piece, laissees en attente, tricotees sur un fil de recuperation. */
 const FREE: ReadonlySet<string> = new Set(['take', 'hold', 'waste']);
 
-/** Mailles tricotees avec chaque fil. */
-export function stitchesByYarn(fabrics: readonly Fabric[]): Map<string, number> {
+/** Mailles tricotees avec chaque fil ; `times` : nombre de fois ou chaque piece se tricote (`knitting`), une a defaut. */
+export function stitchesByYarn(fabrics: readonly Fabric[], times?: readonly number[]): Map<string, number> {
   const out = new Map<string, number>();
-  const add = (yarn = MAIN_YARN): void => void out.set(yarn, (out.get(yarn) ?? 0) + 1);
-  for (const f of fabrics) {
+  for (const [i, f] of fabrics.entries()) {
+    const add = (yarn = MAIN_YARN): void => void out.set(yarn, (out.get(yarn) ?? 0) + (times?.[i] ?? 1));
     for (const n of f.nodes) {
       if (FREE.has(n.st)) continue;
       for (const id of n.outputs) if (f.loops[id]?.kind !== 'slip') add(f.loops[id]?.yarn);
@@ -31,9 +31,9 @@ export function stitchesByYarn(fabrics: readonly Fabric[]): Map<string, number> 
 }
 
 /** Mailles derriere lesquelles passe chaque fil, dans les rangs a plusieurs couleurs ; `most` : fil coupe au-dela. */
-export function floatsByYarn(fabrics: readonly Fabric[], most: number): Map<string, number> {
+export function floatsByYarn(fabrics: readonly Fabric[], most: number, times?: readonly number[]): Map<string, number> {
   const out = new Map<string, number>();
-  for (const f of fabrics) {
+  for (const [at, f] of fabrics.entries()) {
     for (const r of f.rows) {
       const seen = new Map<string, number>(); // derniere maille de chaque fil
       r.nodes.forEach((id, i) => {
@@ -42,7 +42,7 @@ export function floatsByYarn(fabrics: readonly Fabric[], most: number): Map<stri
         if (!n || !loop || loop.kind === 'slip' || FREE.has(n.st)) return;
         const yarn = loop.yarn ?? MAIN_YARN;
         const passed = i - (seen.get(yarn) ?? i) - 1;
-        if (passed > 0 && passed <= most) out.set(yarn, (out.get(yarn) ?? 0) + passed);
+        if (passed > 0 && passed <= most) out.set(yarn, (out.get(yarn) ?? 0) + passed * (times?.[at] ?? 1));
         seen.set(yarn, i);
       });
     }
@@ -57,10 +57,10 @@ export function gaugeOf(doc: { pattern?: Pattern; rowsPer10?: number }): { sts: 
   return sts === undefined || rows === undefined ? undefined : { sts, rows };
 }
 
-/** Metres de chaque fil, fils flottants compris ; `gauge` : mailles et rangs pour 10 cm. */
-export function yardage(fabrics: readonly Fabric[], gauge: { sts: number; rows: number }): Map<string, number> {
+/** Metres de chaque fil, fils flottants compris ; `gauge` : mailles et rangs pour 10 cm ; `times` : comme `stitchesByYarn`. */
+export function yardage(fabrics: readonly Fabric[], gauge: { sts: number; rows: number }, times?: readonly number[]): Map<string, number> {
   const loop = ((BY_WIDTH * 10) / gauge.sts + (BY_HEIGHT * 10) / gauge.rows) / 2;
   const wide = 10 / gauge.sts;
-  const floats = floatsByYarn(fabrics, CARRIED / wide);
-  return new Map([...stitchesByYarn(fabrics)].map(([yarn, n]) => [yarn, ((n * loop + (floats.get(yarn) ?? 0) * wide) * SPARE) / 100]));
+  const floats = floatsByYarn(fabrics, CARRIED / wide, times);
+  return new Map([...stitchesByYarn(fabrics, times)].filter(([, n]) => n > 0).map(([yarn, n]) => [yarn, ((n * loop + (floats.get(yarn) ?? 0) * wide) * SPARE) / 100]));
 }

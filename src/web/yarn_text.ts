@@ -1,10 +1,8 @@
 // Longueur de fil estimee, en clair.
 
 import { MAIN_YARN } from '../edit/index.ts';
+import type { Knitting } from '../app/index.ts';
 import type { Pattern } from '../model/index.ts';
-
-/** Ouvrage decrit une fois et tricote deux : chaussettes, moufles. */
-const PAIR = /En faire deux/;
 
 export interface YarnNeed {
   yarn: string;
@@ -13,12 +11,18 @@ export interface YarnNeed {
   length: string;
 }
 
-export const isPair = (p: Pattern): boolean => PAIR.test(p.notes ?? '');
+/** Precision de l'estimation, d'apres de vrais patrons. */
+export const ROUGHLY = 'à 20 % près environ';
 
-/** Longueur de chaque fil, le principal d'abord ; pour la paire s'il y en a une. */
+/** Ce que compte la longueur : « Tout l'ouvrage, la paire ». */
+export function counted({ pair, sleeves, ways }: Knitting): string {
+  return ["Tout l'ouvrage", ...(pair ? ['la paire'] : []), ...(ways ? ['une seule façon de faire'] : []),
+    ...(sleeves ? ['ce qui est décrit pour une seule manche compté deux fois'] : [])].join(', ');
+}
+
+/** Longueur de chaque fil, le principal d'abord. */
 export function yarnNeeds(metres: ReadonlyMap<string, number>, p: Pattern): YarnNeed[] {
-  const times = isPair(p) ? 2 : 1;
   return [...metres].sort(([a], [b]) => (a === MAIN_YARN ? -1 : b === MAIN_YARN ? 1 : 0)).map(([yarn, m]) => ({
-    yarn, name: p.yarns?.[yarn]?.name ?? yarn, length: `${Math.max(10, Math.ceil((m * times) / 10) * 10).toLocaleString('fr-FR')} m`,
+    yarn, name: p.yarns?.[yarn]?.name ?? yarn, length: `${Math.max(10, Math.ceil(m / 10) * 10).toLocaleString('fr-FR')} m`,
   }));
 }

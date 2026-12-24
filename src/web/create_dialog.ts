@@ -1,14 +1,14 @@
 // Fenetre « Nouveau… » : rectangle, ou patron de base calcule d'apres un echantillon et des mesures.
 
-import { yardage } from '../app/index.ts';
+import { knitting, yardage } from '../app/index.ts';
 import { BASES, JERSEY, PLAIN, RIBS, TEXTURES, basePattern, newPattern } from '../base/index.ts';
 import type { Base, Gauge, Style, Texture, Values } from '../base/index.ts';
 import { EditRefused } from '../edit/index.ts';
 import { assemble } from '../model/index.ts';
-import type { Pattern } from '../model/index.ts';
+import type { Fabric, Pattern } from '../model/index.ts';
 import { byId, h } from './dom.ts';
 import { clearPreview, drawPreview } from './preview.ts';
-import { isPair, yarnNeeds } from './yarn_text.ts';
+import { ROUGHLY, yarnNeeds } from './yarn_text.ts';
 
 /** Attente avant de dessiner, pour ne pas le faire a chaque chiffre tape (ms). */
 const PAUSE = 150;
@@ -22,9 +22,11 @@ const middle = (base: Base): number => Math.floor(base.sizes.length / 2);
 const families = (): HTMLOptGroupElement[] => [...new Set(BASES.map((b) => b.family))].map((label) =>
   h('optgroup', { label }, ...BASES.filter((b) => b.family === label).map((b) => h('option', { textContent: b.title, value: b.id }))));
 
-function yarnNeeded(metres: ReadonlyMap<string, number>, p: Pattern): string {
+function yarnNeeded(p: Pattern, fabrics: readonly Fabric[], gauge: { sts: number; rows: number }): string {
+  const { times, pair } = knitting(p, fabrics);
+  const metres = yardage(fabrics, gauge, times);
   const each = yarnNeeds(metres, p).map(({ name, length }) => (metres.size > 1 ? `${name} ${length}` : length));
-  return `Fil${isPair(p) ? ' pour la paire' : ''} : environ ${each.join(', ')}. Estimation d'après l'échantillon : prévoir une marge.`;
+  return `Fil${pair ? ' pour la paire' : ''} : environ ${each.join(', ')}. Estimation d'après l'échantillon, ${ROUGHLY}.`;
 }
 
 export class CreateDialog {
@@ -155,7 +157,7 @@ export class CreateDialog {
     const { fabrics } = assemble(p);
     drawPreview(this.preview, fabrics, p.yarns, this.gauge());
     this.preview.classList.remove('stale');
-    this.yarn.textContent = this.chosen() ? yarnNeeded(yardage(fabrics, this.gauge()), p) : '';
+    this.yarn.textContent = this.chosen() ? yarnNeeded(p, fabrics, this.gauge()) : '';
   }
 
   private attempt(): Pattern | undefined {

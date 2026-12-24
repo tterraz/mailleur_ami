@@ -157,9 +157,16 @@ Une taille dont une mesure est corrigée à la main s'appelle « … modifiée �
 
 Les 10 % de plus couvrent montage, coutures et bouts. Les mailles rabattues comptent ; les mailles glissées, reprises, en
 attente ou sur un fil de récupération ne comptent pas. Le total est donné par fil, arrondi à la dizaine de mètres
-supérieure, et doublé pour une paire (chaussettes, mitaines, moufles).
+supérieure, pour l'ouvrage entier (`src/app/knitting.ts`) :
 
-C'est un ordre de grandeur : la formule ne tient compte ni du point, ni de la grosseur du fil. Prévoir une marge.
+- paire (« En faire deux », ou chaussette, mitaine, moufle lue une seule fois) : tout compte deux fois ;
+- manche ou bordure d'emmanchure décrite une seule fois : comptée deux fois, avec ce qui ne se relève que sur elle ;
+- deux façons de faire la même chaussette dans un patron : seule la plus grande compte.
+
+Une seconde manche se reconnaît à son nom (« (2) », « 2 », gauche et droite) ; rien n'est alors doublé.
+
+C'est un ordre de grandeur : la formule ne tient compte ni du point, ni de la grosseur du fil. Comparée à douze vrais
+patrons, elle est juste à 20 % près environ, ouvrage entier ; le jacquard n'est pas vérifié.
 
 ## D'où viennent les mesures
 
