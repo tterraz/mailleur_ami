@@ -16,6 +16,17 @@ header b { font-size: 17px; letter-spacing: .5px; }
 #title { flex: 1; min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header select, header button, summary { background: var(--dark2); color: #f6f3ee; border: 0; border-radius: 4px; padding: 4px 10px; }
 #ways { display: contents; }
+/* Grand ecran : une seule ligne ; si elle est trop pleine (panels.ts, fitHeader), des reglages replies, que le bouton montre
+   sur une ligne a part. Ecran etroit : fin de ce fichier. */
+@media (min-width: 900.02px) and (min-height: 500.02px) {
+  header select { max-width: min(14em, 15vw); text-overflow: ellipsis; }
+  header > *, #ways > label { flex: none; white-space: nowrap; }
+  header.measuring { flex-wrap: nowrap; min-width: 0; }
+  header:is(.measuring, :not(.open)) :is(.fold, #ways.fold) { display: none; }
+  header.tight.open:not(.measuring) { justify-content: flex-end; }
+  header.tight.open:not(.measuring)::after { content: ''; order: 1; flex-basis: 100%; }
+  header.tight .fold, header.tight .fold > label { order: 2; }
+}
 #export { position: relative; }
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
@@ -230,6 +241,7 @@ dialog button { border: 1px solid var(--line); border-radius: 4px; background: #
 /* Ecran etroit ou bas (telephone, tablette debout) : la page ne defile pas ; un volet a la fois, choisi par la barre du bas
    (panels.ts), pour qu'un doigt n'ait qu'un effet possible dans chacun. */
 #panels, #side-tabs, #motif-tabs, #menu-toggle { display: none; }
+body:not(.following) .tight #menu-toggle { display: block; }
 @media (max-width: 900px), (max-height: 500px) {
   html, body { overflow: hidden; overscroll-behavior: none; }
   body { grid-template-rows: auto minmax(0, 1fr) auto auto; }

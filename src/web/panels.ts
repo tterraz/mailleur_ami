@@ -6,6 +6,10 @@ import type { State, Store } from './store.ts';
 
 /** Volets : patron ecrit, vue du milieu, outils sous cette vue. */
 type Panel = 'text' | 'view' | 'side';
+/** Ecran etroit ou bas : meme condition que style.css. */
+const NARROW = window.matchMedia('(max-width: 900px), (max-height: 500px)');
+/** Reglages de l'en-tete a replier sous le bouton, le premier d'abord, quand la ligne deborde sur un grand ecran. */
+const FOLDABLE = ['#ways', 'label:has(#gauge)', 'label:has(#variants)', '#new', '#export', '#open'] as const;
 const VIEWS = { chart: 'Diagramme', fabric: 'Tricot' } as const;
 
 /** Onglets d'un ecran etroit : `away` marque les volets non choisis, que seul cet ecran cache. Rend de quoi en choisir un. */
@@ -77,6 +81,28 @@ export class Panels {
     paneTabs(byId('side-tabs'), titles.map((t) => [t.textContent ?? '', t.nextElementSibling as HTMLElement]));
   }
 
+  /** Tient l'en-tete sur une ligne : replie juste assez de reglages (`fold`). A rappeler quand son contenu ou la largeur change.
+      Tout est mesure d'un trait, sur une ligne forcee : ni etat intermediaire a l'ecran, ni hauteur qui bouge. */
+  fitHeader(): void {
+    const header = document.querySelector('header') as HTMLElement;
+    const parts = FOLDABLE.map((selector) => header.querySelector(selector) as HTMLElement);
+    const focused = document.activeElement;
+    header.classList.remove('tight');
+    for (const part of parts) part.classList.remove('fold');
+    if (NARROW.matches) return;
+    header.classList.add('measuring');
+    const end = header.getBoundingClientRect().right - parseFloat(getComputedStyle(header).paddingRight);
+    const overflows = (): boolean => Math.max(...[...header.children].map((e) => e.getBoundingClientRect().right)) > end + 0.01;
+    for (const part of parts) {
+      if (!overflows()) break;
+      header.classList.add('tight');
+      part.classList.add('fold');
+    }
+    header.classList.remove('measuring');
+    // Une commande repliee ne garde pas le clavier : il passe au bouton qui la montre
+    if (!header.classList.contains('open') && parts.some((e) => e.classList.contains('fold') && e.contains(focused))) byId('menu-toggle').focus();
+  }
+
   /** Taille, fil, fichiers : replies sous un bouton. */
   private header(): void {
     const [toggle, header] = [byId('menu-toggle'), document.querySelector('header') as HTMLElement];
@@ -89,5 +115,6 @@ export class Panels {
       if (!header.contains(e.target as Node)) open(false);
     });
     for (const id of ['new', 'open', 'jacquard', 'follow-toggle', 'export-menu']) byId(id).addEventListener('click', () => open(false));
+    window.addEventListener('resize', () => this.fitHeader());
   }
 }

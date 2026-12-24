@@ -14,7 +14,7 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
   anglais, langue reconnue). Un PDF est lu dans la page, sans rien envoyer, et montré dans l'onglet PDF (`doc/PDF.md`). Le dernier patron ouvert est proposé au
   lancement suivant (stockage du navigateur).
 - **Façons de faire** : quand le patron en propose une autre (variante cintrée, col châle…), une liste par choix dans l'en-tête, à
-  côté de la taille ; « texte principal » d'abord. Le patron est relu ; le choix reste dans une autre taille et au lancement suivant,
+  côté de la taille (ou sous ☰ si la place manque) ; « texte principal » d'abord. Le patron est relu ; le choix reste dans une autre taille et au lancement suivant,
   et chaque choix a son propre suivi (`doc/PDF.md`, « Façons de faire au choix »).
 - **Texte** : patron réécrit en français ou en anglais (`FR`, `EN`), ou texte du fichier (`Original`, lignes signalées
   en rose).
@@ -49,6 +49,9 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
 Sous 900 px de large (ou 500 de haut), la page ne défile pas : un seul volet à la fois, choisi par la barre du bas (**Patron**,
 **Diagramme**, **Tricot**, **Outils**), pour qu'un doigt n'ait qu'un effet possible dans chacun. « Outils » s'ouvre sous la vue (à
 côté, téléphone couché), une rubrique à la fois ; le toucher de nouveau le referme. Taille, fil et fichiers : bouton ☰.
+
+Au-dessus de 900 px, l'en-tête tient sur une ligne : s'il déborde, façons de faire, échantillon, fil puis fichiers passent un à un sous ☰,
+juste assez (`fitHeader` de `panels.ts`, scénario `tests/ui/entete.ui.ts`) ; Pièce, Taille, Suivre et Jacquard restent.
 
 | Geste | Diagramme, tricot à plat | Tricot en volume | Grille d'un motif |
 |---|---|---|---|

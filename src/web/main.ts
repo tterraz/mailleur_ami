@@ -205,7 +205,7 @@ store.subscribe((s, p) => {
   });
 });
 
-new Panels(store);
+const panels = new Panels(store);
 
 // ----- En-tete -----
 
@@ -230,9 +230,10 @@ gauge.onchange = () => {
 /** Une liste par choix que laisse le patron : le texte principal, ou une autre facon de faire. */
 function wayLists({ choices: list, ways: taken }: PatternDocument): HTMLElement[] {
   return list.map(({ part, ways: names }, i) => {
-    const select = h('select', { title: 'Le patron propose une autre façon de faire', onchange: () =>
+    const select = h('select', { onchange: () =>
       reread({ ways: list.map((_, k) => (k === i ? Number(select.value) : taken[k] ?? 0)) }) });
     choices(select, ['texte principal', ...names], taken[i] ?? 0);
+    select.title = `Le patron propose une autre façon de faire. Choix : ${select.title}`;
     return h('label', { textContent: `${part || 'Façon'} ` }, select);
   });
 }
@@ -240,6 +241,7 @@ function wayLists({ choices: list, ways: taken }: PatternDocument): HTMLElement[
 function choices(select: HTMLSelectElement, labels: readonly string[], current: number): void {
   select.replaceChildren(...labels.map((textContent, i) => h('option', { textContent, value: String(i) })));
   select.value = String(current);
+  select.title = labels[current] ?? ''; // la liste peut etre trop etroite pour le montrer
   const label = select.closest('label');
   if (label) label.hidden = labels.length < 2;
 }
@@ -249,16 +251,20 @@ store.subscribe((s: State, p) => {
     if (p) remember(s.doc);
     const title = s.doc.pattern?.title || s.doc.name;
     byId('title').textContent = title;
+    byId('title').title = title;
     document.title = `${title} — Mailleur ami`;
     choices(sizes, s.doc.sizes, s.doc.size);
     choices(variants, s.doc.variants, s.doc.variant);
+    const focused = [...ways.querySelectorAll('select')].findIndex((e) => e === document.activeElement);
     ways.replaceChildren(...wayLists(s.doc));
+    ways.querySelectorAll('select')[focused]?.focus();
     (gauge.parentElement as HTMLElement).hidden = !s.doc.skipped;
     gauge.value = s.doc.rowsPer10 === undefined ? '' : String(Math.round(s.doc.rowsPer10 * 10) / 10);
   }
   if (s.doc !== p?.doc || s.piece !== p.piece) {
     choices(pieces, s.doc.fabrics.map((f, i) => f.piece || `pièce ${i + 1}`), s.piece);
   }
+  if (s.doc !== p?.doc || s.piece !== p.piece || s.follow !== p.follow) panels.fitHeader();
 });
 
 // ----- Export -----
