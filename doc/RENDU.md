@@ -166,6 +166,10 @@ graphique ou sur tablette.
 - **Vérifier toutes les tailles** : un défaut peut n'en toucher qu'une ou deux.
 - **Bras** : une maille n'est repoussée que par les parties du corps données par `meets`. Épaules tombantes : si le devant ignore le bras, il plisse
   contre la manche ou l'emmanchure bâille ; bras trop bas (moins de 0,8 rad), l'épaule fait des bosses.
+- **Grosseur du bras** (`wearer`) : estimée d'après le seul tour de buste, elle dépassait la manche dans les grandes tailles de A421 (36 cm pour un bras
+  de 44) ; les mailles du dessous de bras s'ouvraient. Le bras ne dépasse plus la manche (`SLEEVE`). A421, étirement le plus grand : 3,1 → 1,9.
+- **Vide entre le buste et le bras** (`around` de `slip`) : le tour s'élargit au départ jusqu'à ne plus toucher le corps ; avec un bras fin, les mailles de
+  la manche s'arrêtaient dans ce vide, du mauvais côté du bras, qui finissait par traverser le tricot. Elles contournent maintenant tout le corps.
 - **Reprise sur l'aiguille** (`continued`, tous les ouvrages) : les mailles en attente tiennent aussi aux voisines de celles qui les reprennent.
   Réunies par leur seule place, elles pliaient comme une charnière (ourlet de A421 : pli médian 15° → 2°).
 - **Gilet commencé par les épaules** (`shoulders`, Scarlet), au départ : le dernier rang du dos est mis de niveau (`levelled`), les panneaux passent

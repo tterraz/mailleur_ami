@@ -777,6 +777,31 @@ test('empiecement de bas en haut : les mailles greffees sous le bras gardent leu
   }
 });
 
+test('manche etroite sur un grand buste : le bras n\'est pas plus gros qu\'elle', () => {
+  const [plain, all] = [{ row: [{ st: 'k', until: 0 }] }, (n: number): object => ({ st: 'k', n })];
+  const more = [2, 3, 4, 5, 6, 7].flatMap((n) => [{ repeat: [plain], times: 6 }, { row: [{ rep: [all(n), { st: 'm1l' }], until: 0 }] }]);
+  const sleeve = (name: string, after: number): object => ({ name, construction: 'round', rows: [{ repeat: [plain], times: 40 }],
+    start: [{ take: 'pick-up', n: 1 }, { take: 'held', of: 'Corps', n: 56, after }, { take: 'pick-up', n: 1 }] });
+  // 264 mailles de buste, 165 cm ; 58 de manche, 36 cm
+  const p = { ...bonnet, title: 'Pull', notes: gaugeNote(16, 20), pieces: [
+    { name: 'Corps', construction: 'round', castOn: { n: 94 }, rows: [...more, { row: [all(132), { st: 'hold', n: 56 }, all(132), { st: 'hold', n: 56 }] }, { repeat: [plain], times: 40 }] },
+    sleeve('Manche 1', 0), sleeve('Manche 2', 56)], joins: [] } as unknown as Pattern;
+  const { links, at } = settled(p);
+  const { fabrics } = assemble(p);
+  const nodes = fabrics.flatMap((f) => buildMesh(f, true).points.map((q) => ({ piece: f.piece, row: f.nodes[q.node]?.row ?? 0 })));
+  const own = links.filter((l) => l.dx !== 0 && [l.a, l.b].every((i) => nodes[i]!.piece === 'Manche 1' && nodes[i]!.row > 2 && nodes[i]!.row < 14));
+  const wide = own.reduce((m, l) => m + far(three(at, l.a), three(at, l.b)), 0) / own.length;
+  assert.ok(own.length > 500 && wide < 1.12, `mailles de la manche larges de ${wide}`);
+});
+
+test('raglan de haut en bas, manche etroite : l\'empiecement contourne le bras, meme s\'il y a un vide avant lui', () => {
+  const b = BASES.find((x) => x.id === 'raglan')!;
+  const { name, values } = b.sizes.at(-1)!;
+  const { links, at } = settled(basePattern(b, { ...values, arm: 0.7 * (values as { arm: number }).arm }, { sts: 12, rows: 16 }, { size: name }, PLAIN));
+  const over = links.reduce((m, l) => Math.max(m, far(three(at, l.a), three(at, l.b)) - Math.hypot(l.dx, l.dy)), 0);
+  assert.ok(over < 2, `maille etiree de ${over} : le bras traverse la manche`);
+});
+
 /** Angles des mailles de l'aiguille apres chaque rang (0 : montage), dans l'ordre du tricot vu de l'endroit, pour une piece a plat enroulee. */
 function rolled(castOn: number, rows: object[]): number[][] {
   const [f] = knitPattern({ ...bonnet, pieces: [{ name: 'Piece', construction: 'flat', castOn: { n: castOn }, rows }], joins: [] } as unknown as Pattern) as [Fabric];

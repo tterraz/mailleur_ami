@@ -8,7 +8,7 @@ import { Settling, centred, stack, upright } from './inflate.ts';
 import { LumpedSettling } from './lumps.ts';
 import type { Ground, Shape, Tube } from './inflate.ts';
 import { PART, mannequin, measures } from './mannequin.ts';
-import type { Body, P3 } from './mannequin.ts';
+import type { Body, Measures, P3 } from './mannequin.ts';
 import { buildMesh, faceOf } from './mesh.ts';
 import type { Link, Mesh } from './mesh.ts';
 import { relax } from './relax.ts';
@@ -60,6 +60,10 @@ const CAPE = 0.7;
 const ADULT = 92;
 /** Un col se rabat sur lui-meme a partir de cette hauteur, en cm ; plus bas, il reste dresse. */
 const FOLDED = 12;
+/** Tour de manche, en part de celui du bras : un bras plus gros ouvrirait les mailles du dessous de bras. */
+const SLEEVE = 1.03;
+/** Au plus tant de centimetres entre le buste et le bras, au bas de l'emmanchure. */
+const REACH = 30;
 /** Poids : un pull tient aux epaules et pend. */
 const WEIGHT = 0.01;
 
@@ -464,8 +468,9 @@ class Fitting {
     return [...this.shape.at.subarray(3 * i, 3 * i + 3)] as V;
   }
 
-  /** Enfile une piece : hauteur h du tube a l'abscisse `s + way * h`, tournee de `turn` ; `deep` borne le rayon devant et derriere. */
-  slip(part: Part, axis: Axis, s: number, way: 1 | -1, turn: number, meets: number, deep = Infinity): void {
+  /** Enfile une piece : hauteur h du tube a l'abscisse `s + way * h`, tournee de `turn` ; `deep` borne le rayon devant et derriere.
+   * Les mailles `around` contournent tout le corps ; les autres s'arretent au premier vide, entre le buste et le bras par exemple. */
+  slip(part: Part, axis: Axis, s: number, way: 1 | -1, turn: number, meets: number, deep = Infinity, around?: ReadonlySet<number>): void {
     const { body, k } = this;
     const { tube, offset } = part;
     if (!tube) return;
@@ -475,14 +480,23 @@ class Fitting {
       const x = cross(v, f);
       const a = tube.angle[i]! + turn;
       const [sin, cos] = [Math.sin(a), Math.cos(a)];
-      let at = c;
-      for (let r = tube.radius[i]!, tries = 0; tries < 40; tries++) {
+      const place = (r: number): V => {
         const b = Math.min(r, Math.max(deep, r / 3));
-        at = add(add(c, f, b * cos), x, Math.sqrt(2 * r * r - b * b) * sin);
-        const lack = GAP / k - body.distance(at[0] / k, at[1] / k, at[2] / k, meets);
-        if (lack <= 0) break;
-        r += Math.max(0.5, lack * k); // le tour s'elargit jusqu'a contenir le corps
-      }
+        return add(add(c, f, b * cos), x, Math.sqrt(2 * r * r - b * b) * sin);
+      };
+      const lack = (p: V): number => GAP / k - body.distance(p[0] / k, p[1] / k, p[2] / k, meets);
+      /** Le tour s'elargit depuis ce rayon jusqu'a contenir le corps. */
+      const widen = (r: number): number => {
+        for (let tries = 0; tries < 39; tries++) {
+          const more = lack(place(r));
+          if (more <= 0) break;
+          r += Math.max(0.5, more * k);
+        }
+        return r;
+      };
+      let r = widen(tube.radius[i]!);
+      if (around?.has(i)) for (let far = r; far < r + REACH * k; far += Math.max(0.5, -lack(place(far)) * k)) if (lack(place(far)) > 0) r = far = widen(far);
+      const at = place(r);
       this.shape.at.set(at, 3 * (offset + i));
       this.shape.u.set(add([x[0] * cos, x[1] * cos, x[2] * cos], f, -sin), 3 * (offset + i));
       this.shape.v.set(v, 3 * (offset + i));
@@ -516,7 +530,7 @@ class Fitting {
   }
 
   /** Enfile une piece a la suite d'une autre ou en branche : ses mailles reunies a l'abscisse la plus proche des leurs. */
-  follow(part: Part, axis: Axis, away: 1 | -1, meets: number, deep = Infinity, to: (o: Part) => boolean = () => true): void {
+  follow(part: Part, axis: Axis, away: 1 | -1, meets: number, deep = Infinity, to: (o: Part) => boolean = () => true, around?: ReadonlySet<number>): void {
     const pairs = this.tied(part, (o) => o.placed && to(o));
     const { tube } = part;
     if (pairs.length === 0 || !tube) return;
@@ -524,7 +538,7 @@ class Fitting {
     const top = tube.height.reduce((a, b) => Math.max(a, b), 0);
     const way = own < top / 2 ? away : -away as 1 | -1;
     const s = pairs.reduce((sum, [, j]) => sum + axis.near(this.where(j)), 0) / pairs.length;
-    this.slip(part, axis, s - way * own, way, this.aim(part, axis, way, pairs), meets, deep);
+    this.slip(part, axis, s - way * own, way, this.aim(part, axis, way, pairs), meets, deep, around);
   }
 
   /** Place des mailles reunies a une autre piece, la plus proche de cet angle du tube. */
@@ -865,7 +879,11 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const around = sides.reduce((s, q) => s + rings(q.f).most, 0);
     // Un poncho couvre aussi les bras : bien plus large que le buste
     const bust = Math.min(150, Math.max(36, (around / k / 1.07) * (sewn.cape ? CAPE : 1)));
-    const body = fit.body = mannequin(measures(tallness(bust), bust), sewn.cape ? 0.2 : undefined);
+    const rowOf = (q: Part, i: number): number => q.f.nodes[q.mesh.points[i]!.node]?.row ?? 0;
+    // Une manche se coud le long du bord du dos ; un col, sur ses derniers rangs
+    const sleeves = tubes.filter((q) => !sides.includes(q) && q.f !== sewn.under && tall(q) >= BORDER * rings(q.f).most
+      && new Set(fit.tied(sides[0]!, (o) => o === q).map(([i]) => rowOf(sides[0]!, i - sides[0]!.offset))).size > 0.1 * sewn.back.rows.length);
+    const body = fit.body = mannequin(wearer(bust, sleeves, k), sewn.cape ? 0.2 : undefined);
     const spine = line([0, 0, 1], body.at.neck, [0, 0, 0]);
     const deep = (0.82 * around) / (2 * Math.PI);
     const upper = PART.torso | PART.head | PART.armLeft | PART.armRight;
@@ -873,7 +891,6 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     // tete, et monte sur un corps en rond, c'est ce corps qui remonterait
     const high = sewn.front.length > 1 || sewn.under ? 1 : HUNG;
     const hung = { q: sides[0]!, s: 0, way: 1 };
-    const rowOf = (q: Part, i: number): number => q.f.nodes[q.mesh.points[i]!.node]?.row ?? 0;
     /** Mailles d'un panneau cousues aux autres panneaux : les cotes, et l'epaule sur quelques rangs. */
     const seamed = (q: Part): number[] => (sewn.cape ? [] : fit.tied(q, (o) => o !== q && sides.includes(o)).map(([a]) => a - q.offset));
     /** Panneau tricote de bas en haut : la couture des cotes laisse l'emmanchure libre au-dessus d'elle ; sinon `full`, ses rangs les plus larges, le disent. */
@@ -970,7 +987,7 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const bust = Math.min(150, Math.max(36, chest > 0 ? chest / k / 1.07 : 2 * neck));
     /** Poncho : ni manches ni emmanchures ; les bras sont dessous, le long du corps. */
     const cape = around.length === 0 && split === Infinity;
-    const body = fit.body = mannequin(measures(tallness(bust), bust), cape ? 0.2 : undefined);
+    const body = fit.body = mannequin(wearer(bust, sleeves, k), cape ? 0.2 : undefined);
     const spine = line([0, 0, 1], body.at.neck, [0, 0, 0]);
     const down = rings(yoke.f).first <= rings(yoke.f).last || yoke.f.live.length === 0 && split < Infinity;
     const start = -2 * k;
@@ -979,11 +996,11 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const upper = PART.torso | PART.head | PART.armLeft | PART.armRight | (cape ? PART.handLeft | PART.handRight | PART.legLeft | PART.legRight : 0);
     /** Le bas passe les hanches : sans les jambes, il se refermerait sous le torse. */
     const lower = PART.torso | PART.legLeft | PART.legRight;
+    const over = sleeved(yoke);
     if (early) {
       fit.slip(early, spine, start, 1, 0, upper, deep);
-      fit.follow(yoke, spine, 1, upper, deep);
-    } else fit.slip(yoke, spine, down ? start : start + tall(yoke), down ? 1 : -1, Math.PI - back, upper, deep);
-    const over = sleeved(yoke);
+      fit.follow(yoke, spine, 1, upper, deep, undefined, over);
+    } else fit.slip(yoke, spine, down ? start : start + tall(yoke), down ? 1 : -1, Math.PI - back, upper, deep, over);
     yoke.mesh.points.forEach((pt, i) => {
       const { row = 0, st = '' } = yoke.f.nodes[pt.node] ?? {};
       // Le bras sort au bas de l'emmanchure : les mailles montees dessous et leurs voisines ne passent pas par-dessus lui, la manche si
@@ -1187,7 +1204,7 @@ function shoulders(fit: Fitting, { body: low, back, fronts }: Gathered): void {
   const band = parts.find((q) => q.f.construction === 'flat' && q.f.beside.length > 0 && fit.tied(q, (o) => o === part(low)).length > 0);
   const round = rings(low).most + (band ? relax(band.mesh).width : 0);
   const bust = Math.min(150, Math.max(36, round / k / 1.07));
-  const body = fit.body = mannequin(measures(tallness(bust), bust), DROPPED);
+  const body = fit.body = mannequin(wearer(bust, parts.filter((q) => q.tube && ![low, back, ...fronts].includes(q.f)), k), DROPPED);
   const spine = new Axis([body.at.neck, [0, 0, 0] as P3].map((q): V => [q[0] * k, q[1] * k, q[2] * k]), [0, 0, 1]);
   const deep = (0.82 * round) / (2 * Math.PI);
   const lower = PART.torso | PART.legLeft | PART.legRight;
@@ -1230,6 +1247,12 @@ function agape({ f, mesh, tube }: Part, last: number): void {
 
 function median(values: readonly number[]): number {
   return [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
+}
+
+/** Corps de ce tour de buste ; ses bras entrent dans les manches, quand le patron les veut plus etroites que d'ordinaire. */
+function wearer(bust: number, sleeves: readonly Part[], k: number): Measures {
+  const own = measures(tallness(bust), bust);
+  return { ...own, upperArm: Math.min(own.upperArm, ...sleeves.map((q) => rings(q.f).most / k / SLEEVE)) };
 }
 
 /** Taille ordinaire d'un corps de ce tour de poitrine. */
