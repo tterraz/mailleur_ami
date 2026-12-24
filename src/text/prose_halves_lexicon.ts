@@ -16,6 +16,8 @@ export const HALVES = {
     /** Mailles du centre : (1) rabattues ou (2) en attente. */
     center: new RegExp(String.raw`^(?:${BO_EN}\s+(?:the\s+)?(?:(?:cent(?:er|re)|middle|next|following)\s+)?(\d+)\s+${STS}(?:\s+(?:at|in)\s+(?:the\s+)?cent(?:er|re))?|(?:sl|slip|place|put)\s+(?:the\s+)?(?:cent(?:er|re)|middle|next|following)\s+(\d+)\s+${STS}\s+(?:on|onto|to)\s+(?:a\s+)?(?:st\w*\s+)?(?:holder|waste\s+yarn|scrap\s+yarn))$`, 'i'),
     named: /\b(?:cent(?:er|re)|middle)\b/i,
+    /** Mailles du centre marquees plus haut : (1). */
+    markedBefore: new RegExp(String.raw`\bmark(?:ing)?\s+(?:the\s+)?(?:(?:cent(?:er|re)|middle)\s+(\d+)\s+${STS}|(\d+)\s+(?:cent(?:er|re)|middle)\s+${STS})`, 'i'),
     /** Une diminution a chaque bout du rang de separation : (1) mailles avant ; (1) mailles qui restent, (2) apres. */
     decStart: /^k\s*(\d+)\s*,\s*(?:ssk|skp)\s*,\s*(?=(?:k|knit|work)\s+to\b)/i,
     decEnd: /(?<=\b(?:k|knit|work)\s+to)\s+(?:the\s+)?last\s+(\d+)\s+(?:sts|stitches)\s*,\s*k2tog\s*,\s*k\s*(\d+)\b/i,
@@ -53,6 +55,7 @@ export const HALVES = {
     first: new RegExp(String.raw`^(?:(?:tricoter|travailler)\s+(?:les\s+)?(\d+)\s*${M}(?:\s+(?:premi[èe]res|suivantes))?|(\d+)\s*${M}\s*(?:end|env)\w*\.?|(?:tricoter|travailler|m\.\s*end\.?)\s+jusqu['’]aux\s+(?:(\d+)\s*)?${M}\s*(?:centrales|du\s+(?:milieu|centre)))$`, 'i'),
     center: new RegExp(String.raw`^(?:(?:pour\s+l['’]encolure\s*:?\s*)?${BO_FR}\s+(?:les\s+)?(\d+)\s*${M}(?:\s*(?:centrales|suivantes|du\s+(?:milieu|centre)))?|(?:mettre|glisser|placer|laisser)\s+(?:les\s+)?(\d+)\s*${M}\s*(?:centrales|suivantes|du\s+(?:milieu|centre))\s+(?:en\s+attente|sur\s+un\s+arr[êe]t\S*(?:\s+de\s+mailles)?))$`, 'i'),
     named: /\bcentrales\b|\bdu\s+(?:milieu|centre)\b/i,
+    markedBefore: new RegExp(String.raw`\bmarque[rz]\s+(?:les\s+)?(\d+)\s*${M}\s*(?:centrales|du\s+(?:milieu|centre))`, 'i'),
     decStart: /^(\d+)\s*m\.\s*end\.?\s*,\s*1\s+surjet(?:\s+simple)?\s*,\s*(?=(?:m\.\s*end\.?|tricoter)\s+jusqu)/i,
     decEnd: /(?:m\.\s*end\.?|tricoter)\s+jusqu['’]aux\s+(\d+)\s+derni[èe]res\s+m\.?\s*,\s*2\s+m\.\s*ens\.\s*end\.?\s*,\s*(\d+)\s*m\.\s*end\b\.?/i,
     decRest: 'terminer le rang',

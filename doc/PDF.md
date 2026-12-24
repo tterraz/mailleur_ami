@@ -268,6 +268,8 @@ sts » : la répétition s'arrête quand il n'y a plus assez de mailles, le rest
 - diminutions d'une maille à l'encolure : sur l'endroit, à une maille du bord ;
 - les motifs continuent dans leurs colonnes ; un croisement coupé par un bord est tricoté sans croiser ; un trou n'est fait
   que s'il tient en entier, hors de ce que le rang suivant peut rabattre, et jamais au rang de séparation : sinon ses mailles sont tricotées (violet) ;
+- **centre rabattu qui ne donne pas le compte annoncé** de chaque côté : si les mailles que le patron vient de marquer le donnent, ce sont elles
+  qui sont rabattues (violet) ; sinon le texte est gardé et le compte est en erreur ;
 - contrôles : mailles de chaque côté annoncées, dernier rabat qui doit tout finir, et **tous les nombres de la phrase** doivent
   avoir servi, sinon elle est à traduire ;
 - « every row », « on next 3 rows » : diminutions sur l'endroit et sur l'envers ; « at beg of next row » : le bord où ce rang commence ;
@@ -528,7 +530,7 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 | Gilet Bergère de France 4721 (jamais vu), quatre tailles | toutes les pièces, sans erreur, boutonnières comprises ; assemblé | tresses décoratives |
 | Débardeur Bergère de France 3518 (jamais vu), quatre tailles | toutes les pièces, sans erreur ; rayures comparées rang par rang ; assemblé, trois bordures comprises | boutons |
 | Poncho Bergère de France 4898 (jamais vu), taille unique | toutes les pièces, sans erreur ; points et rayures comparés rang par rang ; épaules et col assemblés | attaches |
-| Pull raglan NORO, français (jamais vu), six tailles | S en entier, sans erreur : dos, devant, manches, bordure ; raglans, côtés et dessous de manche cousus | bordure d'encolure : pièce à part ; M : un compte faux dans le patron (34 pour 36) ; L à XXXL : le patron annonce 11 mailles de chaque côté de l'encolure, le calcul en donne 10 : signalé |
+| Pull raglan NORO, français (jamais vu), six tailles | S en entier, sans erreur : dos, devant, manches, bordure ; raglans, côtés et dessous de manche cousus | bordure d'encolure : pièce à part ; M : un compte faux dans le patron (34 pour 36) ; L à XXXL : le patron rabat 12 mailles au centre alors que ses comptes en demandent 10, celles qu'il a marquées : 10 rabattues, signalé, et les deux côtés finissent à zéro |
 | Pull raglan Cascade DK699, anglais (jamais vu), sept tailles | corps, manche, trois i-cords et leurs grafting ; comptes du patron retrouvés dans les sept tailles | longueur de manche laissée au choix (« desired sleeve length ») : une erreur ; L : un compte faux dans le patron (114 pour 116), signalé |
 | Pull à empiècement rond Cascade W901, anglais (jamais vu), six tailles | tout : quatre jacquards lus dans l'image, corps, manches, empiècement, rangs raccourcis, dessous de bras greffés ; aucune erreur de lecture | S : le patron demande 10 diminutions là où ses comptes en font 8, signalé et corrigé ; montage des manches : une taille oubliée par le patron, retrouvée |
 | Pull de haut en bas Cascade W817, anglais (jamais vu), neuf tailles | tout : empiècement, corps, deux manches, bordure d'encolure reliée ; aucune erreur de lecture | fautes du patron, signalées : compte du corps trop grand de 2 à 6 mailles dans toutes les tailles, trois autres comptes faux (3e, 4e et 8e tailles) |

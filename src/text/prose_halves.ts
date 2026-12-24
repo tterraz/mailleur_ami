@@ -13,6 +13,9 @@ import { SHAPE } from './prose_shape_lexicon.ts';
 import type { Draft } from './read.ts';
 import { foldRows, merged } from './row_tools.ts';
 
+/** Lignes ou chercher les mailles du centre marquees avant le rang qui les rabat. */
+const MARKED = 8;
+
 /** Ce qui a ete fait aux bords, dans l'ordre ; `to` : tricoter jusqu'a ce rang depuis la separation. */
 export type Op = { edge: Edge; step: Step } | { to: number } | 'settle' | 'off';
 
@@ -110,6 +113,7 @@ export abstract class ProseHalves extends ProsePanel {
     if (center === undefined) return joined && this.lost(text);
     const parent = this.current();
     const live = this.live();
+    if (dec && said && live !== undefined && first === undefined) center = this.centerFor(live, center, Number(said[1]) + 1);
     if (live === undefined || parent.piece.construction !== 'flat' || parent.spans.length === 0) return this.lost(text);
     const left = first === undefined ? (live - center) / 2 : (edge ?? 0) + first;
     if (!Number.isInteger(left) || left <= (edge ?? 0) || live - center - left <= 0 || (marked !== undefined && marked !== center)) {
@@ -121,6 +125,31 @@ export abstract class ProseHalves extends ProsePanel {
     const counts = this.split?.sides.map((x) => widthOf(x.half)) ?? [];
     if (dec && said && counts.some((n) => n !== Number(said[1]))) this.report('error', 'count-check', `le patron annonce ${said[1] as string} mailles de chaque côté, la lecture en donne ${counts.join(' et ')}`);
     return true;
+  }
+
+  /**
+   * Mailles a rabattre au centre de `live` pour en avoir `side` de chaque cote avant la diminution : celles de la phrase,
+   * ou celles que le patron vient de marquer si elles seules donnent ce compte.
+   */
+  private centerFor(live: number, center: number, side: number): number {
+    if (live - center === 2 * side) return center;
+    const near = this.lines.slice(Math.max(0, this.line - 1 - MARKED), this.line - 1).reverse();
+    const m = near.map((x) => this.two.markedBefore.exec(this.plain(this.quietly(x)))).find((x) => x !== null);
+    const marked = Number(m?.[1] ?? m?.[2]);
+    if (live - marked !== 2 * side) return center;
+    this.report('warning', 'center', `le patron rabat ${center} mailles au centre, ce qui en laisse ${(live - center) / 2 - 1} de chaque côté au lieu des ${side - 1} annoncées : ${marked} rabattues, celles qu'il a marquées`);
+    return marked;
+  }
+
+  /** Texte d'une autre ligne dans la taille retenue, sans message. */
+  private quietly(raw: string): string {
+    const { resolved } = this;
+    const at = this.diagnostics.length;
+    this.resolved = false;
+    const text = this.resolve(raw);
+    this.resolved = resolved;
+    this.diagnostics.length = at;
+    return text;
   }
 
   /** Rangs entiers a partir du rang de separation ; un nouvel appel de la fonction rendue les reprend au debut. */

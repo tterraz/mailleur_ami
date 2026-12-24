@@ -78,6 +78,19 @@ test('raglan entier : comptes, encolure en deux cotes, chaque raglan cousu', () 
   }
 });
 
+test('centre rabattu trop large : les mailles marquees, si elles donnent le compte annonce', () => {
+  const text = (off: number, marked = 8): string => SWEATER.replace('rab les 8 m-centrales', `rab les ${off} m-centrales`).replace('Marquer les 8 m', `Marquer les ${marked} m`);
+  const d = open(text(10));
+  assert.deepEqual(errors(d), []);
+  assert.deepEqual(d.reading.filter((x) => x.code === 'center').map((x) => x.severity), ['warning']);
+  const shape = (x: PatternDocument): number[][] => x.fabrics.map((f) => f.rows.map((r) => r.count));
+  assert.deepEqual(shape(d), shape(open(SWEATER)));
+  // rien ne le justifie : le texte est garde et le compte signale
+  const kept = open(text(10, 10));
+  assert.ok(errors(kept).some((x) => /annonce 9 mailles de chaque côté/.test(x)));
+  assert.ok(!kept.reading.some((x) => x.code === 'center'));
+});
+
 test('compte faux dans le patron : signale, pas arrange', () => {
   assert.ok(errors(open(SWEATER.replace('—20 m.', '—22 m.'))).some((x) => /annonce 22 mailles/.test(x)));
 });
