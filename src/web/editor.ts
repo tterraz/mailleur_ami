@@ -78,7 +78,8 @@ export class Editor {
     this.attempt((s) => {
       const { f, chart, pattern } = this.current(s);
       this.clip = copyBlock(pattern, f, chart, s.selection.nodes);
-      this.say(`Bloc copié : ${this.clip.length} rang${this.clip.length > 1 ? 's' : ''}. Choisir la maille du coin bas droit, puis coller.`);
+      const { length } = this.clip.rows;
+      this.say(`Bloc copié : ${length} rang${length > 1 ? 's' : ''}. Choisir la maille du coin bas droit, puis coller.`);
     });
   }
 

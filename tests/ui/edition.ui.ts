@@ -121,6 +121,20 @@ test('teinte d\'un fil : changee partout sans toucher aux mailles, annulable, ga
   await capture('edition_teintes');
 });
 
+test('motif de couleur colle dans un autre patron : une seule place, fil ajoute', async () => {
+  await page.press(await cell(8, 1), await cell(7, 1));
+  await key('c', KEYS.control);
+  await drop('uni.txt', '# Uni\n\nMonter 8 m.\nRangs 1 à 6 : m. end. jusqu\'à la fin.\n');
+  assert.equal(await count('.yarn'), 0);
+  await page.press(await cell(5, 3));
+  await key('v', KEYS.control);
+  assert.equal(await count('.yarn'), 2);
+  assert.equal(await count('#chart rect[fill="#118844"]'), 2);
+  await key('z', KEYS.control);
+  await key('z', KEYS.control);
+  assert.equal(await count('#chart rect[fill="#118844"]'), 2);
+});
+
 test('ouvrir un autre patron s\'annule ; patron modifie retrouve a la reouverture', async () => {
   const before = await lines();
   await sample('bonnet');

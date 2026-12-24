@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { layoutChart } from '../src/chart/index.ts';
-import { newPattern } from '../src/base/index.ts';
+import { BASES, basePattern, newPattern } from '../src/base/index.ts';
 import { EditRefused, addYarn, applyEdit, consumedBy, copyBlock, detach, duplicateStitches, pasteBlock, recolorStitches,
   related, removeRows, removeStitches, repeatAcross, repeatRows, replaceStitches, wholeRows } from '../src/edit/index.ts';
 import type { ApplyOptions, Edit, Edited } from '../src/edit/index.ts';
@@ -189,7 +189,7 @@ test('copier, coller : aspect garde d\'un cote a l\'autre, rangs ecrits ensemble
   const q = pattern('CO 6 sts.\nRow 1: p1, k5.\nRow 2: p4, k1, p1.\nRow 3: k6.\nRow 4: p6.\nRow 5: k6.');
   const chart = layoutChart(knitOne(q));
   const clip = copyBlock(q, knitOne(q), chart, new Set([...pick(q, 1, 0, 1), ...pick(q, 2, 4, 5)]));
-  assert.deepEqual(clip.map((r) => r?.units.map((u) => u.st)), [['k', 'p'], ['p', 'k']]);
+  assert.deepEqual(clip.rows.map((r) => r?.units.map((u) => u.st)), [['k', 'p'], ['p', 'k']]);
   const at = (row: number, n: number): Edited => run(q, pick(q, row, n), (x, f, nodes) => pasteBlock(x, f, layoutChart(f), nodes, clip));
   assert.deepEqual(lines(at(3, 2).pattern).slice(3, 5), ['Row 3: k2, p1, k3.', 'Row 4: p2, k1, p3.']);
   assert.deepEqual(lines(at(4, 3).pattern).slice(4), ['Row 4: p3, k1, p2.', 'Row 5: k3, p1, k2.']);
@@ -201,6 +201,62 @@ test('copier, coller : aspect garde d\'un cote a l\'autre, rangs ecrits ensemble
     'Row 4: p to last 2 sts, k1, p1.', 'Row 5: k to end.', 'Row 6: p to end.', 'Row 7: k to end.', 'Row 8: p to end.']);
 });
 
+/** Point et fil de chaque maille d'une piece, par numero ; le fil principal n'est pas nomme. */
+function look(p: Pattern, piece: number): string[] {
+  const f = knitPattern(p)[piece] as Fabric;
+  return f.nodes.map((n) => {
+    const yarn = f.loops[n.outputs[0] ?? -1]?.yarn;
+    return `${n.st} ${yarn === undefined || yarn === p.pieces[piece]?.yarn ? '' : yarn}`;
+  });
+}
+
+/** Damier de deux couleurs, `w` mailles sur `h` rangs, copie d'un autre patron. */
+function checks(w: number, h: number) {
+  const { pattern: p } = addYarn(newPattern('Motif', w, h, 'round'), '#aa0000');
+  const f = knitOne(p);
+  const odd = new Set(f.rows.flatMap((r) => r.nodes.filter((_, i) => (r.number + i) % 2 === 1)));
+  const q = run(run(p, odd, detach, { keep: 'nodes', strict: false }).pattern, odd, (x, g, n) => recolorStitches(x, g, n, 'B')).pattern;
+  const g = knitOne(q);
+  return copyBlock(q, g, layoutChart(g), new Set(g.rows.flatMap((r) => r.nodes)));
+}
+
+test('coller sur des rangs repetes : seule la place choisie change, le fil manquant est ajoute', () => {
+  const base = BASES.find((b) => b.title === 'Pull à plat, cousu');
+  assert.ok(base);
+  const values = Object.values(base.sizes)[2]?.values;
+  assert.ok(values);
+  const p = basePattern(base, values, { sts: 22, rows: 30 });
+  assert.equal(p.yarns, undefined);
+  for (const [w, h] of [[1, 1], [4, 2], [4, 4], [12, 24]] as const) {
+    const clip = checks(w, h);
+    for (const [piece, row] of [[0, 41], [0, 3], [3, 41]] as const) {
+      const fabrics = knitPattern(p);
+      const f = fabrics[piece] as Fabric;
+      const at = new Set([f.rows[row - 1]?.nodes[20] as number]);
+      const e = applyEdit(p, fabrics, piece, at, (x, g, n) => pasteBlock(x, g, layoutChart(g), n, clip), PLACES);
+      const [before, after] = [look(p, piece), look(e.pattern, piece)];
+      const changed = f.nodes.filter((n) => before[n.id] !== after[n.id]);
+      const red = f.nodes.filter((n) => after[n.id]?.endsWith(' B'));
+      const where = `${w} x ${h}, piece ${piece}, rang ${row}`;
+      assert.equal(after.length, before.length, where);
+      assert.equal(red.length, Math.ceil((w * h) / 2), where);
+      assert.ok(changed.every((n) => n.row >= row && n.row < row + h), where);
+      if (row === 41) assert.deepEqual(changed, red, where); // sur du jersey, seule la couleur change
+      assert.deepEqual(Object.keys(e.pattern.yarns ?? {}), ['A', 'B']);
+      assert.deepEqual(parsePattern(e.pattern).diagnostics, [], where);
+    }
+  }
+});
+
+test('coller : un fil deja nomme garde sa teinte, les autres pieces ne changent pas', () => {
+  const p = addYarn(newPattern('T', 12, 8, 'flat'), '#00aa00').pattern;
+  const e = run(p, pick(p, 1, 3), (x, f, n) => pasteBlock(x, f, layoutChart(f), n, checks(2, 2)));
+  assert.equal(e.pattern.yarns?.['B']?.color, '#00aa00');
+  const plain = newPattern('T', 12, 8, 'flat');
+  const own = copyBlock(plain, knitOne(plain), layoutChart(knitOne(plain)), pick(plain, 1, 0, 1));
+  assert.equal(run(plain, pick(plain, 3, 3), (x, f, n) => pasteBlock(x, f, layoutChart(f), n, own)).pattern.yarns, undefined);
+});
+
 test('fils : ajouter, colorer, revenir', () => {
   const p = newPattern('T', 6, 2, 'round');
   const { pattern: q, key } = addYarn(p, '#aa0000');
@@ -208,6 +264,19 @@ test('fils : ajouter, colorer, revenir', () => {
   const red = run(q, pick(q, 1, 2), (x, f, n) => recolorStitches(x, f, n, 'B'));
   assert.match(lines(red.pattern).join('\n'), /Rnds 1-2: k2, k1 in B, k to end\./);
   assert.deepEqual(run(red.pattern, red.nodes, (x, f, n) => recolorStitches(x, f, n, undefined)).pattern, q);
+});
+
+test('rayure : une maille reprend le fil de la piece ; copiee, elle garde la couleur du rang', () => {
+  const base = addYarn(newPattern('T', 6, 4, 'round'), '#aa0000').pattern;
+  const [piece] = base.pieces;
+  assert.ok(piece);
+  const row = (yarn?: string) => ({ row: [{ st: 'k', until: 0 }], ...(yarn ? { yarn } : {}) });
+  const p: Pattern = { ...base, pieces: [{ ...piece, rows: [row(), row('B'), row()] }] };
+  const e = run(p, pick(p, 2, 1), (x, f, n) => recolorStitches(x, f, n, undefined));
+  assert.match(lines(e.pattern).join('\n'), /k1, k1 in A, k to end/);
+  assert.deepEqual(run(e.pattern, pick(p, 2, 1), (x, f, n) => recolorStitches(x, f, n, 'B')).pattern, p);
+  const clip = copyBlock(p, knitOne(p), layoutChart(knitOne(p)), pick(p, 2, 1));
+  assert.deepEqual(clip.rows[0]?.units, [{ st: 'k', yarn: 'B' }]);
 });
 
 test('comptes annonces : recalcules, sauf ceux qui etaient deja faux', () => {

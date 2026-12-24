@@ -4,7 +4,8 @@
 import { rsSymbol } from '../chart/index.ts';
 import type { Chart } from '../chart/index.ts';
 import { getAt, knitPiece, pathKey, setAt } from '../model/index.ts';
-import type { Fabric, Pattern, StitchItem } from '../model/index.ts';
+import type { Fabric, Pattern, Row, StitchItem, StitchNode } from '../model/index.ts';
+import { withYarns } from './create.ts';
 import { detach } from './detach.ts';
 import { EditRefused } from './refused.ts';
 import { consumedBy } from './slots.ts';
@@ -18,8 +19,12 @@ interface ClipRow {
   right: number;
 }
 
-/** Du bas vers le haut ; un rang sans maille choisie est vide. */
-export type Clip = (ClipRow | undefined)[];
+export interface Clip {
+  /** Du bas vers le haut ; un rang sans maille choisie est vide. */
+  rows: (ClipRow | undefined)[];
+  /** Fils nommes par ces mailles, a retrouver dans le patron ou l'on colle. */
+  yarns: NonNullable<Pattern['yarns']>;
+}
 
 interface Span {
   r: number;
@@ -49,36 +54,49 @@ function nodesIn(chart: Chart, r: number, x0: number, x1: number): number[] {
   return out;
 }
 
+/** Fil d'un rang de rayure ; undefined si le rang est tricote avec le fil de la piece. */
+function stripe(p: Pattern, n: StitchNode): string | undefined {
+  const { yarn } = getAt(p, rowPath(n.source.path)) as Row;
+  return yarn === p.pieces[n.source.path[1] as number]?.yarn ? undefined : yarn;
+}
+
 export function copyBlock(p: Pattern, f: Fabric, chart: Chart, nodes: ReadonlySet<number>): Clip {
   const list = spans(chart, nodes);
   const first = list[0];
   if (!first) throw new EditRefused('Choisir d\'abord des mailles du diagramme.');
   const right = Math.max(...list.map((s) => s.x1));
-  const clip: Clip = [];
+  const rows: Clip['rows'] = [];
+  const yarns: Clip['yarns'] = {};
   for (const { r, x0, x1 } of list) {
     if (chart.rows[r]?.cells.slice(x0, x1 + 1).some((c) => c.kind === 'stitch' && c.yobo !== undefined)) {
       throw new EditRefused(`Jetés rabattus au rang ${chart.rows[r]?.number} : à recopier dans le texte.`);
     }
-    clip[r - first.r] = {
+    rows[r - first.r] = {
       width: x1 - x0 + 1, right: right - x1,
       units: nodesIn(chart, r, x0, x1).map((id) => {
         const n = f.nodes[id];
-        const yarn = n && (getAt(p, n.source.path) as StitchItem | undefined)?.yarn;
+        const yarn = n && ((getAt(p, n.source.path) as StitchItem | undefined)?.yarn ?? stripe(p, n));
         const st = n ? rsSymbol(n.st, n.side) : '';
-        return yarn === undefined ? { st } : { st, yarn };
+        if (yarn === undefined) return { st };
+        const known = p.yarns?.[yarn];
+        if (known) yarns[yarn] = known;
+        return { st, yarn };
       }),
     };
   }
-  return Array.from(clip);
+  return { rows: Array.from(rows), yarns };
 }
 
-/** Colle un bloc, son coin bas droit sur celui de la selection. Les rangs ecrits ensemble sont detaches s'il le faut. */
+/**
+ * Colle un bloc, son coin bas droit sur celui de la selection. La place est d'abord detachee de ses repetitions : seules
+ * ces mailles changent. Un fil du bloc que le patron n'a pas y est ajoute.
+ */
 export function pasteBlock(p: Pattern, f: Fabric, chart: Chart, nodes: ReadonlySet<number>, clip: Clip): Pattern {
   const list = spans(chart, nodes);
   const first = list[0];
   if (!first) throw new EditRefused('Choisir où coller : une maille du diagramme, coin bas droit du bloc.');
   const right = Math.max(...list.map((s) => s.x1));
-  const targets = clip.flatMap((row, i) => {
+  const targets = clip.rows.flatMap((row, i) => {
     if (!row) return [];
     const r = first.r + i;
     const x1 = right - row.right;
@@ -91,35 +109,17 @@ export function pasteBlock(p: Pattern, f: Fabric, chart: Chart, nodes: ReadonlyS
     if (need !== have) {
       throw new EditRefused(`Rang ${at.number} : le bloc prend ${need} m. au rang d'en dessous, la place choisie en a ${have}.`);
     }
-    return [{ ids: new Set(ids), units, text: JSON.stringify(units) }];
+    return [{ ids: new Set(ids), units, row: at.number }];
   });
-  // Deux rangs ecrits ensemble dans le patron (« rangs 1 a 10 ») ne peuvent recevoir deux contenus differents.
-  const texts = new Map<string, string>();
-  let [q, g] = [p, f];
-  const key = (ids: ReadonlySet<number>): string => {
-    const n = g.nodes[[...ids][0] ?? -1];
-    return n ? pathKey(rowPath(n.source.path)) : '';
-  };
-  const clash = targets.some(({ ids, text }) => {
-    const k = key(ids);
-    if ((texts.get(k) ?? text) !== text) return true;
-    texts.set(k, text);
-    return false;
-  });
-  if (clash) {
-    const index = f.rows[0]?.source.path[1] as number;
-    for (const { ids } of targets) {
-      q = detach(q, g, ids, 'rows');
-      g = knitPiece(q, index);
-    }
-  }
+  const place = new Set(targets.flatMap(({ ids }) => [...ids]));
+  const q = detach(withYarns(p, clip.yarns), f, place, new Map(targets.map(({ row, units }) => [row, JSON.stringify(units)])));
+  const g = knitPiece(q, f.rows[0]?.source.path[1] as number);
   let out = q;
   const done = new Set<string>();
   for (const { ids, units } of targets) {
-    const k = key(ids);
-    if (done.has(k)) continue;
-    done.add(k);
     const path = rowPath(g.nodes[[...ids][0] as number]?.source.path ?? []);
+    if (done.has(pathKey(path))) continue; // rangs semblables encore ecrits ensemble
+    done.add(pathKey(path));
     out = setAt(out, path, getAt(substituteStitches(q, g, ids, units), path));
   }
   return out;

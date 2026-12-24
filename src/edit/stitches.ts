@@ -139,7 +139,7 @@ export function rowPath(path: Path): Path {
 
 /** Reecrit chaque rang touche ; `transform` recoit le cote ou il est tricote (premier passage choisi). */
 function rewriteRows(p: Pattern, f: Fabric, nodes: ReadonlySet<number>, columns: -1 | 0 | 1,
-  transform: (side: Side) => Transform): Pattern {
+  transform: (side: Side, row: Row) => Transform): Pattern {
   const slots = slotsOf(p, f, nodes);
   if (slots.size === 0) throw new EditRefused('Choisir d\'abord des mailles du diagramme ou du texte.');
   const rows = new Map<string, { path: Path; side: Side }>();
@@ -152,7 +152,7 @@ function rewriteRows(p: Pattern, f: Fabric, nodes: ReadonlySet<number>, columns:
   let out = p;
   for (const { path, side } of rows.values()) {
     const row = getAt(p, path) as Row;
-    const r = rewrite(row.row, [...path, 'row'], { slots, columns, transform: transform(side) });
+    const r = rewrite(row.row, [...path, 'row'], { slots, columns, transform: transform(side, row) });
     if (!r) continue;
     if (r.items.length === 0) throw new EditRefused('Le rang serait vide : choisir le rang entier pour le supprimer.');
     out = setAt(out, path, { ...row, row: r.items });
@@ -196,13 +196,16 @@ export function replaceStitches(p: Pattern, f: Fabric, nodes: ReadonlySet<number
   });
 }
 
-/** Change le fil des mailles ; `yarn` absent : celui du rang ou de la piece. */
+/** Change le fil des mailles ; `yarn` absent : celui de la piece, meme dans un rang de rayure. */
 export function recolorStitches(p: Pattern, f: Fabric, nodes: ReadonlySet<number>, yarn: string | undefined): Pattern {
-  return rewriteRows(p, f, nodes, 0, () => eachRun((run) => run.map((e) => {
-    if (e.kind === 'unit') return { ...e, unit: unit(e.unit.st, yarn) };
+  const main = p.pieces[f.rows[0]?.source.path[1] as number]?.yarn;
+  return rewriteRows(p, f, nodes, 0, (_side, row) => eachRun((run) => run.map((e) => {
+    const wanted = yarn ?? main;
+    const own = wanted === (row.yarn ?? main) ? undefined : wanted;
+    if (e.kind === 'unit') return { ...e, unit: unit(e.unit.st, own) };
     if (e.kind !== 'open') return e;
     const { yarn: _, ...item } = e.item;
-    return { ...e, item: yarn === undefined ? item : { ...item, yarn } };
+    return { ...e, item: own === undefined ? item : { ...item, yarn: own } };
   })));
 }
 

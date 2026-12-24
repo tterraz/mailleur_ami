@@ -5,6 +5,8 @@ import { EditRefused } from './refused.ts';
 
 /** Nom du fil d'un patron qui n'en nomme aucun. */
 export const MAIN_YARN = 'A';
+/** Teinte du fil principal quand un second fil oblige a le nommer. */
+const UNDYED = '#ffffff';
 
 /** Patron a un seul fil, sans nom : il s'appelle A dans toutes les pieces. */
 function nameMain(p: Pattern, color: string): Pattern {
@@ -21,9 +23,17 @@ export function dyeYarns(p: Pattern, dyes: Readonly<Record<string, string>>): Pa
   return { ...p, yarns };
 }
 
+/** Patron ou les fils `wanted` existent : ceux qui manquent sont ajoutes, un nom deja pris garde sa teinte. */
+export function withYarns(p: Pattern, wanted: NonNullable<Pattern['yarns']>): Pattern {
+  if (Object.keys(wanted).length === 0) return p;
+  const named = unnamed(p) ? nameMain(p, UNDYED) : p;
+  const missing = Object.entries(wanted).filter(([k]) => !(k in (named.yarns ?? {})));
+  return missing.length === 0 ? named : { ...named, yarns: { ...named.yarns, ...Object.fromEntries(missing) } };
+}
+
 /** Ajoute un fil ; le premier ajoute nomme aussi le fil principal (A). */
 export function addYarn(p: Pattern, color: string): { pattern: Pattern; key: string } {
-  const named = unnamed(p) ? nameMain(p, '#ffffff') : p;
+  const named = unnamed(p) ? nameMain(p, UNDYED) : p;
   const yarns = { ...named.yarns };
   const key = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find((k) => !(k in yarns));
   if (key === undefined) throw new EditRefused('26 fils au plus.');

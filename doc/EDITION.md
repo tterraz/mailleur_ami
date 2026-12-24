@@ -7,7 +7,7 @@ Code : `src/edit/` (sans affichage), commandes et palette `src/web/editor.ts`, `
 
 1. **Une modification touche toutes les répétitions** (décision du 2026-12-22). Les mailles liées sont en jaune ;
    « Détacher » écrit à part le passage choisi (`*A* 3 fois` → A, `*A* 2 fois`), sans changer le tricot : la suite ne
-   touche plus que lui.
+   touche plus que lui. Exception (décision du 2026-12-24) : **coller** ne change que la place choisie, détachée d'office.
 2. **Le rang modifié prend toujours les mêmes mailles au rang d'en dessous.** Deux mailles choisies → un k2tog ; un
    k2tog → deux mailles endroit ; un nombre qui ne tombe pas juste est refusé avec un message. Un point qui ne prend
    rien (jeté, augmentation) est **inséré avant** la sélection, qui reste en place : choisir deux mailles, « jeté »,
@@ -28,7 +28,7 @@ Code : `src/edit/` (sans affichage), commandes et palette `src/web/editor.ts`, `
 | Doubler | rangs entiers (ou une fois de plus s'ils sont déjà répétés) ; colonnes depuis le premier rang |
 | Répéter les rangs × n | rangs entiers voisins tricotés n fois |
 | Répéter sur le rang | le motif choisi devient `*…* jusqu'à la fin` sur toute la largeur, lisières gardées ; sur plusieurs rangs à la fois |
-| Copier, Coller (Ctrl+C, Ctrl+V) | bloc gardé tel qu'on le voit ; collé, son coin bas droit sur la maille choisie ; des rangs écrits ensemble sont détachés s'ils reçoivent des contenus différents |
+| Copier, Coller (Ctrl+C, Ctrl+V) | bloc gardé tel qu'on le voit ; collé, son coin bas droit sur la maille choisie, sans toucher aux répétitions de cette place ; d'un patron à l'autre aussi : un fil du bloc qui manque est ajouté avec sa teinte, un nom déjà pris garde la sienne |
 | Détacher | voir la règle 1 |
 | Annuler, Refaire (Ctrl+Z, Ctrl+Y) | 300 étapes ; ouvrir un autre patron ou changer de taille s'annule aussi |
 | Nouveau… | rectangle, ou patron de base rangé par familles, d'après un échantillon et une taille (`doc/BASES.md`) ; au choix : point, côtes, manches, col, rayures à deux fils |
@@ -47,7 +47,8 @@ navigateur ; l'exporter en JSON pour le conserver dans un fichier.
   depuis le bord le plus proche (`m. end. jusqu'aux 2 dernières m., 1 m. env., 1 m. end.`), ou tout le point est visé
   si un passage entier est choisi.
 - `stitches.ts` : la liste touchée est ouverte en mailles une à une, transformée, puis refermée (voisines identiques
-  regroupées) ; `rows.ts` : rangs ; `detach.ts` : un niveau de répétition à la fois, le plus extérieur d'abord ;
+  regroupées) ; `rows.ts` : rangs ; `detach.ts` : réécrit les répétitions touchées
+  en une passe, d'après le tricot déjà calculé ;
   `clipboard.ts` : blocs ; `apply.ts` : comptes, report de la sélection, refus.
 - Une modification rend un **nouveau** patron qui partage tout ce qui n'a pas changé ; l'historique garde les patrons.
 
