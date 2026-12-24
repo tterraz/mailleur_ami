@@ -172,6 +172,10 @@ graphique ou sur tablette.
   contre la manche ou l'emmanchure bâille ; bras trop bas (moins de 0,8 rad), l'épaule fait des bosses.
 - **Grosseur du bras** (`wearer`) : estimée d'après le seul tour de buste, elle dépassait la manche dans les grandes tailles de A421 (36 cm pour un bras
   de 44) ; les mailles du dessous de bras s'ouvraient. Le bras ne dépasse plus la manche (`SLEEVE`). A421, étirement le plus grand : 3,1 → 1,9.
+- **Très grandes tailles** (`girth`) : le buste du mannequin s'arrêtait à 150 cm. Un tricot plus large flottait et s'enfonçait entre le buste et le bras,
+  devant et derrière (DK847, dernière taille ; un pli en travers du dos de A421). Le corps suit maintenant le tricot jusqu'à 200 cm de tour ; sa
+  stature ne grandit plus après 150 (`tallness`). Creux : DK847 144 → 27, A421 192 → 31 et 117 → 38 dans ses deux dernières tailles ; Scarlet, aux
+  devants déjà plissés près du bras, ne change pas à l'œil (210 → 263 au plus). Sous 150 cm, rien ne change.
 - **Lisière d'une côte** (`edge` de `mesh.ts`) : montée et rabattue à une largeur par maille, au bord de côtes qui n'en font que 0,68, elle s'ouvrait en
   trompette (poignets de Søstrene, bords d'emmanchure de 3518 et 4721, bas des hauts). Elle a maintenant la largeur de sa côte.
 - **Coude** (`mannequin.ts`) : la manche repose sur le dessus du bras et en prend le profil. Le coude, plus mince que l'avant-bras, y faisait un creux,
@@ -191,7 +195,7 @@ graphique ou sur tablette.
 - **Tête de manche** (pulls cousus) : enfilée sous le bord de l'emmanchure, la manche le retournait vers elle, et le calcul s'arrêtait avant que ce
   creux ne s'efface. Elle part maintenant écartée le long du bras (`clear`), jusqu'à ne plus passer sous le bord. La tête de manche des patrons de base
   n'y est pour rien : 0,98 à 1,08 fois la longueur du bord de l'emmanchure. Essayés sans gain : départ plus bas (`HUNG` 0 ou 2), `root` sur la
-  manche (elle se retourne). Reste un creux derrière l'épaule du DK847, net dans sa plus grande taille.
+  manche (elle se retourne).
 - **Haut du bras d'un raglan** : juste au-dessus des mailles en attente, les derniers rangs de l'empiècement (`ARMPIT`) ignorent le bras, pour que le
   dessous de bras passe sous lui ; les mailles de la manche, elles, doivent le rencontrer (`sleeved`), sinon elles rentrent dedans et font un bourrelet.
 - **Dessous de bras greffé** (empiècement rond et raglan de bas en haut) : le fil saute les mailles en attente, et les deux mailles qu'il relie

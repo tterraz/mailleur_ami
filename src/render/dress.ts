@@ -885,7 +885,7 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const sides = [sewn.back, ...sewn.front].map((f) => parts.find((q) => q.f === f) as Part);
     const around = sides.reduce((s, q) => s + rings(q.f).most, 0);
     // Un poncho couvre aussi les bras : bien plus large que le buste
-    const bust = Math.min(150, Math.max(36, (around / k / 1.07) * (sewn.cape ? CAPE : 1)));
+    const bust = girth((around / k / 1.07) * (sewn.cape ? CAPE : 1));
     const rowOf = (q: Part, i: number): number => q.f.nodes[q.mesh.points[i]!.node]?.row ?? 0;
     // Une manche se coud le long du bord du dos ; un col, sur ses derniers rangs
     const sleeves = tubes.filter((q) => !sides.includes(q) && q.f !== sewn.under && tall(q) >= BORDER * rings(q.f).most
@@ -993,7 +993,7 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const split = yoke.f.nodes.find((n) => n.st === 'hold')?.row ?? Infinity;
     const chest = below ? rings(below.f).most : Math.max(0, ...yoke.f.rows.filter((r) => r.number > split).map((r) => r.count));
     const neck = Math.min(rings((early ?? yoke).f).first, rings(yoke.f).last || Infinity) / k;
-    const bust = Math.min(150, Math.max(36, chest > 0 ? chest / k / 1.07 : 2 * neck));
+    const bust = girth(chest > 0 ? chest / k / 1.07 : 2 * neck);
     /** Poncho : ni manches ni emmanchures ; les bras sont dessous, le long du corps. */
     const cape = around.length === 0 && split === Infinity;
     const body = fit.body = mannequin(wearer(bust, sleeves, k), cape ? 0.2 : undefined);
@@ -1212,7 +1212,7 @@ function shoulders(fit: Fitting, { body: low, back, fronts }: Gathered): void {
   const part = (f: Fabric): Part => parts.find((q) => q.f === f) as Part;
   const band = parts.find((q) => q.f.construction === 'flat' && q.f.beside.length > 0 && fit.tied(q, (o) => o === part(low)).length > 0);
   const round = rings(low).most + (band ? relax(band.mesh).width : 0);
-  const bust = Math.min(150, Math.max(36, round / k / 1.07));
+  const bust = girth(round / k / 1.07);
   const body = fit.body = mannequin(wearer(bust, parts.filter((q) => q.tube && ![low, back, ...fronts].includes(q.f)), k), DROPPED);
   const spine = new Axis([body.at.neck, [0, 0, 0] as P3].map((q): V => [q[0] * k, q[1] * k, q[2] * k]), [0, 0, 1]);
   const deep = (0.82 * round) / (2 * Math.PI);
@@ -1258,18 +1258,22 @@ function median(values: readonly number[]): number {
   return [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
 }
 
+/** Tour de buste du corps, du nouveau-ne aux plus grandes tailles des patrons (176 cm lus) : plus etroit que le tricot, il laisserait un creux entre le buste et le bras. */
+const girth = (bust: number): number => Math.min(200, Math.max(36, bust));
+
 /** Corps de ce tour de buste ; ses bras entrent dans les manches, quand le patron les veut plus etroites que d'ordinaire. */
 function wearer(bust: number, sleeves: readonly Part[], k: number): Measures {
   const own = measures(tallness(bust), bust);
   return { ...own, upperArm: Math.min(own.upperArm, ...sleeves.map((q) => rings(q.f).most / k / SLEEVE)) };
 }
 
-/** Taille ordinaire d'un corps de ce tour de poitrine. */
+/** Taille ordinaire d'un corps de ce tour de poitrine ; elle ne grandit plus au-dela du dernier. */
 function tallness(chest: number): number {
   const table = [[36, 50], [42, 62], [50, 85], [58, 110], [66, 130], [74, 146], [84, 163], [92, 168], [150, 174]] as const;
-  const i = Math.max(1, table.findIndex(([c]) => c >= chest));
+  const c = Math.min(chest, table.at(-1)![0]);
+  const i = Math.max(1, table.findIndex(([d]) => d >= c));
   const [[a, x], [b, y]] = [table[i - 1]!, table[i]!];
-  return x + ((y - x) * (chest - a)) / (b - a);
+  return x + ((y - x) * (c - a)) / (b - a);
 }
 
 /** Ouverture devant au montage d'un haut commence a plat, rapportee aux mailles montees. */
