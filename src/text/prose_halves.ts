@@ -142,7 +142,7 @@ export abstract class ProseHalves extends ProsePanel {
   }
 
   /** Texte d'une autre ligne dans la taille retenue, sans message. */
-  private quietly(raw: string): string {
+  protected quietly(raw: string): string {
     const { resolved } = this;
     const at = this.diagnostics.length;
     this.resolved = false;

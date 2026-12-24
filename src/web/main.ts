@@ -238,6 +238,18 @@ function wayLists({ choices: list, ways: taken }: PatternDocument): HTMLElement[
   });
 }
 
+/** Un champ par longueur que le patron laisse au choix ; vide : la valeur de depart revient. */
+function lengthFields({ asked, lengths }: PatternDocument): HTMLElement[] {
+  return asked.map(({ line, label, cm }) => {
+    const input = h('input', { type: 'number', min: '1', max: '200', step: '0.5', value: cm === undefined ? '' : String(cm), onchange: () => {
+      if (!input.checkValidity()) return;
+      const { [line]: _, ...others } = lengths;
+      reread({ lengths: input.value === '' ? others : { ...others, [line]: Number(input.value) } });
+    } });
+    return h('label', { title: `Longueur que le patron laisse au choix (ligne ${line})${cm === undefined ? ' : à donner' : ''}` }, `${label} `, input, ' cm');
+  });
+}
+
 function choices(select: HTMLSelectElement, labels: readonly string[], current: number): void {
   select.replaceChildren(...labels.map((textContent, i) => h('option', { textContent, value: String(i) })));
   select.value = String(current);
@@ -255,9 +267,10 @@ store.subscribe((s: State, p) => {
     document.title = `${title} — Mailleur ami`;
     choices(sizes, s.doc.sizes, s.doc.size);
     choices(variants, s.doc.variants, s.doc.variant);
-    const focused = [...ways.querySelectorAll('select')].findIndex((e) => e === document.activeElement);
-    ways.replaceChildren(...wayLists(s.doc));
-    ways.querySelectorAll('select')[focused]?.focus();
+    const fields = (): HTMLElement[] => [...ways.querySelectorAll<HTMLElement>('select, input')];
+    const focused = fields().findIndex((e) => e === document.activeElement);
+    ways.replaceChildren(...wayLists(s.doc), ...lengthFields(s.doc));
+    fields()[focused]?.focus();
     (gauge.parentElement as HTMLElement).hidden = !s.doc.skipped;
     gauge.value = s.doc.rowsPer10 === undefined ? '' : String(Math.round(s.doc.rowsPer10 * 10) / 10);
   }

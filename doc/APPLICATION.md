@@ -50,7 +50,7 @@ Sous 900 px de large (ou 500 de haut), la page ne défile pas : un seul volet à
 **Diagramme**, **Tricot**, **Outils**), pour qu'un doigt n'ait qu'un effet possible dans chacun. « Outils » s'ouvre sous la vue (à
 côté, téléphone couché), une rubrique à la fois ; le toucher de nouveau le referme. Taille, fil et fichiers : bouton ☰.
 
-Au-dessus de 900 px, l'en-tête tient sur une ligne : s'il déborde, façons de faire, échantillon, fil puis fichiers passent un à un sous ☰,
+Au-dessus de 900 px, l'en-tête tient sur une ligne : s'il déborde, façons de faire et longueurs au choix, échantillon, fil puis fichiers passent un à un sous ☰,
 juste assez (`fitHeader` de `panels.ts`, scénario `tests/ui/entete.ui.ts`) ; Pièce, Taille, Suivre et Jacquard restent.
 
 | Geste | Diagramme, tricot à plat | Tricot en volume | Grille d'un motif |

@@ -119,7 +119,7 @@ export async function exportVolumePng(s: State, { pieces }: Solid, picture: HTML
 /** Le stockage peut manquer (navigation privee) : le dernier patron est alors seulement oublie. */
 export function remember(doc: PatternDocument): void {
   try {
-    localStorage.setItem(LAST, JSON.stringify({ name: doc.name, source: doc.source, size: doc.size, variant: doc.variant, ways: doc.ways, lang: doc.lang,
+    localStorage.setItem(LAST, JSON.stringify({ name: doc.name, source: doc.source, size: doc.size, variant: doc.variant, ways: doc.ways, lengths: doc.lengths, lang: doc.lang,
       ...(doc.pages ? { pages: doc.pages } : {}), ...(doc.gauge === undefined ? {} : { gauge: doc.gauge }), ...(doc.dyes ? { dyes: doc.dyes } : {}),
       ...(doc.wears ? { wears: doc.wears } : {}),
       ...(doc.edited && doc.pattern ? { edited: writePattern(doc.pattern) } : {}) }));
@@ -136,6 +136,11 @@ function readWears(v: unknown): Record<string, Wear> {
   return Object.fromEntries(Object.entries(v).filter((e): e is [string, Wear] => WEARS.includes(e[1] as Wear)));
 }
 
+function readLengths(v: unknown): Record<number, number> {
+  if (typeof v !== 'object' || v === null) return {};
+  return Object.fromEntries(Object.entries(v).filter((e): e is [string, number] => /^\d+$/.test(e[0]) && typeof e[1] === 'number' && e[1] > 0));
+}
+
 /** Dernier patron, avec ses modifications. */
 export function recall(phrases: readonly Phrase[]): PatternDocument | undefined {
   try {
@@ -145,6 +150,7 @@ export function recall(phrases: readonly Phrase[]): PatternDocument | undefined 
     const doc = openDocument(`${v['name']}.txt`, v['source'], { size: v['size'], ...lang,
       ...(typeof v['variant'] === 'number' ? { variant: v['variant'] } : {}),
       ...(Array.isArray(v['ways']) ? { ways: v['ways'].map((w) => (typeof w === 'number' ? w : 0)) } : {}),
+      lengths: readLengths(v['lengths']),
       ...(Array.isArray(v['pages']) ? { pages: v['pages'] as number[] } : {}),
       ...(typeof v['gauge'] === 'number' ? { rowsPer10: v['gauge'] } : {}), dyes: readDyes(v['dyes']), wears: readWears(v['wears']), phrases });
     const edited = typeof v['edited'] === 'string' ? readPattern(v['edited']).pattern : undefined;

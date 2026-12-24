@@ -12,7 +12,7 @@ import { passages, rowLine, sentences } from './prose_line.ts';
 import type { Alternate } from './prose_line.ts';
 import { houseSizes, houseText, isHouse } from './house.ts';
 import { isNoro, noroText } from './noro.ts';
-import { ProseShawl } from './prose_shawl.ts';
+import { ProseLengths } from './prose_lengths.ts';
 import { SHAPE } from './prose_shape_lexicon.ts';
 import { allSizes, bustSizes, countedSizes, onlySentences, onlySizes, statedSizes, titleSizes } from './prose_sizes.ts';
 import { YARNS } from './prose_yarns_lexicon.ts';
@@ -20,7 +20,7 @@ import { SLIP_FIRST } from './read.ts';
 import { unfoldRows } from './row_tools.ts';
 import type { Draft, ReadOptions, TextResult, Translated } from './read.ts';
 
-class ProseReader extends ProseShawl {
+class ProseReader extends ProseLengths {
   /** Section sans instruction (abreviations, fournitures…). */
   private about = false;
   /** Vrai si c'est une liste (abreviations, materiel), ou un rang n'a pas sa place. */
@@ -208,6 +208,7 @@ class ProseReader extends ProseShawl {
     }
     if (this.started && p.verb.test(s)) this.closeRing();
     s = this.footLength(s);
+    if (this.chosenLength(s)) return;
     const plain = s.replace(/[.:]\s*$/, '');
     if (p.keep.test(s)) this.closed = false;
     let m: RegExpExecArray | null;
@@ -592,6 +593,7 @@ class ProseReader extends ProseShawl {
     const r = super.read(text);
     return { ...r, skipped: this.skipped, translated: this.translated, ...(this.variants.length > 0 ? { variants: this.variants } : {}),
       ...(this.choices.length > 0 ? { choices: this.choices } : {}),
+      ...(this.asked.length > 0 ? { lengths: this.asked } : {}),
       ...(this.rows === undefined ? {} : { rowsPer10: this.firstGauge ?? this.rows }) };
   }
 }

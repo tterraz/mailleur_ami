@@ -30,6 +30,13 @@ export interface Choice {
   ways: string[];
 }
 
+/** Longueur que le patron laisse au choix : ligne de la phrase, et valeur employee, absente s'il faut la donner. */
+export interface AskedLength {
+  line: number;
+  label: string;
+  cm?: number;
+}
+
 export interface TextResult {
   /** Patron lu, sans ce qui n'a pas ete compris ; absent si sa structure est fausse. */
   pattern?: Pattern;
@@ -40,6 +47,8 @@ export interface TextResult {
   variants?: string[];
   /** Autres facons de faire (« Pour une variante cintree… », `readProse`). */
   choices?: Choice[];
+  /** Longueurs laissees au choix (`readProse`). */
+  lengths?: AskedLength[];
   /** Phrases sans instruction reconnue, laissees de cote (`readProse`). */
   skipped?: Skipped[];
   translated?: Translated[];
@@ -83,6 +92,8 @@ export interface ReadOptions {
   variant?: number;
   /** Facon retenue pour chaque choix du patron : 0, celle du texte principal, puis `ways` dans l'ordre (`readProse`). */
   ways?: readonly number[];
+  /** Longueurs choisies, en cm, par ligne de la phrase qui les demande (`readProse`). */
+  lengths?: Readonly<Record<number, number>>;
   /** Rangs pour 10 cm, a la place de l'echantillon du patron (`readProse`). */
   rowsPer10?: number;
   /** Traductions retenues (`readProse`). */

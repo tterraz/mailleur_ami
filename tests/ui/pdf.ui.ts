@@ -83,6 +83,29 @@ test('facon de faire : proposee si le patron en a une autre, gardee dans une aut
   assert.equal(await count('#ways select'), 0);
 });
 
+test('longueur au choix : demandee, gardee dans une autre taille et apres rechargement', async () => {
+  const field = (value: string): Promise<null> => page.eval(`(() => { const i = document.querySelector('#ways input');
+    i.value = ${JSON.stringify(value)}; i.dispatchEvent(new Event('change')); return null; })()`);
+  const value = (): Promise<string> => page.eval('document.querySelector("#ways input").value');
+  await drop('sleeve.txt', 'Sizes: S (M)\nGauge: 20 sts x 30 rows = 10 cm\n### Sleeve\nCast on 40 (44) sts and join in the round.\nKnit 10 rounds.\nWork even until 5 cm less than desired sleeve length.\nBind off.\n');
+  assert.match(await text('#ways'), /^Longueur de manche\s+cm$/);
+  assert.equal(await value(), '43');
+  assert.match(await text('#check'), /longueur de manche : 43 cm, laissée au choix par le patron/);
+  assert.match(await text('#check'), /115 tours/);
+  await field('50');
+  assert.match(await text('#check'), /longueur de manche : 50 cm, choisie/);
+  await choose('sizes', 'M');
+  assert.equal(await value(), '50');
+  await capture('pdf_longueur');
+  await page.reload();
+  await enter();
+  assert.equal(await value(), '50');
+  await field('');
+  assert.equal(await value(), '43');
+  await drop('autre.txt', '# Autre\n\nCO 4 sts.\nRow 1: k to end.\n');
+  assert.equal(await count('#ways input'), 0);
+});
+
 test('teintes : choisies pour les fils d\'un patron publie, gardees dans une autre taille et apres rechargement', async () => {
   await drop('scarf.txt', 'Sizes: S (M)\nGauge: 20 sts x 30 rows = 10 cm\nSCARF:\nWith CA, cast on 10 (14) sts.\nRow 1: With CA, knit.\nRow 2: With CB, purl.\nBind off.\n');
   assert.match(await text('#check'), /couleurs choisies par l'outil pour les fils du patron : CA, CB/);

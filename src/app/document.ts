@@ -9,7 +9,7 @@ import type { Assembly, Diagnostic, Fabric, Pattern } from '../model/index.ts';
 import { STANDS } from '../render/index.ts';
 import type { Stand } from '../render/index.ts';
 import { colourNote, detectLanguage, readProse, readText } from '../text/index.ts';
-import type { Choice, Lang, Phrase, Skipped, Translated } from '../text/index.ts';
+import type { AskedLength, Choice, Lang, Phrase, Skipped, Translated } from '../text/index.ts';
 
 /** Type d'ouvrage choisi par l'utilisateur ; `pieces` : montre piece par piece. */
 export type Wear = Stand | 'pieces';
@@ -32,6 +32,9 @@ export interface PatternDocument {
   /** Autres facons de faire proposees, et celle retenue pour chacune (0 : le texte principal). */
   choices: Choice[];
   ways: readonly number[];
+  /** Longueurs que le patron laisse au choix, et celles que l'utilisateur a donnees, en cm, par ligne. */
+  asked: AskedLength[];
+  lengths: Readonly<Record<number, number>>;
   /** Absent si la source est illisible. */
   pattern?: Pattern;
   /** Une entree par piece du patron. */
@@ -64,6 +67,8 @@ export interface OpenOptions {
   variant?: number;
   /** Facon retenue pour chaque choix. */
   ways?: readonly number[];
+  /** Longueurs choisies, en cm, par ligne de la phrase. */
+  lengths?: Readonly<Record<number, number>>;
   lang?: Lang;
   pages?: number[];
   /** A la place de l'echantillon du patron. */
@@ -81,7 +86,7 @@ export function openDocument(fileName: string, source: string, opts: OpenOptions
   const name = fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]*$/, '');
   const kind = /^\uFEFF?\s*\{/.test(source) ? 'json' : 'text';
   const doc: PatternDocument = { name, source, kind, lang: opts.lang ?? 'fr', sizes: [], size: opts.size ?? 0, variants: [], variant: opts.variant ?? 0,
-    choices: [], ways: opts.ways ?? [], fabrics: [], charts: [], reading: [], diagnostics: [], edited: false, ...(opts.pages ? { pages: opts.pages } : {}),
+    choices: [], ways: opts.ways ?? [], asked: [], lengths: opts.lengths ?? {}, fabrics: [], charts: [], reading: [], diagnostics: [], edited: false, ...(opts.pages ? { pages: opts.pages } : {}),
     ...(opts.rowsPer10 === undefined ? {} : { gauge: opts.rowsPer10 }), ...(opts.dyes ? { dyes: opts.dyes } : {}),
     ...(opts.wears ? { wears: opts.wears } : {}) };
   if (kind === 'json') {
@@ -93,7 +98,7 @@ export function openDocument(fileName: string, source: string, opts: OpenOptions
     // L'outil ecrit toujours « # Titre » : un texte sans titre vient d'ailleurs, il est lu comme un patron publie.
     const read = opts.pages || !/^#\s/m.test(source) ? readProse : readText;
     const r = read(source, doc.lang, { ...(opts.size === undefined ? {} : { size: opts.size }),
-      ...(opts.variant === undefined ? {} : { variant: opts.variant }), ...(opts.ways ? { ways: opts.ways } : {}),
+      ...(opts.variant === undefined ? {} : { variant: opts.variant }), ...(opts.ways ? { ways: opts.ways } : {}), ...(opts.lengths ? { lengths: opts.lengths } : {}),
       ...(opts.rowsPer10 === undefined ? {} : { rowsPer10: opts.rowsPer10 }),
       ...(opts.phrases ? { phrases: opts.phrases } : {}) });
     if (r.skipped) doc.skipped = r.skipped;
@@ -103,6 +108,7 @@ export function openDocument(fileName: string, source: string, opts: OpenOptions
     doc.sizes = r.sizes ?? [];
     doc.variants = r.variants ?? [];
     doc.choices = r.choices ?? [];
+    doc.asked = r.lengths ?? [];
     // Sans titre, le patron exporte en texte ne se relirait pas
     if (r.pattern) doc.pattern = r.pattern.title ? r.pattern : { ...r.pattern, title: name };
   }
@@ -114,9 +120,9 @@ export function openDocument(fileName: string, source: string, opts: OpenOptions
   return doc.pattern ? { ...knitted(doc, doc.pattern, assemble(doc.pattern)), edited: false } : { ...doc, diagnostics: doc.reading };
 }
 
-/** Relit la source d'un patron en changeant sa taille, une facon de faire, son echantillon ou les traductions ; ses modifications n'y sont plus. */
+/** Relit la source d'un patron en changeant sa taille, une facon de faire, une longueur, son echantillon ou les traductions ; ses modifications n'y sont plus. */
 export function reopen(doc: PatternDocument, change: OpenOptions): PatternDocument {
-  return { ...openDocument(doc.name, doc.source, { size: doc.size, variant: doc.variant, ways: doc.ways, lang: doc.lang, ...(doc.pages ? { pages: doc.pages } : {}),
+  return { ...openDocument(doc.name, doc.source, { size: doc.size, variant: doc.variant, ways: doc.ways, lengths: doc.lengths, lang: doc.lang, ...(doc.pages ? { pages: doc.pages } : {}),
     ...(doc.gauge === undefined ? {} : { rowsPer10: doc.gauge }), ...(doc.dyes ? { dyes: doc.dyes } : {}),
     ...(doc.wears ? { wears: doc.wears } : {}), ...change }), name: doc.name };
 }

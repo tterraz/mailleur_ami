@@ -134,7 +134,7 @@ dialog fieldset[hidden], dialog label[hidden] { display: none; }
 #create-facts.refused { color: #a3261c; }
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 0; }
 dialog button { border: 1px solid var(--line); border-radius: 4px; background: #faf8f4; padding: 4px 12px; }
-#gauge { width: 4.5em; }
+#gauge, #ways input { width: 4.5em; }
 #create-ok, #translate-ok { background: var(--dark); color: #fff; }
 .hint { margin: 0; color: var(--soft); font-size: 12.5px; }
 .need { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; }
