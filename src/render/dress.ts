@@ -50,6 +50,8 @@ const ROOTED = 0.2;
 const LAP = 4;
 /** Hauteur dont le haut des panneaux depasse le milieu du cou au depart, en cm. */
 const HUNG = 5;
+/** La meme sans manches, dont le poids tire l'epaule vers le bas : partie plus haut, elle resterait en l'air. */
+const BARE = 2;
 /** Une bordure compte au plus cette part des mailles de l'ouvrage. */
 const TRIM = 0.1;
 /** Piece refermee en tube, reunie au cote du corps : plus basse que cette part de son tour, c'est une bordure et non une manche. */
@@ -889,7 +891,9 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const upper = PART.torso | PART.head | PART.armLeft | PART.armRight;
     // Il descend mieux sur les epaules qu'il n'y remonte ; mais ouvert devant, sa bordure doit rester sous la
     // tete, et monte sur un corps en rond, c'est ce corps qui remonterait
-    const high = sewn.front.length > 1 || sewn.under ? 1 : HUNG;
+    // Ni manche ni grand col, qui se froisserait autour du cou : rien que des bordures
+    const bare = !sewn.cape && tubes.every((q) => sides.includes(q) || tall(q) < BORDER * rings(q.f).most);
+    const high = sewn.front.length > 1 || sewn.under ? 1 : bare ? BARE : HUNG;
     const hung = { q: sides[0]!, s: 0, way: 1 };
     /** Mailles d'un panneau cousues aux autres panneaux : les cotes, et l'epaule sur quelques rangs. */
     const seamed = (q: Part): number[] => (sewn.cape ? [] : fit.tied(q, (o) => o !== q && sides.includes(o)).map(([a]) => a - q.offset));

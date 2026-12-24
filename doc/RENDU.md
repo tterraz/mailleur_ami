@@ -155,7 +155,10 @@ graphique ou sur tablette.
 
 - **Le départ compte** : le calcul s'arrête avant l'équilibre complet (120 tours, 144 pour un grand ouvrage). Un défaut vient d'abord d'une pièce
   partie au mauvais endroit : col enfilé sur un bras, bord posé trop loin. Mesurer les mailles les plus tendues avant de toucher aux réglages.
-- **Hauteur** : dos et devant cousus partent 5 cm plus haut (`HUNG`), ce qui détend les épaules ; les gilets et les pulls à corps en rond, non : ils s'emmêlent.
+- **Hauteur** : dos et devant cousus partent 5 cm plus haut (`HUNG`), ce qui détend les épaules ; sans manches ni grand col, 2 cm (`BARE`) ; les gilets et les pulls à corps en rond, non : ils s'emmêlent.
+- **Haut sans manches** (débardeurs) : aucun poids ne tire le bout de l'épaule vers le bas ; parti 5 cm plus haut, il restait en l'air, 3 cm au-dessus de la
+  peau, et sa bordure d'emmanchure avec lui. Parti 2 cm plus haut : 0,4 cm en moyenne (25 tailles du débardeur de base).
+  Un grand col fermé garde le départ à 5 cm : plus bas, il se froisse autour du cou.
 - **Sens d'un panneau cousu** (`upward`) : la couture des côtés est sous l'emmanchure. Ses rangs les plus larges ne servent qu'à défaut : un panneau
   droit, à épaules tombantes (DK847), partait la tête en bas.
 - **Hauteur d'un panneau à épaules tombantes** (`dropped`), avec des manches : il ne se resserre pas en haut ; le haut de la couture des côtés part de l'aisselle du

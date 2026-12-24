@@ -745,6 +745,17 @@ test('bordure d\'emmanchure tricotee a plat, decrite une fois : elle suit le bor
   assert.ok(n < 10, `${n} creux`);
 });
 
+test('debardeur : l\'epaule repose sur le corps jusqu\'au bord d\'emmanchure, sans se relever', () => {
+  const { fabrics: [back], volume } = solid(made('vest', 'Femme S'), 'torso');
+  const mesh = buildMesh(back!);
+  // Epaule gauche, rabattue la derniere, du cou vers le bras
+  const row = back!.rows.at(-1)!.number;
+  const seam = mesh.points.flatMap((q, i) => (back!.nodes[q.node]!.row >= row - 1 && place(volume, i)[0] > 0 ? [place(volume, i)] : [])).sort((a, b) => a[0] - b[0]);
+  assert.ok(seam.length > 10, `${seam.length} mailles`);
+  const rise = seam.at(-1)![1] - Math.min(...seam.map((p) => p[1]));
+  assert.ok(rise < 0.5, `bout de l'epaule releve de ${rise} mailles`);
+});
+
 test('manche cousue : au depart, elle ne passe pas sous le bord de l\'emmanchure', () => {
   const p = made('pull', 'Femme S');
   const { fabrics } = assemble(p);
