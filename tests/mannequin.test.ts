@@ -55,6 +55,8 @@ for (const [name, height, chest] of SIZES) {
     const [s, w] = [at.shoulderLeft, at.wristLeft];
     const across: P3 = [(s[1] - w[1]) / m.arm, (w[0] - s[0]) / m.arm, 0];
     near('haut du bras', girth(body, between(s, w, 0.3), across, Z), m.upperArm);
+    const arm = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8].map((q) => girth(body, between(s, w, q), across, Z));
+    assert.ok(arm.every((g, i) => i === 0 || g < arm[i - 1]!), `le bras s'affine jusqu'au poignet : ${arm}`);
     near('poignet', girth(body, w, across, Z), m.wrist);
     near('cheville', girth(body, at.ankleLeft, X, Z), m.ankle);
     near('longueur du bras', Math.hypot(w[0] - s[0], w[1] - s[1], w[2] - s[2]), m.arm);

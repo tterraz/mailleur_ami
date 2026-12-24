@@ -168,6 +168,8 @@ graphique ou sur tablette.
   contre la manche ou l'emmanchure bâille ; bras trop bas (moins de 0,8 rad), l'épaule fait des bosses.
 - **Grosseur du bras** (`wearer`) : estimée d'après le seul tour de buste, elle dépassait la manche dans les grandes tailles de A421 (36 cm pour un bras
   de 44) ; les mailles du dessous de bras s'ouvraient. Le bras ne dépasse plus la manche (`SLEEVE`). A421, étirement le plus grand : 3,1 → 1,9.
+- **Coude** (`mannequin.ts`) : la manche repose sur le dessus du bras et en prend le profil. Le coude, plus mince que l'avant-bras, y faisait un creux,
+  d'autant plus net que le bras est gros (DK847, dernière taille). Le bras s'affine maintenant sans creux de l'épaule au poignet.
 - **Vide entre le buste et le bras** (`around` de `slip`) : le tour s'élargit au départ jusqu'à ne plus toucher le corps ; avec un bras fin, les mailles de
   la manche s'arrêtaient dans ce vide, du mauvais côté du bras, qui finissait par traverser le tricot. Elles contournent maintenant tout le corps.
 - **Reprise sur l'aiguille** (`continued`, tous les ouvrages) : les mailles en attente tiennent aussi aux voisines de celles qui les reprennent.

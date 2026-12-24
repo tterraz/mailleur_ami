@@ -379,7 +379,7 @@ export function mannequin(m: Measures, lift = ARM): Body {
   const low = Math.max(0, 1 - lift / ARM);
   const shoulder: P3 = [1.01 * chestA - 0.35 * low * armR, top - 1.3 * armR - 0.75 * low * armR, -0.004 * H];
   const down = (t: number, forward = 0): P3 => [shoulder[0] + t * axis[0], shoulder[1] + t * axis[1], shoulder[2] + forward];
-  const elbow = 0.4 * m.upperArm + 0.6 * m.wrist;
+  // Coude a peine marque : creuse, il ferait un pli dans une manche posee sur le bras
   const fore = 0.55 * m.upperArm + 0.45 * m.wrist;
   const round = (girth: number): [number, number] => [girth / (2 * Math.PI), girth / (2 * Math.PI)];
   const arm: Spindle = {
@@ -390,7 +390,6 @@ export function mannequin(m: Measures, lift = ARM): Body {
     sections: [
       [0, 1.06 * armR, 1.03 * armR],
       [0.3 * m.arm, armR, armR],
-      [0.5 * m.arm, ...round(elbow)],
       [0.62 * m.arm, ...round(fore)],
       [m.arm, ...wrist],
     ],
