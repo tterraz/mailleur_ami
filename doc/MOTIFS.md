@@ -56,8 +56,11 @@ frise d'un patron se garde ainsi, puis se pose sur un autre ouvrage.
   (`joins`), et centrées : leur devant et leur dos se répondent, et les deux manches sont pareilles. Il y a deux façons de
   centrer, un motif au milieu de la manche ou le milieu entre deux motifs : l'outil prend celle qui prolonge le mieux le motif
   du corps au-dessus du dessous de bras (voir « Raccord en largeur des manches cousues ») ;
+- les devants d'un gilet sont au même rang du motif que le dos le long du côté ; la couture d'épaule, où les rangs se touchent bout à
+  bout, ne sert que s'il n'y a pas d'autre couture ;
 - une pièce qui part des mailles d'une autre en prolonge le motif : second côté du devant, manches d'un raglan, pied d'une
-  chaussette. Les manches réunies par un empiècement se calent sur lui. Là où les nombres de mailles ne le permettent pas, le
+  chaussette. À plat, si elle part de plusieurs pièces, c'est celle qui lui donne ses deux bords : le haut d'un devant à poche suit
+  le devant, et le fond de poche se cale sur lui. Les manches réunies par un empiècement se calent sur lui. Là où les nombres de mailles ne le permettent pas, le
   saut est annoncé ;
 - une frise ne va que sur les pièces qui ont leur propre montage ; sur un pull cousu, celle des manches
   part de leurs propres côtes.

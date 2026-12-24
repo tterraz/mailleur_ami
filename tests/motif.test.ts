@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { layoutChart } from '../src/chart/index.ts';
 import { BASES, PLAIN, basePattern, newPattern } from '../src/base/index.ts';
 import { addYarn, applyEdit } from '../src/edit/index.ts';
-import { knitPattern, parsePattern } from '../src/model/index.ts';
-import type { Fabric, Pattern } from '../src/model/index.ts';
+import { FORMAT, VERSION, knitPattern, parsePattern } from '../src/model/index.ts';
+import type { Fabric, Join, Pattern, Piece, SourceEdge } from '../src/model/index.ts';
 import { SAMPLES, STARTERS, blank, colorAt, cropBetween, fill, flipAcross, flipAlong, fromPixels, isBlank, line, longFloats, mirrored, paint, placeAll, placeMotif, plainRows, planGarment, planMotif,
   readMotifs, resize, rowColors, rowsFor, shift, takeMotif, withoutColor, writeMotifs } from '../src/motif/index.ts';
 import type { Motif, Placing } from '../src/motif/index.ts';
@@ -247,6 +247,41 @@ test('manches cousues : au meme rang du motif que le corps a l\'emmanchure', () 
     assert.equal(colorOf(sewn, 'Devant', 40), colorOf(sewn, 'Dos', 40));
   }
   assert.ok(moved > 0);
+});
+
+test('gilet : devant a poche et devant a epaule plus haute, au meme rang du motif que le dos', () => {
+  const plain = (rows: number): Piece['rows'] => Array.from({ length: rows }, (_, i) => ({ row: [{ st: i % 2 === 0 ? 'k' : 'p', until: 0 }] }));
+  const flat = (name: string, n: number, rows: Piece['rows'], start?: Piece['start']): Piece => ({ name, construction: 'flat', ...(start ? { start } : { castOn: { n } }), rows });
+  const opening = { row: [{ st: 'k', n: 5 }, { st: 'bo', n: 14 }, { st: 'k', n: 5 }] };
+  const pieces = [
+    flat('Dos', 48, plain(41)),
+    flat('Fond de poche', 14, plain(8)),
+    flat('Devant gauche', 24, [...plain(20), opening]),
+    { ...flat('Haut', 0, [{ row: [{ st: 'p', until: 0 }] }, ...plain(19)], [
+      { take: 'needle', of: 'Devant gauche', n: 5 }, { take: 'needle', of: 'Fond de poche', n: 14 }, { take: 'needle', of: 'Devant gauche', n: 5, after: 5 }]), firstSide: 'WS' as const },
+    flat('Devant droit', 24, plain(42)),
+  ];
+  const side = (of: string, take: 'left-edge' | 'right-edge'): SourceEdge => ({ take, of, n: 21, rows: [1, 21] });
+  const joins: Join[] = [
+    // l'epaule du devant droit, un rang plus haute que celle du dos, avant son cote
+    { join: 'sew', a: { take: 'top-edge', of: 'Devant droit', n: 10, rows: [42, 42] }, b: { take: 'top-edge', of: 'Dos', n: 10, rows: [41, 41] } },
+    { join: 'sew', a: side('Devant gauche', 'right-edge'), b: side('Dos', 'left-edge') },
+    { join: 'sew', a: side('Devant droit', 'left-edge'), b: side('Dos', 'right-edge') },
+  ];
+  const fabrics = knitPattern({ format: FORMAT, version: VERSION, title: '', pieces });
+  assert.deepEqual(fabrics.flatMap((f) => f.diagnostics), []);
+  const height = 6;
+  const m: Motif = { ...blank('', 1, height, Array(height).fill('#000000')), cells: [0, 1, 2, 3, 4, 5] };
+  const { plans } = planGarment(fabrics, fabrics.map(layoutChart), m, 'all', 0, joins);
+  const color = (name: string, row: number): number | undefined => {
+    const i = pieces.findIndex((x) => x.name === name);
+    const colors = plans.find((x) => x.piece === i)?.plan.colors;
+    return fabrics[i]?.rows[row - 1]?.nodes.map((n) => colors?.get(n)).find((c) => c !== undefined);
+  };
+  for (const row of [1, 8, 20]) for (const name of ['Devant gauche', 'Devant droit']) assert.equal(color(name, row), color('Dos', row), `${name}, rang ${row}`);
+  for (const row of [1, 12]) assert.equal(color('Haut', row), color('Dos', 21 + row), `Haut, rang ${row}`);
+  // le fond de poche arrive au haut au meme rang du motif
+  assert.equal(color('Fond de poche', 8), color('Devant gauche', 21));
 });
 
 /** Colonnes dont le motif saute, a chaque rang `up` au-dessus du dessous de bras, de la manche 1 au dos. */

@@ -8,7 +8,7 @@ import type { Fabric, Join } from '../model/index.ts';
 import type { Motif } from './motif.ts';
 import { plainRows, planMotif } from './place.ts';
 import type { Origin, PiecePlan, Placing, Plan } from './place.ts';
-import { jumpAcross, seamsOf } from './seams.ts';
+import { isLevel, jumpAcross, seamsOf } from './seams.ts';
 
 export interface GarmentPlan {
   plans: PiecePlan[];
@@ -31,7 +31,10 @@ function spots(chart: Chart): Map<number, Origin> {
   return out;
 }
 
-/** Pieces dont `f` reprend les mailles, la mieux representee d'abord. */
+/**
+ * Pieces dont `f` reprend les mailles, celle qu'elle prolonge d'abord : a plat, celle qui lui donne ses deux bords (un fond de
+ * poche, meme large, reste au milieu) ; sinon la mieux representee.
+ */
 function linksOf(f: Fabric, own: ReadonlyMap<number, Origin>, fabrics: readonly Fabric[], all: readonly ReadonlyMap<number, Origin>[]): Link[] {
   const user = new Map<number, number>(); // maille qui tricote chaque boucle
   for (const n of f.nodes) for (const l of n.inputs) if (!user.has(l)) user.set(l, n.id);
@@ -47,7 +50,10 @@ function linksOf(f: Fabric, own: ReadonlyMap<number, Origin>, fabrics: readonly 
     const key = `${parent} ${link.x} ${link.y}`;
     found.set(key, { ...link, loops: (found.get(key)?.loops ?? 0) + 1 });
   }
-  return [...found.values()].sort((a, b) => b.loops - a.loops);
+  const parentAt = (l: number | undefined): number | undefined => f.loops[l ?? -1]?.origin?.piece;
+  const [one, two] = [parentAt(f.start[0]), parentAt(f.start.at(-1))];
+  const around = f.construction === 'flat' && one === two ? one : undefined;
+  return [...found.values()].sort((a, b) => +(b.parent === around) - +(a.parent === around) || b.loops - a.loops);
 }
 
 /**
@@ -75,7 +81,9 @@ export function planGarment(fabrics: readonly Fabric[], charts: readonly Chart[]
     const parent = first && plans.get(first.parent)?.origin;
     let own = plan(i, first && parent && { x: parent.x + first.x, y: parent.y + first.y });
     if (!own) return;
-    const seam = first || layout === 'band' ? undefined : seams[i]?.find((x) => x.other !== i && plans.get(x.other)?.origin);
+    // Une couture de cote ou d'emmanchure met les rangs face a face ; une epaule, bout a bout : a defaut seulement
+    const facings = first || layout === 'band' ? [] : seams[i]?.filter((x) => x.other !== i && plans.get(x.other)?.origin) ?? [];
+    const seam = facings.find(isLevel) ?? facings[0];
     const facing = seam && plans.get(seam.other)?.origin;
     if (seam && facing && own.origin) own = plan(i, { x: own.origin.x, y: facing.y + seam.here - seam.there }) ?? own;
     plans.set(i, own);

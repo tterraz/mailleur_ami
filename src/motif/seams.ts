@@ -15,6 +15,9 @@ export interface Seam {
   facing: SourceEdge;
 }
 
+/** Couture de deux lisieres : les rangs des deux pieces s'y suivent. */
+export const isLevel = ({ own, facing }: Seam): boolean => [own, facing].every(({ take }) => take === 'left-edge' || take === 'right-edge');
+
 /** Coutures de la piece `i` le long de ses rangs. */
 export function seamsOf(i: number, fabrics: readonly Fabric[], joins: readonly Join[]): Seam[] {
   const find = (name: string): number => fabrics.findIndex((f) => f.piece === name);
