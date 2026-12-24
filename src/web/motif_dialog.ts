@@ -1,9 +1,11 @@
 // Fenetre « Motif jacquard… » : motifs gardes, grille ou l'on dessine, image a reduire, et pose sur une piece.
 
-import { rowsPer10, stitchesPer10 } from '../model/index.ts';
-import { MAX_COLORS, blank, fill, flipAcross, flipAlong, isBlank, line, longFloats, mirrored, paint, readMotifs, resize, rowColors, shift, withColor,
-  withoutColor } from '../motif/index.ts';
+import { gaugeOf } from '../app/index.ts';
+import { EditRefused } from '../edit/index.ts';
+import { MAX_COLORS, STARTERS, blank, fill, flipAcross, flipAlong, isBlank, line, longFloats, mirrored, paint, readMotifs, resize, rowColors, shift, takeMotif,
+  withColor, withoutColor } from '../motif/index.ts';
 import type { Motif, Point } from '../motif/index.ts';
+import { yarnColor } from '../render/index.ts';
 import { byId, h } from './dom.ts';
 import { exportMotifs } from './files.ts';
 import { drawKnit, drawThumb } from './motif_draw.ts';
@@ -12,6 +14,7 @@ import { MotifPicture } from './motif_picture.ts';
 import { PlacePanel } from './motif_place.ts';
 import type { Place } from './motif_place.ts';
 import { MotifShelf } from './motif_shelf.ts';
+import { currentChart, currentPiece } from './store.ts';
 import type { Store } from './store.ts';
 
 const HISTORY = 200;
@@ -85,6 +88,7 @@ export class MotifDialog {
     byId('motif-copy').onclick = () => this.duplicate();
     byId('motif-delete').onclick = () => this.remove();
     byId('motif-restore').onclick = () => this.restore();
+    byId('motif-starters').onclick = () => this.receive(STARTERS);
     byId('motif-image').onclick = () => this.browse('image/*');
     byId('motif-import').onclick = () => this.browse('.json');
     byId('motif-export').onclick = () => exportMotifs(this.shelf.all);
@@ -115,8 +119,28 @@ export class MotifDialog {
   open(added: readonly Motif[] = []): void {
     this.dialog.showModal();
     this.panel.open();
-    if (added.length > 0 || !this.motif) this.receive(added);
+    if (added.length > 0 || (!this.motif && !this.shelf.untouched)) this.receive(added);
+    else if (!this.motif) this.fresh();
     else this.show();
+  }
+
+  /** Ouvre la fenetre sur le motif des mailles choisies ; rend la raison d'un refus. */
+  take(): string | undefined {
+    const { state } = this.store;
+    const [chart, piece] = [currentChart(state), currentPiece(state)];
+    if (!chart || !piece) return 'Aucun patron ouvert.';
+    const { yarns } = state.doc.pattern ?? {};
+    try {
+      const { motif, width, rows: [first, last] } = takeMotif(chart, state.selection.nodes, yarnColor(yarns, piece.yarn), (yarn) => yarnColor(yarns, yarn));
+      const place = `${chart.piece}${chart.piece === '' ? '' : ', '}${first === last ? `rang ${first}` : `rangs ${first} à ${last}`}`;
+      this.open([{ ...motif, name: place.slice(0, this.name.maxLength) }]);
+      this.panel.band();
+      this.tell(motif.width < width ? `Motif de ${motif.width} m., répété sur les ${width} m. choisies.` : `Motif des ${width} m. choisies.`);
+      return undefined;
+    } catch (e) {
+      if (!(e instanceof EditRefused)) throw e;
+      return e.message;
+    }
   }
 
   // ----- Motif montre -----
@@ -128,9 +152,7 @@ export class MotifDialog {
   }
 
   private get gauge(): { sts: number; rows: number } {
-    const notes = this.store.state.doc.pattern?.notes;
-    const [sts, rows] = [stitchesPer10(notes), rowsPer10(notes)];
-    return sts === undefined || rows === undefined ? USUAL : { sts, rows };
+    return gaugeOf(this.store.state.doc) ?? USUAL;
   }
 
   /** Montre un autre motif ; son histoire commence la. */
@@ -271,7 +293,8 @@ export class MotifDialog {
     const added = motifs.filter((m) => !known.has(JSON.stringify(m)));
     const place = this.shelf.all.length;
     if (added.length > 0) this.shelf.insert(place, ...added);
-    const shown = added.length > 0 ? place : place - 1;
+    const same = this.shelf.all.findIndex((m) => JSON.stringify(m) === JSON.stringify(motifs[0]));
+    const shown = added.length > 0 ? place : same >= 0 ? same : place - 1;
     const m = this.shelf.all[shown];
     if (m) this.load(m, shown);
     else this.fresh();
@@ -378,7 +401,8 @@ export class MotifDialog {
   }
 
   private showShelf(): void {
-    byId('motif-list').replaceChildren(...this.shelf.all.map((m, i) => {
+    const list = byId('motif-list');
+    list.replaceChildren(...this.shelf.all.map((m, i) => {
       const canvas = h('canvas');
       drawThumb(canvas, m, this.ratio, THUMB);
       return h('button', { className: i === this.place ? 'on' : '', title: `${m.name || 'Sans nom'}, ${m.width} m. × ${m.height} rangs`, onclick: () => {
@@ -386,5 +410,10 @@ export class MotifDialog {
         this.load(m, i);
       } }, canvas, h('span', { textContent: m.name || 'Sans nom' }));
     }));
+    // Le motif montre reste en vue dans la liste
+    const shown = list.querySelector('.on')?.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    if (shown && shown.bottom > box.bottom) list.scrollTop += shown.bottom - box.bottom + 2;
+    else if (shown && shown.top < box.top) list.scrollTop -= box.top - shown.top + 2;
   }
 }

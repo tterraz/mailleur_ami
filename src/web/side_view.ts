@@ -1,12 +1,14 @@
 // Panneau de droite : selection en clair, controle des comptes, legende du diagramme (un symbole choisit ses mailles).
 
-import { describe, selectPath, selectSymbol, toggle } from '../app/index.ts';
+import { describe, gaugeOf, selectPath, selectSymbol, stitchesByYarn, toggle, yardage } from '../app/index.ts';
 import { legendItems } from '../chart/index.ts';
 import { formatDiagnostic } from '../model/index.ts';
 import type { Diagnostic } from '../model/index.ts';
+import { yarnColor } from '../render/index.ts';
 import { h, svgMarkup } from './dom.ts';
 import { currentChart, currentFabric } from './store.ts';
 import type { State, Store } from './store.ts';
+import { isPair, yarnNeeds } from './yarn_text.ts';
 
 const SYMBOL = 20;
 /** Diagnostics montres d'un coup : le texte libre d'un patron publie en donne des centaines. */
@@ -20,6 +22,7 @@ const GUESSES = new Set(['bands', 'measure-rows', 'gauge-rows', 'picked-up', 're
 export interface SideHosts {
   selection: HTMLElement;
   check: HTMLElement;
+  yarn: HTMLElement;
   legend: HTMLElement;
 }
 
@@ -40,6 +43,7 @@ export class SideView {
     const moved = !p || s.doc !== p.doc || s.piece !== p.piece;
     if (moved || s.selection !== p.selection || s.lang !== p.lang) this.selection(s);
     if (moved) this.check(s);
+    if (!p || s.doc !== p.doc) this.yarn(s);
     if (moved || s.lang !== p.lang) this.legend(s);
   }
 
@@ -83,6 +87,26 @@ export class SideView {
       translated.map((t) => ({ ...t, note: t.text === '' ? 'laissée de côté' : t.text }))));
     out.push(...this.phrases(`${skipped.length} phrase${plural(skipped.length)} sans instruction reconnue`, skipped));
     this.hosts.check.replaceChildren(...out);
+  }
+
+  /** Fil a prevoir pour l'ouvrage entier, couleur par couleur. */
+  private yarn(s: State): void {
+    const { pattern, fabrics } = s.doc;
+    if (!pattern || fabrics.length === 0) {
+      this.hosts.yarn.replaceChildren();
+      return;
+    }
+    const gauge = gaugeOf(s.doc);
+    const list = gauge ? yarnNeeds(yardage(fabrics, gauge), pattern)
+      : [...stitchesByYarn(fabrics)].map(([yarn, n]) => ({ yarn, name: pattern.yarns?.[yarn]?.name ?? yarn, length: `${n.toLocaleString('fr-FR')} mailles` }));
+    const line = ({ yarn, name, length }: (typeof list)[number]): HTMLElement => {
+      const dot = h('span', { className: 'swatch' });
+      dot.style.background = yarnColor(pattern.yarns, yarn);
+      return h('p', { className: 'need' }, dot, h('span', { textContent: name }), h('b', { textContent: length }));
+    };
+    this.hosts.yarn.replaceChildren(...list.map(line), h('p', { className: 'hint', textContent: gauge
+      ? `Tout l'ouvrage${isPair(pattern) ? ', la paire' : ''}, fils flottants compris. Estimation d'après l'échantillon (${gauge.sts} m. et ${Math.round(gauge.rows * 10) / 10} rangs pour 10 cm) : prévoir une marge.`
+      : 'Échantillon inconnu : pas de longueur.' }));
   }
 
   private translateButton(phrase: string): HTMLElement {

@@ -1,6 +1,6 @@
 // Motifs gardes dans le navigateur, communs a tous les patrons.
 
-import { readMotifs, writeMotifs } from '../motif/index.ts';
+import { STARTERS, readMotifs, writeMotifs } from '../motif/index.ts';
 import type { Motif } from '../motif/index.ts';
 
 const KEY = 'mailleur-ami.motifs';
@@ -9,10 +9,14 @@ export class MotifShelf {
   private motifs: Motif[] = [];
   /** Faux si le navigateur n'a pas pu garder les derniers changements : ils sont perdus en quittant la page. */
   kept = true;
+  /** Rien n'y a encore ete range : elle ne montre que les motifs de depart. */
+  untouched = false;
 
   constructor() {
     try {
-      this.motifs = readMotifs(localStorage.getItem(KEY) ?? '') ?? [];
+      const stored = localStorage.getItem(KEY);
+      this.untouched = stored === null;
+      this.motifs = stored === null ? [...STARTERS] : readMotifs(stored) ?? [];
     } catch {
       this.kept = false;
     }
@@ -37,6 +41,7 @@ export class MotifShelf {
 
   private keep(motifs: Motif[]): void {
     this.motifs = motifs;
+    this.untouched = false;
     try {
       localStorage.setItem(KEY, writeMotifs(motifs));
       this.kept = true;

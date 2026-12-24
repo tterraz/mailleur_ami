@@ -74,6 +74,12 @@ export class PlacePanel {
   }
 
   /** Place proposee : la selection si elle depasse une maille, sinon la maille choisie, sinon apres les cotes. */
+  /** Propose une frise : un motif repris du diagramme n'est pas a remettre sur les mailles choisies. */
+  band(): void {
+    this.layout.value = 'band';
+    this.refresh();
+  }
+
   private start(): void {
     const { chart } = this;
     const nodes = this.selection;
@@ -132,7 +138,7 @@ export class PlacePanel {
     const { doc } = this.store.state;
     const number = (name: string): number => this.input(name).valueAsNumber || 0;
     const layout = this.layout.value as Layout;
-    if (this.every) return planGarment(doc.fabrics, doc.charts, motif, layout === 'band' ? 'band' : 'all', Math.max(0, number('gap')));
+    if (this.every) return planGarment(doc.fabrics, doc.charts, motif, layout === 'band' ? 'band' : 'all', Math.max(0, number('gap')), doc.pattern?.joins);
     if (!chart) return undefined;
     const align = this.input('align').value;
     const how: Placing = { layout, first: number('first'), last: number('last'), edge: Math.max(0, number('edge')),

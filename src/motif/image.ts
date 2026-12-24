@@ -13,6 +13,25 @@ export interface Pixels {
   data: ArrayLike<number>;
 }
 
+/** Partie gardee d'une image, en points de l'image. */
+export interface Crop {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Rectangle entre deux points, ramene dans l'image ; un point au moins de chaque cote. */
+export function cropBetween(a: { x: number; y: number }, b: { x: number; y: number }, image: { width: number; height: number }): Crop {
+  const span = (u: number, v: number, size: number): [number, number] => {
+    const from = Math.min(size - 1, Math.max(0, Math.floor(Math.min(u, v))));
+    return [from, Math.max(1, Math.min(size, Math.ceil(Math.max(u, v))) - from)];
+  };
+  const [x, width] = span(a.x, b.x, image.width);
+  const [y, height] = span(a.y, b.y, image.height);
+  return { x, y, width, height };
+}
+
 type Triple = [number, number, number];
 
 /** Carre de la distance en dessous de laquelle deux teintes n'en font qu'une. */

@@ -1,8 +1,9 @@
 // Pose d'un motif sur toutes les pieces d'un ouvrage : du jersey d'apres les cotes a celui d'avant les suivantes. Une
-// piece qui part des mailles d'une autre (second cote d'un devant, manche d'un raglan) en prolonge le motif.
+// piece qui part des mailles d'une autre (second cote d'un devant, manche d'un raglan) en prolonge le motif ; une manche
+// cousue le reprend, a l'emmanchure, au meme rang que le corps.
 
 import type { Chart } from '../chart/index.ts';
-import type { Fabric } from '../model/index.ts';
+import type { Fabric, Join } from '../model/index.ts';
 import type { Motif } from './motif.ts';
 import { plainRows, planMotif } from './place.ts';
 import type { Origin, PiecePlan, Placing, Plan } from './place.ts';
@@ -47,11 +48,27 @@ function linksOf(f: Fabric, own: ReadonlyMap<number, Origin>, fabrics: readonly 
   return [...found.values()].sort((a, b) => b.loops - a.loops);
 }
 
+/** Couture entre deux pieces : le rang `here` de l'une y rencontre le rang `there` de `other`. */
+interface Seam {
+  other: number;
+  here: number;
+  there: number;
+}
+
+/** Coutures de la piece `i` avec d'autres, le long de leurs rangs. */
+function seamsOf(i: number, fabrics: readonly Fabric[], joins: readonly Join[]): Seam[] {
+  const find = (name: string): number => fabrics.findIndex((f) => f.piece === name);
+  return joins.filter((j) => j.join === 'sew').flatMap(({ a, b }) => [[a, b], [b, a]] as const).flatMap(([own, facing]) => {
+    const other = find(facing.of);
+    return find(own.of) === i && other >= 0 && other !== i && own.rows && facing.rows ? [{ other, here: own.rows[0], there: facing.rows[0] }] : [];
+  });
+}
+
 /**
  * Motif repete sur toutes les pieces en jersey : `all`, partout ; `band`, une frise au-dessus des cotes de chaque piece qui
- * a son montage. `gap` : rangs laisses unis avant lui.
+ * a son montage. `gap` : rangs laisses unis avant lui ; `joins` : coutures du patron.
  */
-export function planGarment(fabrics: readonly Fabric[], charts: readonly Chart[], m: Motif, layout: 'all' | 'band', gap: number): GarmentPlan {
+export function planGarment(fabrics: readonly Fabric[], charts: readonly Chart[], m: Motif, layout: 'all' | 'band', gap: number, joins: readonly Join[] = []): GarmentPlan {
   const plain = charts.map(plainRows);
   const at = charts.map(spots);
   const links = fabrics.map((f, i) => linksOf(f, at[i] as Map<number, Origin>, fabrics, at).filter((l) => plain[l.parent]));
@@ -69,8 +86,11 @@ export function planGarment(fabrics: readonly Fabric[], charts: readonly Chart[]
     const [first, ...others] = links[i] ?? [];
     if (first && layout === 'band') return;
     const parent = first && plans.get(first.parent)?.origin;
-    const own = plan(i, first && parent && { x: parent.x + first.x, y: parent.y + first.y });
+    let own = plan(i, first && parent && { x: parent.x + first.x, y: parent.y + first.y });
     if (!own) return;
+    const seam = first || layout === 'band' ? undefined : seamsOf(i, fabrics, joins).find((x) => plans.get(x.other)?.origin);
+    const facing = seam && plans.get(seam.other)?.origin;
+    if (seam && facing && own.origin) own = plan(i, { x: own.origin.x, y: facing.y + seam.here - seam.there }) ?? own;
     plans.set(i, own);
     if (!first || !parent || !own.origin) return;
     settled.add(i).add(first.parent);

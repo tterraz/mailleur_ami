@@ -43,6 +43,8 @@
     <div id="selection"></div>
     <h2>Contrôle</h2>
     <div id="check"></div>
+    <h2>Fil</h2>
+    <div id="yarn-need"></div>
     <h2>Légende</h2>
     <div id="legend"></div>
   </section>
@@ -95,7 +97,8 @@
   </div>
   <div class="motif-body">
     <section class="motif-shelf">
-      <div class="tools"><button id="motif-new" class="tool">Nouveau</button><button id="motif-image" class="tool">D'après une image…</button></div>
+      <div class="tools"><button id="motif-new" class="tool">Nouveau</button><button id="motif-image" class="tool">D'après une image…</button>
+        <button id="motif-starters" class="tool" title="Ajouter les motifs de départ qui manquent">Exemples</button></div>
       <div id="motif-list"></div>
       <div class="tools"><button id="motif-copy" class="tool">Dupliquer</button><button id="motif-delete" class="tool">Supprimer</button>
         <button id="motif-restore" class="tool" hidden>Rétablir</button></div>
@@ -107,6 +110,8 @@
         <label>Largeur <input id="picture-width" type="number" min="2" max="200" required> m.</label>
         <label>Couleurs <input id="picture-colors" type="number" min="2" max="8" value="2" required></label>
         <label><input id="picture-smooth" type="checkbox" checked> sans mailles isolées</label>
+        <div class="crop"><canvas id="picture-crop" role="img" aria-label="Image, et la partie gardée"></canvas>
+          <p class="hint">Glisser sur l'image pour n'en garder qu'une partie.</p><button id="picture-whole" class="tool">Image entière</button></div>
       </div>
       <div id="motif-colors" class="yarns"></div>
       <div id="motif-tools" class="tools"></div>

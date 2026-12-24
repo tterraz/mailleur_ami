@@ -5,8 +5,8 @@ import { BASES, PLAIN, basePattern, newPattern } from '../src/base/index.ts';
 import { addYarn, applyEdit } from '../src/edit/index.ts';
 import { knitPattern, parsePattern } from '../src/model/index.ts';
 import type { Fabric, Pattern } from '../src/model/index.ts';
-import { SAMPLES, blank, colorAt, fill, flipAcross, flipAlong, fromPixels, isBlank, line, longFloats, mirrored, paint, placeAll, placeMotif, plainRows, planGarment, planMotif,
-  readMotifs, resize, rowColors, rowsFor, shift, withoutColor, writeMotifs } from '../src/motif/index.ts';
+import { SAMPLES, STARTERS, blank, colorAt, cropBetween, fill, flipAcross, flipAlong, fromPixels, isBlank, line, longFloats, mirrored, paint, placeAll, placeMotif, plainRows, planGarment, planMotif,
+  readMotifs, resize, rowColors, rowsFor, shift, takeMotif, withoutColor, writeMotifs } from '../src/motif/index.ts';
 import type { Motif, Placing } from '../src/motif/index.ts';
 import { readText, writeText } from '../src/text/index.ts';
 
@@ -225,6 +225,63 @@ test('frise dans un empiecement rond : motif suivi maille a maille malgre les di
   assert.match(across.warnings.join(), /se décale à partir du rang/);
   const all = planMotif(chart, COLUMNS, { ...HOW, layout: 'all', last: chart.rows.length }, new Set());
   assert.match(all.warnings.join(), /préférer des frises/);
+});
+
+test('manches cousues : au meme rang du motif que le corps a l\'emmanchure', () => {
+  const { p, fabrics, charts } = garment('pull', 18);
+  const at = (piece: string) => fabrics.findIndex((f) => f.piece === piece);
+  const seam = p.joins?.find((j) => j.a.of === 'Manche 1' && j.b.of === 'Dos');
+  assert.ok(seam?.a.rows && seam.b.rows);
+  const [sleeve, back] = [seam.a.rows[0], seam.b.rows[0]];
+  const colorOf = (plan: ReturnType<typeof planGarment>, piece: string, row: number): number | undefined => {
+    const i = at(piece);
+    const colors = plan.plans.find((x) => x.piece === i)?.plan.colors;
+    return fabrics[i]?.rows[row - 1]?.nodes.map((n) => colors?.get(n)).find((c) => c !== undefined);
+  };
+  let moved = 0;
+  for (const height of [5, 6, 7]) {
+    const m: Motif = { ...blank('', 1, height, Array(7).fill('#000000')), cells: Array.from({ length: height }, (_, y) => y) };
+    const [sewn, apart] = [planGarment(fabrics, charts, m, 'all', 0, p.joins), planGarment(fabrics, charts, m, 'all', 0)];
+    for (const name of ['Manche 1', 'Manche 2']) for (const up of [-3, 0, 4]) assert.equal(colorOf(sewn, name, sleeve + up), colorOf(sewn, 'Dos', back + up), `${name}, ${height}, ${up}`);
+    if (colorOf(apart, 'Manche 1', sleeve) !== colorOf(apart, 'Dos', back)) moved++;
+    assert.equal(colorOf(sewn, 'Devant', 40), colorOf(sewn, 'Dos', 40));
+  }
+  assert.ok(moved > 0);
+});
+
+test('motif repris du tricot : une seule repetition, le fil de la piece pour fond', () => {
+  const { p, fabrics, charts } = garment('round-yoke', 18);
+  const i = fabrics.findIndex((f) => f.piece === 'Corps');
+  const plan = planMotif(charts[i] as (typeof charts)[0], DIAMOND, { ...HOW, layout: 'band', first: 30, align: 'right' }, new Set());
+  const r = applyEdit(p, fabrics, i, new Set(), () => placeAll(p, fabrics, DIAMOND, [{ piece: i, plan }]), { keep: 'none', strict: false });
+  const f = r.fabrics[i] as Fabric;
+  const chart = layoutChart(f);
+  const color = (yarn: string | undefined): string => r.pattern.yarns?.[yarn ?? 'A']?.color ?? '#ffffff';
+  const main = color(r.pattern.pieces[i]?.yarn);
+  const nodes = (from: number, to: number, width: number) => new Set(f.rows.slice(from - 1, to).flatMap((x) => x.nodes.slice(0, width)));
+  const got = takeMotif(chart, nodes(30, 33, 20), main, color);
+  assert.deepEqual([seen(got.motif), got.width, got.rows], [seen(DIAMOND), 20, [30, 33]]);
+  assert.deepEqual(got.motif.colors, [main, DIAMOND.colors[1]]);
+  assert.equal(takeMotif(chart, nodes(30, 33, 8), main, color).motif.width, 8); // moins de deux repetitions : tel quel
+  assert.throws(() => takeMotif(chart, new Set(), main, color), /Choisir d'abord/);
+  assert.throws(() => takeMotif(chart, nodes(10, 12, 9), main, color), /même couleur/);
+});
+
+test('motifs de depart : lisibles, deux couleurs par rang, fils flottants courts', () => {
+  assert.deepEqual(readMotifs(writeMotifs(STARTERS)), STARTERS);
+  assert.equal(new Set(STARTERS.map((m) => m.name)).size, STARTERS.length);
+  for (const m of STARTERS) {
+    assert.deepEqual(longFloats(m, 5, true), [], m.name);
+    assert.ok(rowColors(m).every((c) => c.length <= 2), m.name);
+    assert.ok(!isBlank(m), m.name);
+  }
+});
+
+test('recadrage : dans tous les sens, jamais hors de l\'image ni vide', () => {
+  const image = { width: 100, height: 50 };
+  assert.deepEqual(cropBetween({ x: 60.4, y: 40 }, { x: 10.6, y: 5.2 }, image), { x: 10, y: 5, width: 51, height: 35 });
+  assert.deepEqual(cropBetween({ x: -20, y: -5 }, { x: 300, y: 90 }, image), { x: 0, y: 0, width: 100, height: 50 });
+  assert.deepEqual(cropBetween({ x: 100, y: 50 }, { x: 100, y: 50 }, image), { x: 99, y: 49, width: 1, height: 1 });
 });
 
 test('toutes les pièces : pose en une fois, rangs unis, frise au-dessus des cotes', () => {

@@ -3,11 +3,12 @@
 import { yardage } from '../app/index.ts';
 import { BASES, JERSEY, PLAIN, RIBS, TEXTURES, basePattern, newPattern } from '../base/index.ts';
 import type { Base, Gauge, Style, Texture, Values } from '../base/index.ts';
-import { EditRefused, MAIN_YARN } from '../edit/index.ts';
+import { EditRefused } from '../edit/index.ts';
 import { assemble } from '../model/index.ts';
 import type { Pattern } from '../model/index.ts';
 import { byId, h } from './dom.ts';
 import { clearPreview, drawPreview } from './preview.ts';
+import { isPair, yarnNeeds } from './yarn_text.ts';
 
 /** Attente avant de dessiner, pour ne pas le faire a chaque chiffre tape (ms). */
 const PAUSE = 150;
@@ -21,15 +22,9 @@ const middle = (base: Base): number => Math.floor(base.sizes.length / 2);
 const families = (): HTMLOptGroupElement[] => [...new Set(BASES.map((b) => b.family))].map((label) =>
   h('optgroup', { label }, ...BASES.filter((b) => b.family === label).map((b) => h('option', { textContent: b.title, value: b.id }))));
 
-/** Chaussettes, moufles : la note de l'ouvrage dit d'en faire deux. */
-const PAIR = /En faire deux/;
-
 function yarnNeeded(metres: ReadonlyMap<string, number>, p: Pattern): string {
-  const pair = PAIR.test(p.notes ?? '');
-  const about = (m: number): string => `${Math.max(10, Math.ceil((m * (pair ? 2 : 1)) / 10) * 10).toLocaleString('fr-FR')} m`;
-  const each = [...metres].sort(([a], [b]) => (a === MAIN_YARN ? -1 : b === MAIN_YARN ? 1 : 0))
-    .map(([id, m]) => (metres.size > 1 ? `${p.yarns?.[id]?.name ?? id} ${about(m)}` : about(m)));
-  return `Fil${pair ? ' pour la paire' : ''} : environ ${each.join(', ')}. Estimation d'après l'échantillon : prévoir une marge.`;
+  const each = yarnNeeds(metres, p).map(({ name, length }) => (metres.size > 1 ? `${name} ${length}` : length));
+  return `Fil${isPair(p) ? ' pour la paire' : ''} : environ ${each.join(', ')}. Estimation d'après l'échantillon : prévoir une marge.`;
 }
 
 export class CreateDialog {

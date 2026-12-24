@@ -1,13 +1,16 @@
 // Longueur de fil d'un ouvrage : estimation d'apres le nombre de mailles et l'echantillon.
 
 import { MAIN_YARN } from '../edit/index.ts';
-import type { Fabric } from '../model/index.ts';
+import { rowsPer10, stitchesPer10 } from '../model/index.ts';
+import type { Fabric, Pattern } from '../model/index.ts';
 
 /** Fil d'une maille (cm) pour une maille de 1 cm de large, et pour un rang de 1 cm de haut ; on prend la moyenne des deux. */
 const BY_WIDTH = 4.1;
 const BY_HEIGHT = 5.4;
 /** Montage, coutures, bouts perdus. */
 const SPARE = 1.1;
+/** Au-dela (cm), un fil qui ne tricote pas est coupe et repris plutot que tendu derriere. */
+const CARRIED = 10;
 
 /** Points sans fil de l'ouvrage : mailles reprises d'une autre piece, laissees en attente, tricotees sur un fil de recuperation. */
 const FREE: ReadonlySet<string> = new Set(['take', 'hold', 'waste']);
@@ -27,8 +30,37 @@ export function stitchesByYarn(fabrics: readonly Fabric[]): Map<string, number> 
   return out;
 }
 
-/** Metres de chaque fil ; `gauge` : mailles et rangs pour 10 cm. */
+/** Mailles derriere lesquelles passe chaque fil, dans les rangs a plusieurs couleurs ; `most` : fil coupe au-dela. */
+export function floatsByYarn(fabrics: readonly Fabric[], most: number): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const f of fabrics) {
+    for (const r of f.rows) {
+      const seen = new Map<string, number>(); // derniere maille de chaque fil
+      r.nodes.forEach((id, i) => {
+        const n = f.nodes[id];
+        const loop = f.loops[n?.outputs[0] ?? -1];
+        if (!n || !loop || loop.kind === 'slip' || FREE.has(n.st)) return;
+        const yarn = loop.yarn ?? MAIN_YARN;
+        const passed = i - (seen.get(yarn) ?? i) - 1;
+        if (passed > 0 && passed <= most) out.set(yarn, (out.get(yarn) ?? 0) + passed);
+        seen.set(yarn, i);
+      });
+    }
+  }
+  return out;
+}
+
+/** Echantillon d'un patron ouvert : les rangs donnes a la main, sinon ses notes ; undefined si elles n'en disent rien. */
+export function gaugeOf(doc: { pattern?: Pattern; rowsPer10?: number }): { sts: number; rows: number } | undefined {
+  const notes = doc.pattern?.notes;
+  const [sts, rows] = [stitchesPer10(notes), doc.rowsPer10 ?? rowsPer10(notes)];
+  return sts === undefined || rows === undefined ? undefined : { sts, rows };
+}
+
+/** Metres de chaque fil, fils flottants compris ; `gauge` : mailles et rangs pour 10 cm. */
 export function yardage(fabrics: readonly Fabric[], gauge: { sts: number; rows: number }): Map<string, number> {
   const loop = ((BY_WIDTH * 10) / gauge.sts + (BY_HEIGHT * 10) / gauge.rows) / 2;
-  return new Map([...stitchesByYarn(fabrics)].map(([yarn, n]) => [yarn, (n * loop * SPARE) / 100]));
+  const wide = 10 / gauge.sts;
+  const floats = floatsByYarn(fabrics, CARRIED / wide);
+  return new Map([...stitchesByYarn(fabrics)].map(([yarn, n]) => [yarn, ((n * loop + (floats.get(yarn) ?? 0) * wide) * SPARE) / 100]));
 }

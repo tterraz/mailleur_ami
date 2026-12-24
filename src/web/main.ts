@@ -79,9 +79,12 @@ store.subscribe((s) => {
 });
 const editor = new Editor(store, say);
 const motifs = new MotifDialog(store, (plans, m, notes) => editor.place(plans, m, notes));
-new ToolsView(store, editor, byId('tools'), () => motifs.open());
+new ToolsView(store, editor, byId('tools'), { open: () => motifs.open(), take: () => {
+  const refused = motifs.take();
+  if (refused !== undefined) say(refused);
+} });
 const translator = new TranslateDialog(store, book, say);
-new SideView(store, { selection: byId('selection'), check: byId('check'), legend: byId('legend') }, (phrase) => translator.open(phrase));
+new SideView(store, { selection: byId('selection'), check: byId('check'), yarn: byId('yarn-need'), legend: byId('legend') }, (phrase) => translator.open(phrase));
 
 const follow = new FollowView(store, byId('follow'), say, refit);
 const followToggle = byId('follow-toggle');
