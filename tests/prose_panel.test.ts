@@ -171,12 +171,41 @@ test('bandes : ajustement, sens du rang, augmentation refusee contre un motif', 
   assert.deepEqual(shapedRow(l, 'dec')?.layout.flat().map((p) => ('face' in p ? p.n : 0)), [1, 1, 0, 2]);
 });
 
-test('listes de tailles : rangs ordinaux, valeur oubliee ; fin de rang apres une repetition', () => {
+test('listes de tailles : rangs ordinaux ; fin de rang apres une repetition', () => {
   assert.equal(pickOrdinals('every 8th (6th, 4th) row', 3, 1), 'every 6th row');
-  const said: string[] = [];
-  const short = (i: number): string => pickShort('for 3 (3, 3, 3, 5) more rows', 6, i, (l) => said.push(l));
-  assert.deepEqual([0, 1, 3, 5].map(short), ['for 3 more rows', 'for 3 more rows', 'for 3 more rows', 'for 5 more rows']);
-  assert.equal(said.length, 4);
-  assert.equal(short(4), 'for 3 (3, 3, 3, 5) more rows', 'valeur incertaine : laissee');
   assert.equal(rowLine('Row 1: P1, * P4, K3; rep from *, end K2, P3.', 'en').text, 'Row 1: P1, * P4, K3; rep from * to last 5 sts, K2, P3');
 });
+
+test('valeur oubliee dans une liste de tailles : la plus repetee des deux possibles, sinon celle de meme rang', () => {
+  const said: (string | undefined)[][] = [];
+  const all = (list: string, n = 6): string[] => Array.from({ length: n }, (_, i) => pickShort(list, n, i, (_l, value, other) => said.push([value, other])));
+  assert.deepEqual(all('4 (4, 4, 4, 6)'), ['4', '4', '4', '4', '4', '6']);
+  assert.deepEqual(said, [['4', undefined], ['4', undefined], ['4', undefined], ['4', undefined], ['4', '6'], ['6', undefined]], 'l\'autre valeur, si elle est possible');
+  assert.deepEqual(all('2 (7, 7, 7, 9)'), ['2', '7', '7', '7', '7', '9']);
+  assert.deepEqual(all('2 (2, 7, 7, 7)'), ['2', '2', '7', '7', '7', '7'], 'pas toujours celle d\'avant');
+  assert.deepEqual(all('10 (13, 17, 22, 29)'), ['10', '13', '17', '22', '29', '29'], 'aucune repetee');
+  assert.deepEqual(all('1 (1, 5, 5, 8, 8, 9)', 8), ['1', '1', '5', '5', '8', '8', '8', '9'], 'egalites : le rang depuis la premiere taille');
+  said.length = 0;
+  assert.equal(pickShort('10 (13, 17, 22, 29)', 6, 2, (_, value, other) => said.push([value, other]), (_, a) => a), '13');
+  assert.deepEqual(said, [['13', undefined]], 'le texte a tranche : pas de doute a signaler');
+  assert.deepEqual([all('4 (4, 4, 6)')[4], all('4 (4, 6)', 4)[2]], ['4 (4, 4, 6)', '4 (4, 6)'], 'deux valeurs oubliees, ou trop peu de tailles : laissee');
+});
+
+for (const [name, text, rows, sizes] of [
+  ['anglais', ROPE_EN, /(28 sts\. Work even for )3( rows)/, 'Sizes: XS (S, M, L, XL, 2XL)'],
+  ['français', ROPE_FR, /(pendant )3( rangs, puis)/, 'Tailles : XS (S, M, L, XL, 2XL)'],
+] as const) {
+  test(`valeur oubliee dans une phrase d'augmentations : la phrase est gardee, le choix signale (${name})`, () => {
+    const at = (size: number): PatternDocument => openDocument('m.txt', text.replace(rows, '$15 (5, 5, 5, 7)$2').replace('\n', `\n${sizes}\n`), { size });
+    const short = (d: PatternDocument): string[] => d.diagnostics.filter((x) => x.code === 'short-list').map((x) => x.message);
+    const [fourth, fifth, last] = [at(3), at(4), at(5)];
+    for (const d of [fourth, fifth, last]) {
+      assert.deepEqual(errors(d), []);
+      assert.equal(Math.max(...counts(first(d))), 32);
+    }
+    assert.deepEqual(counts(first(fifth)), counts(first(fourth)));
+    assert.equal(counts(first(last)).length, counts(first(fifth)).length + 2);
+    assert.match(short(fifth).join('|'), /^« 5 \(5, 5, 5, 7\) » : 5 valeurs pour 6 tailles, 5 pris pour celle-ci ; ce pourrait être 7 : à vérifier$/);
+    assert.ok(short(fourth).length === 1 && !/vérifier/.test(short(fourth)[0] as string));
+  });
+}

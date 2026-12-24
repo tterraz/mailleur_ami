@@ -88,7 +88,7 @@ export abstract class ProseRows extends Reader {
   /** Passage reserve a quelques tailles : leurs rangs (les listes n'ont alors qu'une valeur pour chacune). */
   protected only: number[] | undefined;
 
-  /** Laquelle de deux valeurs va a cette taille, dans une liste ou il en manque une ; undefined si rien ne le dit. */
+  /** Laquelle de deux valeurs va a cette taille, dans une liste ou il en manque une ; undefined si le texte ne le dit pas. */
   protected either(_: string, __: string): string | undefined {
     return undefined;
   }
@@ -109,8 +109,8 @@ export abstract class ProseRows extends Reader {
       s = s.replace(list, (_, x: string) => (x.match(new RegExp(NUM, 'g')) as string[])[at] as string);
     }
     if (this.size !== undefined) {
-      s = pickShort(s, n, this.size, (list, value) => this.report('warning', 'short-list',
-        `« ${list} » : ${n - 1} valeurs pour ${n} tailles, ${value} pris pour celle-ci`), (_, a, b) => this.either(a, b));
+      s = pickShort(s, n, this.size, (list, value, other) => this.report('warning', 'short-list',
+        `« ${list} » : ${n - 1} valeurs pour ${n} tailles, ${value} pris pour celle-ci${other === undefined ? '' : ` ; ce pourrait être ${other} : à vérifier`}`), (_, a, b) => this.either(a, b));
       s = pickLong(s, n, this.size, (list, value) => this.report('warning', 'long-list',
         `« ${list} » : ${n + 1} valeurs pour ${n} tailles, ${value} pris pour celle-ci`), (before, a, b) => this.eitherLong(before, a, b));
     }

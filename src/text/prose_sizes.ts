@@ -54,19 +54,29 @@ export function pickOrdinals(s: string, n: number, i: number): string {
 }
 
 /**
- * « 3 (3, 3, 3, 5) » pour six tailles : la valeur oubliee ne compte pas si celles qui entourent la taille `i` sont egales,
- * ni pour la premiere taille, avant la parenthese ; sinon `either` choisit entre les deux. `said` recoit chaque liste completee.
+ * Rang de la valeur la plus probable quand deux voisines, `i - 1` et `i`, se disputent une taille : la plus repetee dans la
+ * liste, car on oublie plutot un nombre parmi des nombres egaux ; a egalite, `i`, son rang depuis la premiere taille.
  */
-export function pickShort(s: string, n: number, i: number, said: (list: string, value: string) => void,
+function likelier(v: readonly string[], i: number): number {
+  const times = (x: string | undefined): number => v.filter((y) => y === x).length;
+  return times(v[i - 1]) > times(v[i]) ? i - 1 : i;
+}
+
+/**
+ * « 4 (4, 4, 4, 6) » pour six tailles : une valeur oubliee. La taille `i` a la valeur `i` si l'oubli est apres elle, la valeur
+ * `i - 1` s'il est avant ; la premiere taille, avant la parenthese, est sure. Si les deux different, `either` choisit d'apres le
+ * texte, sinon `likelier`. `said` recoit chaque liste completee et, si rien dans le texte n'a tranche, l'autre valeur possible.
+ */
+export function pickShort(s: string, n: number, i: number, said: (list: string, value: string, other?: string) => void,
   either: (list: string, a: string, b: string) => string | undefined = () => undefined): string {
   if (n < 5) return s;
   const list = new RegExp(String.raw`(?<![\d.,])${NUM}\s*\(\s*${NUM}(?:\s*,\s*${NUM}){${n - 3}}\s*\)`, 'g');
   return s.replace(list, (all) => {
     const v = all.match(new RegExp(NUM, 'g')) as string[];
     const [before, after] = [i === 0 ? v[0] : v[i - 1], v[i] ?? v[i - 1]] as [string, string];
-    const value = before === after ? before : either(all, before, after);
-    if (value === undefined) return all;
-    said(all, value);
+    const known = before === after ? before : either(all, before, after);
+    const value = known ?? v[likelier(v, i)] as string;
+    said(all, value, known === undefined ? (value === before ? after : before) : undefined);
     return value;
   });
 }

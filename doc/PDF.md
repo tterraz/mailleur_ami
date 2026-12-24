@@ -213,7 +213,13 @@ anglais :
   tricoté comme les mailles se présentent, pour garder les comptes ;
 - titre du panneau faux (« over 30 sts » pour des rangs de 32) : violet si les rangs tombent juste, erreur sinon ;
 - « work same as for Back until… » : les premiers rangs de la pièce citée, panneaux compris (violet) ;
-- liste de tailles où il manque une valeur (« 3 (3, 3, 3, 5) » pour six tailles) : complétée si le doute ne change rien (violet).
+- liste de tailles où il manque **une** valeur (« 4 (4, 4, 4, 6) » pour six tailles, à partir de cinq tailles) : complétée (violet), au lieu
+  de perdre la phrase. Alignée sur la première ou sur la dernière taille, la liste donne deux valeurs possibles :
+  - égales : le doute ne change rien ;
+  - différentes : celle que le texte désigne, s'il le peut (montage, intervalles : plus bas) ; sinon **la plus répétée dans la liste** (on
+    oublie plutôt un nombre parmi des nombres égaux), et à égalité celle qu'on trouve en comptant depuis la première taille.
+    Ici, 4 en cinquième taille. Le message donne la valeur prise, l'autre valeur possible, et demande de vérifier ;
+  - deux valeurs manquantes ou plus : rien n'est supposé, la liste reste non lue.
 
 **Col relevé et coutures** (`prose_collar.ts`, `prose_seams.ts`), en français et en anglais :
 
