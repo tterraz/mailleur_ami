@@ -665,14 +665,19 @@ test('ensemble : chaque ouvrage a le corps de son echantillon', () => {
   assert.deepEqual(start(both, 0), start({ ...hat, notes: gaugeNote(11, 15) }, 0), 'bonnet');
 });
 
-/** Creux de l'ouvrage porte : liaisons ou le tricot se plie vers le corps de plus de 15 degres d'une maille a l'autre. */
-function hollows(p: Pattern): number {
+/** Liaisons d'un ouvrage porte et places de ses mailles, le calcul fini. */
+function settled(p: Pattern): Shape & { links: Outfit['links'] } {
   const { fabrics } = assemble(p);
   assert.deepEqual(fabrics.flatMap((f) => f.diagnostics), []);
   const job = new Dressing(p, fabrics, standFor(p, fabrics));
   for (let i = 0; i < MOST && !job.done; i++) job.step();
   const { outfit: { links }, settling } = job as unknown as { outfit: Outfit; settling: { shape(): Shape } };
-  const { at, u, v } = settling.shape();
+  return { ...settling.shape(), links };
+}
+
+/** Creux de l'ouvrage porte : liaisons ou le tricot se plie vers le corps de plus de 15 degres d'une maille a l'autre. */
+function hollows(p: Pattern): number {
+  const { links, at, u, v } = settled(p);
   const normal = (i: number): V => {
     const [a, b] = [three(u, i), three(v, i)];
     return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -720,6 +725,14 @@ test('manche cousue : au depart, elle ne passe pas sous le bord de l\'emmanchure
 test('raglan de haut en bas : le bras porte la manche jusqu\'au bas de l\'empiecement, sans bourrelet', () => {
   const n = hollows(made('raglan', 'Enfant 2 ans'));
   assert.ok(n < 15, `${n} creux`);
+});
+
+test('empiecement de bas en haut : les mailles greffees sous le bras gardent leur largeur, le fil qui les saute ne les fronce pas', () => {
+  for (const base of ['round-yoke', 'raglan-up']) {
+    const { links, at } = settled(made(base, 'Enfant 2 ans'));
+    const over = links.reduce((m, l) => Math.max(m, far(three(at, l.a), three(at, l.b)) - Math.hypot(l.dx, l.dy)), 0);
+    assert.ok(over < 1.5, `${base} : maille etiree de ${over}`);
+  }
 });
 
 /** Angles des mailles de l'aiguille apres chaque rang (0 : montage), dans l'ordre du tricot vu de l'endroit, pour une piece a plat enroulee. */

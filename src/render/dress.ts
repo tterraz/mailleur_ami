@@ -1026,9 +1026,11 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     }
   }
 
-  const links = [...parts.flatMap((q) => {
+  const seamed = facing(p, fabrics).flat();
+  const links = [...parts.flatMap((q, piece) => {
     const open = opened(q, parts);
-    return q.mesh.links.flatMap((l) => (open.get(l.a) === l.b ? [] : [{ ...l, a: l.a + q.offset, b: l.b + q.offset }]));
+    const jumps = apart(q, new Set(seamed.flatMap(([of, l]) => (of === piece ? [l] : []))));
+    return q.mesh.links.flatMap((l) => (open.get(l.a) === l.b || l.dy === 0 && jumps.has(l.b) ? [] : [{ ...l, a: l.a + q.offset, b: l.b + q.offset }]));
   }),
     ...fit.ties.map(([a, b]) => ({ a, b, dx: 0, dy: 0 })), ...continued(parts)];
   return { above, meshes: parts.map((q) => q.mesh), offset: parts.map((q) => q.offset), links, ties: fit.ties, start: fit.shape, under: fit.under,
@@ -1063,6 +1065,16 @@ function opened(part: Part, parts: readonly Part[]): Map<number, number> {
   return new Map(f.nodes.flatMap((n) => {
     const [below, above] = [n.inputs[0] ?? -1, n.outputs[0] ?? -1];
     return n.st === 'waste' && (taken.has(below) || taken.has(above)) ? [[mesh.ofLoop[below] ?? -1, mesh.ofLoop[above] ?? -1] as const] : [];
+  }));
+}
+
+/** Mailles de part et d'autre de mailles en attente cousues a une autre piece (dessous de bras) : le fil saute de l'une a l'autre sans les
+ * rapprocher. Reprises sur l'aiguille au contraire (pouce, manche de haut en bas), le tricot se referme au-dessus d'elles. */
+function apart({ f, mesh }: Part, sewn: ReadonlySet<number>): Set<number> {
+  return new Set(mesh.points.flatMap(({ node, before }, i) => {
+    if (before === undefined) return [];
+    const over = f.nodes.slice(mesh.points[before]!.node + 1, node);
+    return over.some((n) => n.st === 'hold' && n.inputs.some((l) => sewn.has(l))) ? [i] : [];
   }));
 }
 

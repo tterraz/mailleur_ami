@@ -177,6 +177,9 @@ graphique ou sur tablette.
   manche (elle se retourne). Reste un creux derrière l'épaule du DK847, net dans sa plus grande taille.
 - **Haut du bras d'un raglan** : juste au-dessus des mailles en attente, les derniers rangs de l'empiècement (`ARMPIT`) ignorent le bras, pour que le
   dessous de bras passe sous lui ; les mailles de la manche, elles, doivent le rencontrer (`sleeved`), sinon elles rentrent dedans et font un bourrelet.
+- **Dessous de bras greffé** (empiècement rond et raglan de bas en haut) : le fil saute les mailles en attente, et les deux mailles qu'il relie
+  ne sont pas voisines (`apart`). Liées comme deux mailles ordinaires, elles fronçaient l'aisselle et y ouvraient un trou. Écart le plus grand entre
+  mailles voisines, 50 poses de base : 7,3 → 1,3. Si une autre pièce reprend les mailles en attente (pouce, manche de haut en bas), la liaison reste.
 - **Creux** : l'étirement ne les montre pas. Compter les liaisons où les normales de deux mailles voisines se rapprochent de plus de 15°.
 - **Talon rapporté** (chaussette depuis la pointe) : le fil de récupération retiré, les mailles du dessous et du dessus ne se tiennent plus (`opened`) ;
   laissées liées, le talon ne pouvait pas prendre sa poche. Il se place d'après ces mailles, non d'après leur rang, qui fait tout le tour.
