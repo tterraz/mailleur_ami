@@ -1,6 +1,6 @@
 // Pose d'un motif sur une piece : quelle maille du diagramme prend quelle teinte, puis le patron colore.
 
-import type { Chart, ChartRow } from '../chart/index.ts';
+import type { Cell, Chart } from '../chart/index.ts';
 import { EditRefused, MAIN_YARN, addYarn, dyeYarns, isPaintable, paintStitches } from '../edit/index.ts';
 import { stitch } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
@@ -23,12 +23,22 @@ export interface Placing {
   edge: number;
   /** Laisser de cote les motifs coupes par un bord. */
   complete: boolean;
+  /** Ou tombe un motif repete, a la place de `align` et du premier rang : il en prolonge un autre. */
+  origin?: Origin;
+}
+
+/** Case du diagramme, colonne de gauche a droite et rang depuis 0, ou tombe le coin bas gauche d'un motif. */
+export interface Origin {
+  x: number;
+  y: number;
 }
 
 export interface Plan {
   /** Rang de la teinte du motif, par maille de la piece. */
   colors: Map<number, number>;
   warnings: string[];
+  /** Ou tombe le motif ; absent si rien n'est a colorer. */
+  origin?: Origin;
 }
 
 /** Bornes des cases tricotees d'un rang, `edge` mailles en moins de chaque cote. */
@@ -43,16 +53,47 @@ function plural(n: number, word: string): string {
   return `${n} ${word}${n > 1 ? 's' : ''}`;
 }
 
-function bounds(row: ChartRow, edge: number, selection?: ReadonlySet<number>): Bounds | undefined {
-  const xs = row.cells.flatMap((c, x) => (c.kind === 'stitch' && (!selection || selection.has(c.node)) ? [x] : []));
+function bounds(cells: readonly Cell[], edge: number, selection?: ReadonlySet<number>): Bounds | undefined {
+  const xs = cells.flatMap((c, x) => (c.kind === 'stitch' && (!selection || selection.has(c.node)) ? [x] : []));
   const [from, to] = [xs[edge], xs[xs.length - 1 - edge]];
   return from === undefined || to === undefined || to < from ? undefined : { from, to };
 }
 
-/** Premier rang tout en jersey, apres les cotes : ou commencer un motif. */
-export function plainRow(chart: Chart): number {
-  const plain = (r: ChartRow | undefined): boolean => r !== undefined && r.cells.every((c) => c.kind !== 'stitch' || c.symbol === 'k');
-  return (chart.rows.find((r, i) => plain(r) && plain(chart.rows[i + 1])) ?? chart.rows[0])?.number ?? 1;
+const isPurl = (symbol: string): boolean => stitch(symbol)?.outputs.some((o) => o.kind === 'purl') === true;
+/** Part de mailles envers permise dans un rang de jersey : une bordure au point mousse de chaque cote. */
+const PURLS = 0.2;
+
+/** Rangs en jersey d'une piece, entre ses cotes du bas et celles du haut, tels que numerotes ; undefined si elle n'en a pas. */
+export function plainRows(chart: Chart): { first: number; last: number } | undefined {
+  const plain = chart.rows.map((r) => {
+    const symbols = r.cells.flatMap((c) => (c.kind === 'stitch' ? [c.symbol] : []));
+    return symbols.length > 0 && symbols.filter(isPurl).length <= PURLS * symbols.length;
+  });
+  // Un seul rang uni entre deux rangs envers est du point mousse
+  const inside = chart.rows.filter((_, i) => plain[i] && (plain[i - 1] || plain[i + 1]));
+  const [first, last] = [inside[0], inside[inside.length - 1]];
+  return first && last && { first: first.number, last: last.number };
+}
+
+const stitches = (cells: readonly Cell[]): number => cells.filter((c) => c.kind === 'stitch').length;
+
+/** Suites de colonnes vides entre les mailles d'un rang. */
+function gaps(cells: readonly Cell[], { from, to }: Bounds): number {
+  let n = 0;
+  for (let x = from + 1; x < to; x++) if (cells[x]?.kind === 'none' && cells[x - 1]?.kind !== 'none') n++;
+  return n;
+}
+
+/** Au-dela, les diminutions d'un rang sont reparties sur tout l'ouvrage, et non sur quelques lignes de raglan. */
+const SPREAD = 12;
+
+/** Rangs ou le motif se decale, faute d'y avoir toujours les memes mailles. */
+function uneven(chart: Chart, zone: readonly (Bounds | undefined)[], rows: readonly (readonly Cell[])[], everywhere: boolean): string[] {
+  const cut = zone.flatMap((z, i) => (z && gaps(rows[i] ?? [], z) > (everywhere ? SPREAD : 0) ? [chart.rows[i]?.number as number] : []));
+  const [first] = cut;
+  if (first === undefined) return [];
+  return [everywhere ? 'Diminutions ou augmentations réparties sur la pièce : le motif y est coupé ; préférer des frises, entre elles.'
+    : `Le nombre de mailles change dans la hauteur du motif : il se décale à partir du rang ${first}.`];
 }
 
 /** Mailles que le motif colore. */
@@ -61,22 +102,32 @@ export function planMotif(chart: Chart, m: Motif, how: Placing, selection: Reado
   const warnings: string[] = [];
   const once = how.layout === 'once';
   const inside = how.layout === 'selection';
-  const picked = chart.rows.flatMap((r, i) => (inside && bounds(r, 0, selection) ? [i] : []));
+  const picked = chart.rows.flatMap((r, i) => (inside && bounds(r.cells, 0, selection) ? [i] : []));
   const start = inside ? picked[0] ?? -1 : chart.rows.findIndex((r) => r.number === how.first);
   const last = inside ? picked[picked.length - 1] ?? -1 : how.layout === 'all' ? chart.rows.findIndex((r) => r.number === how.last) : start + m.height - 1;
   if (start < 0 || last < start) return { colors, warnings: [inside ? 'Aucune maille choisie sur le diagramme.' : `Rangs de 1 à ${chart.rows.length} sur cette pièce.`] };
-  const zone = chart.rows.map((r, i) => (i < start || i > last ? undefined : bounds(r, once || inside ? 0 : how.edge, inside ? selection : undefined)));
+  // Partout, le motif suit les colonnes du diagramme. Ailleurs il se compte maille par maille : les colonnes vides de ces
+  // rangs, laissees par les diminutions d'un empiecement, ne lui prennent rien.
+  const everywhere = how.layout === 'all';
+  const worked = chart.rows.slice(start, last + 1);
+  const live = Array.from({ length: chart.width }, (_, x) => x).filter((x) => everywhere || worked.some(({ cells }) => {
+    const c = cells[x];
+    return c?.kind === 'stitch' && (!inside || selection.has(c.node));
+  }));
+  const rows = chart.rows.map((row) => (everywhere ? row.cells : live.map((x) => row.cells[x] as Cell)));
+  const zone = rows.map((cells, i) => (i < start || i > last ? undefined : bounds(cells, once || inside ? 0 : how.edge, inside ? selection : undefined)));
+  const bottom = how.origin?.y ?? start;
   const base = inside
     ? { from: Math.min(...zone.flatMap((z) => z?.from ?? [])), to: Math.max(...zone.flatMap((z) => z?.to ?? [])) } : zone[start];
   if (!base) return { colors, warnings: ['Aucune maille à colorer dans ce rang.'] };
   const wide = base.to - base.from + 1;
-  const left = how.column !== undefined ? chart.width - how.column - m.width + 1
+  const left = how.origin ? how.origin.x : how.column !== undefined ? live.filter((x) => x <= chart.width - (how.column as number)).length - m.width
     : how.align === 'left' ? base.from : how.align === 'right' ? base.to - m.width + 1 : base.from + Math.floor((once ? wide - m.width : wide % m.width) / 2); // repete : autant de reste des deux cotes
 
   /** Le motif dont la case (x, rang i) fait partie tient-il en entier ? */
   const fits = new Map<string, boolean>();
   const whole = (x: number, i: number): boolean => {
-    const [a, b] = [x - mod(x - left, m.width), i - mod(i - start, m.height)];
+    const [a, b] = [x - mod(x - left, m.width), i - mod(i - bottom, m.height)];
     const key = `${a} ${b}`;
     let ok = fits.get(key);
     if (ok === undefined) {
@@ -87,30 +138,34 @@ export function planMotif(chart: Chart, m: Motif, how: Placing, selection: Reado
   };
   let [lost, unlike] = [0, 0];
   zone.forEach((z, i) => {
-    const cells = chart.rows[i]?.cells ?? [];
+    const cells = rows[i] ?? [];
     if (once && i >= start && i <= last) for (let k = 0; k < m.width; k++) if (cells[left + k]?.kind !== 'stitch' && colorAt(m, k, i - start) !== 0) lost++;
     if (!z) return;
     for (let x = z.from; x <= z.to; x++) {
       const c = cells[x];
       if (c?.kind !== 'stitch' || c.part !== 0 || (inside && !selection.has(c.node))) continue;
       if (once ? x < left || x >= left + m.width : how.complete && !whole(x, i)) continue;
-      const color = colorAt(m, mod(x - left, m.width), mod(i - start, m.height));
+      const color = colorAt(m, mod(x - left, m.width), mod(i - bottom, m.height));
       if (!isPaintable(c.symbol)) {
-        if (color !== 0) lost++;
+        if (once && color !== 0) lost++;
         continue;
       }
-      if (color !== 0 && stitch(c.symbol)?.outputs.some((o) => o.kind === 'purl')) unlike++;
+      if (color !== 0 && isPurl(c.symbol)) unlike++;
       colors.set(c.node, color);
     }
   });
   if (once && last >= chart.rows.length) for (let y = chart.rows.length - start; y < m.height; y++) for (let x = 0; x < m.width; x++) if (colorAt(m, x, y) !== 0) lost++;
   if (lost > 0) warnings.push(`${plural(lost, 'maille')} du motif ${lost > 1 ? 'tombent' : 'tombe'} hors de la pièce, ou sur une maille rabattue, glissée ou en attente.`);
   if (unlike > 0) warnings.push(`${plural(unlike, 'maille')} de couleur ${unlike > 1 ? 'sont' : 'est'} à l'envers : le dessin y sera moins net.`);
-  if (chart.construction === 'round' && (how.layout === 'band' || how.layout === 'all') && !how.complete) {
-    const rest = (wide + 2 * how.edge) % m.width;
-    if (rest !== 0) warnings.push(`Tour de ${wide + 2 * how.edge} m. : le motif de ${m.width} m. n'y tombe pas juste, il en reste ${rest} au raccord.`);
+  warnings.push(...uneven(chart, zone, rows, everywhere));
+  const around = stitches(rows[start] ?? []);
+  if (chart.construction === 'round' && (how.layout === 'band' || everywhere) && !how.complete && around % m.width !== 0) {
+    const fit = Array.from({ length: Math.floor(around / 2) - 1 }, (_, k) => k + 2).filter((w) => around % w === 0)
+      .sort((a, b) => Math.abs(a - m.width) - Math.abs(b - m.width)).slice(0, 3).sort((a, b) => a - b);
+    warnings.push(`Tour de ${around} m. : le motif de ${m.width} m. n'y tombe pas juste, il en reste ${around % m.width} au raccord${
+      fit.length > 0 ? ` (largeurs justes : ${fit.join(', ')} m.)` : ''}.`);
   }
-  return { colors, warnings };
+  return { colors, warnings, origin: { x: left, y: bottom } };
 }
 
 /** Fil du patron pour chaque teinte du motif : le meme s'il existe deja, sinon un nouveau. Le fond garde le fil de la piece. */
@@ -133,4 +188,17 @@ export function placeMotif(p: Pattern, f: Fabric, piece: number, m: Motif, plan:
   if (![...plan.colors.values()].some((c) => c !== 0)) throw new EditRefused(plan.warnings[0] ?? 'Le motif est vide : rien à poser.');
   const { pattern, keys } = yarnsFor(p, piece, m, new Set(plan.colors.values()));
   return paintStitches(pattern, f, new Map([...plan.colors].map(([node, c]) => [node, keys[c]])));
+}
+
+/** Motif prevu sur une piece, par son rang dans le patron. */
+export interface PiecePlan {
+  piece: number;
+  plan: Plan;
+}
+
+/** Pose le motif sur plusieurs pieces ; celles ou il n'a rien a colorer sont laissees. */
+export function placeAll(p: Pattern, fabrics: readonly Fabric[], m: Motif, plans: readonly PiecePlan[]): Pattern {
+  const useful = plans.filter(({ plan }) => [...plan.colors.values()].some((c) => c !== 0));
+  if (useful.length === 0) throw new EditRefused(plans[0]?.plan.warnings[0] ?? 'Le motif est vide : rien à poser.');
+  return useful.reduce((q, { piece, plan }) => placeMotif(q, fabrics[piece] as Fabric, piece, m, plan), p);
 }

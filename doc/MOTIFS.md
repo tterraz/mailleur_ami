@@ -30,14 +30,27 @@ présente au bord, ou ce qui est transparent. Pas de recadrage : couper l'image 
 | Pose | Effet |
 |---|---|
 | une fois | à un rang, au centre, à un bord ou à une colonne ; une maille choisie sur le diagramme donne le coin bas droit |
-| en frise | répété sur la largeur |
+| frise, un seul tour | répété sur la largeur, une fois en hauteur, à partir du rang choisi : jacquard d'un empiècement rond |
 | partout | répété en largeur et en hauteur ; proposé à partir du premier rang de jersey après les côtes |
 | dans la sélection | répété dans les mailles choisies sur le diagramme |
+
+**Toutes les pièces** (`src/motif/garment.ts`), partout ou en frise, en une seule étape à annuler :
+
+- chaque pièce est couverte entre ses côtes du bas et celles du haut ; « unis après les côtes » laisse des rangs avant le
+  motif. Une maille de lisière reste unie de chaque côté des pièces à plat. Les pièces sans jersey (col, bandes) sont
+  laissées et nommées ;
+- une pièce qui part des mailles d'une autre en prolonge le motif : second côté du devant, manches d'un raglan, pied d'une
+  chaussette. Les manches réunies par un empiècement se calent sur lui. Là où les nombres de mailles ne le permettent pas, le
+  saut est annoncé ;
+- une frise ne va que sur les pièces qui ont leur propre montage ; aux coutures d'un pull cousu, dos et devant commencent au
+  même rang, les manches ont leur propre départ.
 
 - **Seuls les fils changent, jamais les points.** Les mailles glissées, rabattues ou en attente gardent le leur ; le fond du
   motif efface un motif posé avant.
 - Répété, le motif laisse autant de reste des deux côtés ; « motifs entiers seulement » laisse ce reste uni. En rond, il part
-  du début du tour, et un tour qui n'est pas un multiple du motif est signalé.
+  du début du tour ; si le tour n'est pas un multiple du motif, c'est signalé, avec les largeurs qui tombent juste.
+- Sauf partout, le motif se compte **maille par maille** : les colonnes vides que laissent les diminutions d'un empiècement ne
+  le coupent pas. Des mailles en plus ou en moins dans la hauteur du motif sont signalées.
 - Fils : une couleur déjà présente dans le patron reprend son fil, sinon un fil est ajouté. Un patron sans fil nommé prend
   le fond du motif pour fil principal.
 - Une pose est une seule étape à annuler.
@@ -48,4 +61,4 @@ présente au bord, ou ce qui est transparent. Pas de recadrage : couper l'image 
 (`*…* jusqu'à la fin`), rangs repris (« Répéter les rangs 11 à 18 »). Un ouvrage dont chaque rang change de largeur ne se replie
 pas : raglan en grande taille couvert d'un motif, texte de 6 à 124 Ko.
 
-Temps mesurés (2026-12-24) : pull en grande taille 1,5 s, couverture de 308 × 541 mailles 3,9 s.
+Temps mesurés (2026-12-24) : dos d'un pull en grande taille 1,5 s, couverture de 308 × 541 mailles 3,9 s.

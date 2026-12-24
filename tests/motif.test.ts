@@ -5,7 +5,7 @@ import { BASES, PLAIN, basePattern, newPattern } from '../src/base/index.ts';
 import { addYarn, applyEdit } from '../src/edit/index.ts';
 import { knitPattern, parsePattern } from '../src/model/index.ts';
 import type { Fabric, Pattern } from '../src/model/index.ts';
-import { SAMPLES, blank, colorAt, fill, flipAcross, flipAlong, fromPixels, isBlank, line, longFloats, mirrored, paint, placeMotif, plainRow, planMotif,
+import { SAMPLES, blank, colorAt, fill, flipAcross, flipAlong, fromPixels, isBlank, line, longFloats, mirrored, paint, placeAll, placeMotif, plainRows, planGarment, planMotif,
   readMotifs, resize, rowColors, rowsFor, shift, withoutColor, writeMotifs } from '../src/motif/index.ts';
 import type { Motif, Placing } from '../src/motif/index.ts';
 import { readText, writeText } from '../src/text/index.ts';
@@ -139,7 +139,7 @@ for (const [id, sts] of [['pull', 12], ['raglan', 12], ['sock', 24], ['triangle'
     const p = basePattern(base, base.sizes[1]?.values ?? {}, { sts, rows: Math.round(sts * 1.3) }, {}, PLAIN);
     knitPattern(p).slice(0, 4).forEach((f, piece) => {
       const chart = layoutChart(f);
-      const e = put(p, piece, DIAMOND, { layout: 'all', first: plainRow(chart), last: chart.rows.length, edge: 1 });
+      const e = put(p, piece, DIAMOND, { layout: 'all', first: plainRows(chart)?.first ?? 1, last: chart.rows.length, edge: 1 });
       const g = e.fabrics[piece] as Fabric;
       const where = `pièce ${piece}`;
       assert.deepEqual(g.nodes.map((n) => n.st), f.nodes.map((n) => n.st), where);
@@ -154,6 +154,95 @@ for (const [id, sts] of [['pull', 12], ['raglan', 12], ['sock', 24], ['triangle'
     });
   });
 }
+
+/** Patron de base a gros echantillon, ses pieces tricotees et leurs diagrammes. */
+function garment(id: string, sts: number) {
+  const base = BASES.find((b) => b.id === id);
+  assert.ok(base);
+  const p = basePattern(base, base.sizes[2]?.values ?? {}, { sts, rows: Math.round(sts * 1.3) }, {}, PLAIN);
+  const fabrics = knitPattern(p);
+  return { p, fabrics, charts: fabrics.map(layoutChart) };
+}
+
+/** Motif ou chaque maille a sa teinte : colonne dans l'un, rang dans l'autre. */
+const COLUMNS: Motif = { ...blank('', 7, 1, Array(7).fill('#000000')), cells: [0, 1, 2, 3, 4, 5, 6] };
+const ROWS7: Motif = { ...blank('', 1, 7, Array(7).fill('#000000')), cells: [0, 1, 2, 3, 4, 5, 6] };
+
+for (const [id, sts, joined, plain, jump] of [
+  ['pull', 12, ['Devant, second côté < Devant'], ['Col'], false],
+  ['raglan', 12, ['Manche 1 < Empiècement et corps', 'Manche 2 < Empiècement et corps'], [], false],
+  ['raglan-up', 12, ['Empiècement < Corps', 'Empiècement < Manche 1', 'Empiècement < Manche 2'], [], true],
+  ['sock', 24, ['Pied < Jambe'], [], false],
+] as const) {
+  test(`toutes les pièces, ${id} : le motif se prolonge d'une piece a l'autre`, () => {
+    const { fabrics, charts } = garment(id, sts);
+    const across = planGarment(fabrics, charts, COLUMNS, 'all', 0);
+    const along = planGarment(fabrics, charts, ROWS7, 'all', 0);
+    const colors = (plan: typeof across, piece: number, node: number | undefined) => plan.plans.find((x) => x.piece === piece)?.plan.colors.get(node ?? -1);
+    const seen = new Map<string, { same: number; other: number }>();
+    fabrics.forEach((f, i) => {
+      for (const id of f.rows[0]?.nodes ?? []) {
+        const origin = f.nodes[id]?.inputs.map((l) => f.loops[l]).find((l) => l?.origin && f.nodes[l.node]?.st === 'take')?.origin;
+        if (!origin) continue;
+        const from = fabrics[origin.piece]?.loops[origin.loop]?.node;
+        const [a, b, c, d] = [colors(across, i, id), colors(across, origin.piece, from), colors(along, i, id), colors(along, origin.piece, from)];
+        if (a === undefined || b === undefined || c === undefined || d === undefined) continue;
+        const key = `${f.piece} < ${fabrics[origin.piece]?.piece}`;
+        const n = seen.get(key) ?? { same: 0, other: 0 };
+        seen.set(key, n);
+        if (a === b && c === (d + 1) % 7) n.same++;
+        else n.other++;
+      }
+    });
+    for (const key of joined) {
+      const n = seen.get(key);
+      // Les manches s'inserent entre devant et dos : le motif du corps ne peut suivre que d'un cote, et c'est dit
+      const half = jump && key.endsWith('Corps');
+      assert.ok(n && (half ? n.same >= n.other : n.same > 2 * n.other), `${key} : ${JSON.stringify(n)}`);
+    }
+    assert.equal(/en face de celui de « Corps »/.test(across.notes.join()), jump);
+    for (const name of plain) assert.match(across.notes[0] ?? '', new RegExp(`Sans motif : .*${name}`));
+  });
+}
+
+test('frise dans un empiecement rond : motif suivi maille a maille malgre les diminutions', () => {
+  const { fabrics, charts } = garment('round-yoke', 18);
+  const i = fabrics.findIndex((f) => f.piece === 'Empiècement');
+  const [f, chart] = [fabrics[i] as Fabric, charts[i] as (typeof charts)[0]];
+  // Apres un tour de diminutions, avant le suivant
+  const row = f.rows.findIndex((r, k) => k > 5 && r.count < (f.rows[0]?.count ?? 0) && [0, 1, 2].every((d) => f.rows[k + d]?.nodes.every((n) => f.nodes[n]?.st === 'k'))) + 1;
+  assert.ok(row > 1 && (f.rows[row - 1]?.count ?? 0) < chart.width);
+  const m: Motif = { ...COLUMNS, height: 3, cells: Array.from({ length: 21 }, (_, k) => k % 7) };
+  const plan = planMotif(chart, m, { ...HOW, layout: 'band', first: row, align: 'right' }, new Set());
+  for (const r of f.rows.slice(row - 1, row + 2)) {
+    const colors = r.nodes.map((n) => plan.colors.get(n) as number);
+    assert.equal(colors.length, r.count);
+    assert.ok(colors.every((c, k) => k === 0 || c === ((colors[k - 1] as number) + 6) % 7), `tour ${r.number}`); // de droite a gauche
+  }
+  const count = f.rows[row - 1]?.count ?? 0;
+  assert.equal(plan.warnings.some((w) => w.startsWith(`Tour de ${count} m.`)), count % 7 !== 0);
+  const across = planMotif(chart, { ...COLUMNS, height: chart.rows.length, cells: Array.from({ length: 7 * chart.rows.length }, (_, k) => k % 7) }, { ...HOW, layout: 'band' }, new Set());
+  assert.match(across.warnings.join(), /se décale à partir du rang/);
+  const all = planMotif(chart, COLUMNS, { ...HOW, layout: 'all', last: chart.rows.length }, new Set());
+  assert.match(all.warnings.join(), /préférer des frises/);
+});
+
+test('toutes les pièces : pose en une fois, rangs unis, frise au-dessus des cotes', () => {
+  const { p, fabrics, charts } = garment('pull', 12);
+  const all = planGarment(fabrics, charts, DIAMOND, 'all', 3);
+  const r = applyEdit(p, fabrics, 0, new Set(), () => placeAll(p, fabrics, DIAMOND, all.plans), { keep: 'none', strict: false });
+  assert.deepEqual(parsePattern(r.pattern).diagnostics, []);
+  assert.deepEqual(Object.keys(r.pattern.yarns ?? {}), ['A', 'B']);
+  r.fabrics.forEach((g, i) => {
+    assert.deepEqual(g.nodes.map((n) => n.st), fabrics[i]?.nodes.map((n) => n.st));
+    const red = g.nodes.filter((n) => n.row > 0 && g.loops[n.outputs[0] ?? -1]?.yarn === 'B').map((n) => n.row);
+    assert.equal(red.length > 0, g.piece !== 'Col', g.piece);
+    if (['Dos', 'Manche 1'].includes(g.piece)) assert.equal(Math.min(...red), (plainRows(charts[i] as (typeof charts)[0])?.first ?? 0) + 3);
+  });
+  const band = planGarment(fabrics, charts, DIAMOND, 'band', 0);
+  assert.deepEqual(band.plans.map((x) => fabrics[x.piece]?.piece), ['Dos', 'Devant', 'Manche 1', 'Manche 2']);
+  assert.throws(() => placeAll(p, fabrics, blank('', 2, 2, ['#000000']), all.plans.slice(0, 0)), /motif est vide/);
+});
 
 test('un fil deja nomme de la meme teinte sert ; le fil de la piece, jamais', () => {
   const { pattern } = addYarn(newPattern('T', 6, 4, 'flat'), '#F0F0F0');

@@ -5,6 +5,7 @@ import type { Pattern } from '../model/index.ts';
 import { colorAt } from '../motif/index.ts';
 import type { Motif } from '../motif/index.ts';
 import { yarnColor } from '../render/index.ts';
+import { arrange } from './preview.ts';
 
 /** Contexte d'une toile de `width` sur `height` pixels de la page, nette sur tout ecran. */
 export function context(canvas: HTMLCanvasElement, width: number, height: number): CanvasRenderingContext2D | null {
@@ -64,25 +65,28 @@ export function drawKnit(canvas: HTMLCanvasElement, m: Motif, ratio: number, wid
   }
 }
 
-/** Piece a plat, le motif pose d'apres `colors` (teinte par maille). */
-export function drawPlaced(canvas: HTMLCanvasElement, chart: Chart, yarns: Pattern['yarns'], m: Motif, colors: ReadonlyMap<number, number>,
-  ratio: number, width: number, height: number): void {
-  const ch = Math.min(width / (chart.width * ratio), height / chart.rows.length);
-  const cw = ch * ratio;
-  const c = context(canvas, chart.width * cw, chart.rows.length * ch);
+/** Pieces a plat, chacune avec le motif pose : `colors`, teinte par maille. */
+export function drawPlaced(canvas: HTMLCanvasElement, pieces: readonly { chart: Chart; colors: ReadonlyMap<number, number> }[], yarns: Pattern['yarns'],
+  m: Motif, gauge: { sts: number; rows: number }, width: number, highest: number): void {
+  const { boxes, height, cw, ch } = arrange(pieces.map((p) => p.chart), gauge, width, highest);
+  const right = Math.max(1, ...boxes.map(({ chart, x }) => x + chart.width * cw));
+  const c = context(canvas, right, height);
   if (!c) return;
   const bare = Object.keys(yarns ?? {}).length === 0 ? m.colors[0] : undefined; // un patron sans fil nomme prendra le fond du motif
-  chart.rows.forEach((r, i) => r.cells.forEach((cell, x) => {
-    if (cell.kind === 'none') return;
-    const color = cell.kind === 'stitch' ? colors.get(cell.node) ?? 0 : 0;
-    c.fillStyle = (color === 0 ? bare ?? yarnColor(yarns, cell.yarn) : m.colors[color]) ?? '#fff';
-    const top = (chart.rows.length - 1 - i) * ch;
-    c.fillRect(x * cw, top, cw + 0.4, ch + 0.4);
-    if (cell.kind === 'stitch' && cell.symbol !== 'k') {
-      c.fillStyle = 'rgba(40, 30, 25, .22)';
-      c.fillRect(x * cw, top, cw + 0.4, ch + 0.4);
-    }
-  }));
-  c.strokeStyle = 'rgba(40, 30, 25, .35)';
-  c.strokeRect(0.5, 0.5, chart.width * cw - 1, chart.rows.length * ch - 1);
+  boxes.forEach(({ chart, x: left, y: up }, k) => {
+    const colors = pieces[k]?.colors;
+    chart.rows.forEach((r, i) => r.cells.forEach((cell, x) => {
+      if (cell.kind === 'none') return;
+      const color = cell.kind === 'stitch' ? colors?.get(cell.node) ?? 0 : 0;
+      const [at, top] = [left + x * cw, up + (chart.rows.length - 1 - i) * ch];
+      c.fillStyle = (color === 0 ? bare ?? yarnColor(yarns, cell.yarn) : m.colors[color]) ?? '#fff';
+      c.fillRect(at, top, cw + 0.4, ch + 0.4);
+      if (cell.kind === 'stitch' && cell.symbol !== 'k') {
+        c.fillStyle = 'rgba(40, 30, 25, .22)';
+        c.fillRect(at, top, cw + 0.4, ch + 0.4);
+      }
+    }));
+    c.strokeStyle = 'rgba(40, 30, 25, .35)';
+    c.strokeRect(left + 0.5, up + 0.5, chart.width * cw - 1, chart.rows.length * ch - 1);
+  });
 }

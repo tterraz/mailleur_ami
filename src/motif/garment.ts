@@ -1,0 +1,103 @@
+// Pose d'un motif sur toutes les pieces d'un ouvrage : du jersey d'apres les cotes a celui d'avant les suivantes. Une
+// piece qui part des mailles d'une autre (second cote d'un devant, manche d'un raglan) en prolonge le motif.
+
+import type { Chart } from '../chart/index.ts';
+import type { Fabric } from '../model/index.ts';
+import type { Motif } from './motif.ts';
+import { plainRows, planMotif } from './place.ts';
+import type { Origin, PiecePlan, Placing, Plan } from './place.ts';
+
+export interface GarmentPlan {
+  plans: PiecePlan[];
+  /** Ce qu'il faut en dire. */
+  notes: string[];
+}
+
+/** Mailles reprises d'une autre piece : `x`, `y` a ajouter a l'origine du motif sur `parent` pour l'avoir ici. */
+interface Link extends Origin {
+  parent: number;
+  loops: number;
+}
+
+/** Colonne et rang (depuis 0) de chaque maille du diagramme. */
+function spots(chart: Chart): Map<number, Origin> {
+  const out = new Map<number, Origin>();
+  chart.rows.forEach((r, y) => r.cells.forEach((c, x) => {
+    if (c.kind === 'stitch' && c.part === 0) out.set(c.node, { x, y });
+  }));
+  return out;
+}
+
+/** Pieces dont `f` reprend les mailles, la mieux representee d'abord. */
+function linksOf(f: Fabric, own: ReadonlyMap<number, Origin>, fabrics: readonly Fabric[], all: readonly ReadonlyMap<number, Origin>[]): Link[] {
+  const user = new Map<number, number>(); // maille qui tricote chaque boucle
+  for (const n of f.nodes) for (const l of n.inputs) if (!user.has(l)) user.set(l, n.id);
+  const found = new Map<string, Link>();
+  for (const l of f.start) {
+    const loop = f.loops[l];
+    if (!loop?.origin || f.nodes[loop.node]?.st !== 'take') continue; // un bord releve commence autre chose
+    const { piece: parent, loop: from } = loop.origin;
+    const there = all[parent]?.get(fabrics[parent]?.loops[from]?.node ?? -1);
+    const here = own.get(user.get(l) ?? -1);
+    if (!there || !here) continue;
+    const link = { parent, x: here.x - there.x, y: -(there.y + 1) };
+    const key = `${parent} ${link.x} ${link.y}`;
+    found.set(key, { ...link, loops: (found.get(key)?.loops ?? 0) + 1 });
+  }
+  return [...found.values()].sort((a, b) => b.loops - a.loops);
+}
+
+/**
+ * Motif repete sur toutes les pieces en jersey : `all`, partout ; `band`, une frise au-dessus des cotes de chaque piece qui
+ * a son montage. `gap` : rangs laisses unis avant lui.
+ */
+export function planGarment(fabrics: readonly Fabric[], charts: readonly Chart[], m: Motif, layout: 'all' | 'band', gap: number): GarmentPlan {
+  const plain = charts.map(plainRows);
+  const at = charts.map(spots);
+  const links = fabrics.map((f, i) => linksOf(f, at[i] as Map<number, Origin>, fabrics, at).filter((l) => plain[l.parent]));
+  const plan = (i: number, origin?: Origin): Plan | undefined => {
+    const [chart, rows] = [charts[i], plain[i]];
+    if (!chart || !rows) return undefined;
+    const flat = chart.construction === 'flat';
+    const first = rows.first + (links[i]?.length ? 0 : gap);
+    const how: Placing = { layout, first, last: rows.last, align: flat ? 'centre' : 'right', edge: flat ? 1 : 0, complete: false, ...(origin ? { origin } : {}) };
+    return first > rows.last ? undefined : planMotif(chart, m, how, new Set());
+  };
+  const plans = new Map<number, Plan>();
+  const settled = new Set<number>(); // pieces dont le motif est deja lie a celui d'une autre
+  fabrics.forEach((_, i) => {
+    const [first, ...others] = links[i] ?? [];
+    if (first && layout === 'band') return;
+    const parent = first && plans.get(first.parent)?.origin;
+    const own = plan(i, first && parent && { x: parent.x + first.x, y: parent.y + first.y });
+    if (!own) return;
+    plans.set(i, own);
+    if (!first || !parent || !own.origin) return;
+    settled.add(i).add(first.parent);
+    // Les autres pieces reunies ici (manches d'un empiecement) se calent sur lui, pour y arriver au meme rang du motif
+    for (const l of others) {
+      if (settled.has(l.parent) || !plans.has(l.parent)) continue;
+      settled.add(l.parent);
+      const fitted = plan(l.parent, { x: own.origin.x - l.x, y: own.origin.y - l.y });
+      if (fitted) plans.set(l.parent, fitted);
+    }
+  });
+  const name = (i: number): string => fabrics[i]?.piece || `pièce ${i + 1}`;
+  const said = new Map<string, string[]>();
+  for (const [i, { warnings }] of plans) for (const w of warnings) said.set(w, [...(said.get(w) ?? []), name(i)]);
+  // Raccords ou le motif saute : les nombres de mailles ou de rangs ne sont pas des multiples du motif
+  for (const [i, { origin }] of plans) {
+    for (const parent of new Set(layout === 'band' ? [] : links[i]?.map((l) => l.parent))) {
+      const from = plans.get(parent)?.origin;
+      if (!origin || !from) continue;
+      const off = (a: number, n: number): boolean => a % n !== 0;
+      const loops = (links[i] ?? []).filter((l) => l.parent === parent && (off(from.x + l.x - origin.x, m.width) || off(from.y + l.y - origin.y, m.height)))
+        .reduce((s, l) => s + l.loops, 0);
+      if (loops >= m.width) said.set(`le motif ne tombe pas en face de celui de « ${name(parent)} » sur ${loops} m.`, [name(i)]);
+    }
+  }
+  const left = fabrics.flatMap((_, i) => (plans.has(i) ? [] : [name(i)]));
+  return { plans: [...plans].map(([piece, x]) => ({ piece, plan: x })), notes: [
+    ...(plans.size === 0 ? ['Aucune pièce en jersey : poser le motif pièce par pièce.'] : left.length > 0 ? [`Sans motif : ${left.join(', ')}.`] : []),
+    ...[...said].map(([w, names]) => `${names.join(', ')} : ${w}`)] };
+}

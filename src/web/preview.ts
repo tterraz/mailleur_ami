@@ -38,6 +38,23 @@ function shelves(charts: readonly Chart[], cw: number, ch: number, width: number
   return { boxes, height: y + high, fits };
 }
 
+/** Range les pieces a la plus grande echelle ou elles tiennent dans `width` sur `highest` pixels ; `cw`, `ch` : taille d'une maille. */
+export function arrange(charts: readonly Chart[], gauge: { sts: number; rows: number }, width: number, highest: number):
+  { boxes: Box[]; height: number; cw: number; ch: number } {
+  const size = (scale: number): [number, number] => [(scale * 10) / gauge.sts, (scale * 10) / gauge.rows]; // `scale` : pixels par cm
+  const at = (scale: number): ReturnType<typeof shelves> => shelves(charts, ...size(scale), width);
+  let [low, high] = [0, 24];
+  for (let k = 0; k < 20; k++) {
+    const scale = (low + high) / 2;
+    const s = at(scale);
+    if (s.fits && s.height <= highest) low = scale;
+    else high = scale;
+  }
+  const { boxes, height } = at(low);
+  const [cw, ch] = size(low);
+  return { boxes, height, cw, ch };
+}
+
 export function clearPreview(canvas: HTMLCanvasElement): void {
   canvas.hidden = true;
 }
@@ -48,17 +65,7 @@ export function drawPreview(canvas: HTMLCanvasElement, fabrics: readonly Fabric[
   canvas.hidden = charts.length === 0;
   const width = canvas.parentElement?.clientWidth ?? 0;
   if (canvas.hidden || width === 0) return;
-  // plus grande echelle (pixels par cm) ou tout tient
-  const at = (scale: number): ReturnType<typeof shelves> => shelves(charts, (scale * 10) / gauge.sts, (scale * 10) / gauge.rows, width);
-  let [low, high] = [0, 24];
-  for (let k = 0; k < 20; k++) {
-    const scale = (low + high) / 2;
-    const s = at(scale);
-    if (s.fits && s.height <= HIGHEST) low = scale;
-    else high = scale;
-  }
-  const { boxes, height } = at(low);
-  const [cw, ch] = [(low * 10) / gauge.sts, (low * 10) / gauge.rows];
+  const { boxes, height, cw, ch } = arrange(charts, gauge, width, HIGHEST);
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.max(1, Math.round(height * dpr));

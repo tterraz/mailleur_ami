@@ -350,7 +350,7 @@ export class MotifDialog {
     this.showColors(motif);
     this.showShelf();
     this.sketch();
-    this.panel.show(motif, this.ratio);
+    this.panel.show(motif, this.gauge);
   }
 
   private showColors(m: Motif): void {

@@ -78,7 +78,7 @@ store.subscribe((s) => {
   byId('fabric').classList.toggle('choosing', s.choosing);
 });
 const editor = new Editor(store, say);
-const motifs = new MotifDialog(store, (piece, m, plan) => editor.place(piece, m, plan));
+const motifs = new MotifDialog(store, (plans, m, notes) => editor.place(plans, m, notes));
 new ToolsView(store, editor, byId('tools'), () => motifs.open());
 const translator = new TranslateDialog(store, book, say);
 new SideView(store, { selection: byId('selection'), check: byId('check'), legend: byId('legend') }, (phrase) => translator.open(phrase));

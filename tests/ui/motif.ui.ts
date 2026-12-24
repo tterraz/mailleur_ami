@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { capture, centre, click, count, drop, enter, key, page, text } from './harness.ts';
+import { BASES, basePattern } from '../../src/base/index.ts';
+import { writePattern } from '../../src/model/index.ts';
+import { capture, centre, choose, click, count, drop, enter, key, page, text } from './harness.ts';
 import { KEYS } from './firefox.ts';
 import type { Point } from './firefox.ts';
 
@@ -106,4 +108,29 @@ test('fichier de motifs : ouvert comme un patron, range sans doublon ; motifs re
   await drop('motifs.json', file);
   assert.equal(await count('#motif-list button'), 3);
   assert.equal(await centre('#motif-list button', 'Damier').then(() => true), true);
+});
+
+test('toutes les pieces : une seule etape, les pieces sans jersey sont nommees', async () => {
+  await click('#motif-close');
+  const pull = BASES.find((b) => b.id === 'pull');
+  assert.ok(pull);
+  await drop('pull.json', writePattern(basePattern(pull, pull.sizes[0]?.values ?? {}, { sts: 14, rows: 18 })));
+  await click('#tools .tool', 'Motif jacquard');
+  await click('#motif-list button', 'Cadre');
+  await set('#place-form [name=piece]', 'every');
+  assert.equal(await page.eval('document.querySelector("#place-form [name=layout]").value'), 'all');
+  await page.eval(`(async () => { for (let i = 0; i < 40 && !document.getElementById('place-notes').textContent.startsWith('Sans'); i++)
+    await new Promise((r) => setTimeout(r, 50)); return null; })()`);
+  assert.match(await text('#place-notes'), /^Sans motif : Col\./);
+  await capture('motif_toutes');
+  await click('#place-ok');
+  assert.match(await text('#status'), /Motif posé sur 5 pièces : Cadre/);
+  const [, ink] = (await stored(0)).colors as [string, string];
+  for (const [piece, worn] of [['Dos', true], ['Manche 2', true], ['Col', false]] as const) {
+    await choose('pieces', piece);
+    assert.equal(await coloured(ink) > 0, worn, piece);
+  }
+  await key('z', KEYS.control);
+  await choose('pieces', 'Dos');
+  assert.equal(await coloured(ink), 0);
 });
