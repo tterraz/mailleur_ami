@@ -209,3 +209,35 @@ for (const [name, text, rows, sizes] of [
     assert.ok(short(fourth).length === 1 && !/vérifier/.test(short(fourth)[0] as string));
   });
 }
+
+const HOLES = (nine: string, ten: string): string => `Small slotted sleeve
+Gauge: 20 sts x 30 rows = 10 cm
+Slot panel: over 22 sts.
+Row 1 (RS): P5, K4, P4, K4, P5.
+Row 2: K5, P4, K4, P4, K5.
+Row 3 (RS): ${nine}
+Row 4: ${ten}
+SLEEVE:
+CO 34 sts.
+Next row (RS): K2 (edge sts); PM; P4 (keep in Rev St st), PM; work Row 1 of Slot panel over center 22 sts; PM; P4; PM; end K2 (edge sts). Work even for 7 rows. BO.
+`;
+const OFF = 'sl last BO st to LH needle and';
+
+test('panneau a trous : mailles rabattues et prises avec la suivante, puis remontees', () => {
+  const plain = openDocument('m.txt', HOLES('P1, * BO 3, K2tog, K3; rep from * to last 5 sts; BO 3, P2tog.', 'K1, * CO 4, P4; rep from * to last 1 st; CO 4, end K1.'));
+  const said = openDocument('m.txt', HOLES(
+    `P1, * bind off 3 sts purlwise, ${OFF} knit it together with next st (it hides); K3 rem rope sts; rep from * to last 5 sts; BO 3 sts, ${OFF} P it tog with the next P st, then P1.`,
+    'K1, * using loops, CO 4 sts above BO sts, then P4; rep from * to last 5 sts; CO 4 sts above the BO sts, end K1 — back to 22 st panel.'));
+  for (const d of [plain, said]) {
+    assert.deepEqual(errors(d), []);
+    assert.deepEqual(counts(first(d)).slice(0, 8), [34, 34, 22, 34, 34, 34, 22, 34]);
+  }
+  assert.deepEqual(said.pattern?.pieces[0]?.rows, plain.pattern?.pieces[0]?.rows);
+  // la maille de trop et les mailles montees comptees dans les dernieres : signalees
+  assert.equal(said.reading.filter((x) => /de trop|que l'on monte/.test(x.message)).length, 2);
+});
+
+test('fin de rang inexpliquee : le rang reste en erreur', () => {
+  const d = openDocument('m.txt', HOLES('P1, * BO 3, K2tog, K3; rep from * to last 5 sts; BO 3, P2tog, P2.', 'K1, * CO 4, P4; rep from * to last 1 st; CO 4, end K1.'));
+  assert.ok(errors(d).some((e) => /rang 3 ne tombe pas juste/.test(e)));
+});

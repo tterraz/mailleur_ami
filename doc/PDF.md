@@ -5,7 +5,7 @@ longueurs et pièces réunies dans `prose_rows.ts`, chaussettes dans `prose_heel
 puis cités dans `prose_stitches.ts`, bordures dans `prose_edges.ts`, construction d'un vêtement dans `prose_shape.ts` (tournures
 dans `prose_shape_lexicon.ts`), panneaux et diagrammes écrits dans `prose_panel.ts` (tournures dans `prose_panel_lexicon.ts`,
 bandes d'un rang dans `panel.ts`), encolures à deux pelotes dans `prose_halves.ts` (tournures dans `prose_halves_lexicon.ts`,
-rangs des deux côtés dans `halves.ts`), col relié et coutures dans `prose_seams.ts` (tournures dans
+rangs des deux côtés dans `halves.ts`, rangs à trous dans `holes.ts`), col relié et coutures dans `prose_seams.ts` (tournures dans
 `prose_seams_lexicon.ts`, bords découpés dans `seams.ts`), bordure de châle dans `prose_border.ts` (tournures dans
 `prose_border_lexicon.ts`), encolure un côté après l'autre dans `prose_sides.ts`, emmanchures et épaules à plat dans
 `prose_ends.ts` (tournures dans `prose_sides_lexicon.ts` et `prose_ends_lexicon.ts`), fils et motif répété dans `prose_yarns.ts`, rangs
@@ -212,6 +212,9 @@ anglais :
 - un rang de panneau non compris est **une seule erreur, à sa ligne**, à traduire une fois (« Row 9: … ») ; en attendant il est
   tricoté comme les mailles se présentent, pour garder les comptes ;
 - titre du panneau faux (« over 30 sts » pour des rangs de 32) : violet si les rangs tombent juste, erreur sinon ;
+- **rangs à trous** (`holes.ts`, en anglais) : mailles rabattues au milieu du rang, la dernière reprise avec la suivante, puis remontées au rang d'après.
+  Le rang suivant doit rendre la largeur du panneau, ce qui ne laisse qu'une lecture. Deux fautes de fin de rang sont corrigées (violet) : une maille
+  simple de trop après le dernier rabat, et des « dernières mailles » qui comptent celles que l'on vient de monter ;
 - « work same as for Back until… » : les premiers rangs de la pièce citée, panneaux compris (violet) ;
 - liste de tailles où il manque **une** valeur (« 4 (4, 4, 4, 6) » pour six tailles, à partir de cinq tailles) : complétée (violet), au lieu
   de perdre la phrase. Alignée sur la première ou sur la dernière taille, la liste donne deux valeurs possibles :
@@ -262,7 +265,8 @@ sts » : la répétition s'arrête quand il n'y a plus assez de mailles, le rest
 - **rabats** à chaque bord d'encolure et d'épaule, l'un après l'autre ou « at same time » : au début du rang où le bord se
   présente ; « the next 3 shoulder edges » compte les bords des deux côtés ; « 2 x 3 m. tous les 2 rangs » ;
 - diminutions d'une maille à l'encolure : sur l'endroit, à une maille du bord ;
-- les motifs continuent dans leurs colonnes ; un croisement coupé par un bord est tricoté sans croiser ;
+- les motifs continuent dans leurs colonnes ; un croisement coupé par un bord est tricoté sans croiser ; un trou n'est fait
+  que s'il tient en entier, hors de ce que le rang suivant peut rabattre, et jamais au rang de séparation : sinon ses mailles sont tricotées (violet) ;
 - contrôles : mailles de chaque côté annoncées, dernier rabat qui doit tout finir, et **tous les nombres de la phrase** doivent
   avoir servi, sinon elle est à traduire ;
 - « every row », « on next 3 rows » : diminutions sur l'endroit et sur l'envers ; « at beg of next row » : le bord où ce rang commence ;
@@ -514,7 +518,7 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 | Raglan Søstrene Grene, de bas en haut (jamais vu), trois tailles | tout, sans erreur : corps, deux manches, réunion, raglans, col ; tous les nombres annoncés retrouvés, diminutions du raglan comprises (elles tombent juste dans les trois tailles) | une diminution sur deux annoncée « après » un marqueur que suit la seule maille du raglan : faite avant lui, signalé ; hauteur du col laissée au choix : 3 cm ; couture des dessous de bras, que le patron ne mentionne pas |
 | Châle Cascade A458 (jamais vu) | en entier | nombre de répétitions, « 53” ou la taille voulue » : 1 phrase |
 | Léopold, raglan à col V, français et anglais (jamais vu), 18 tailles | tout, dans les deux langues : empiècement, corps droit ou cintré, deux manches, bordure d'encolure ou col châle (au choix) ; largeurs entre marqueurs et mailles des manches retrouvées ; sans erreur dans treize tailles | cinq tailles (M, M+, L+, XXL, 3XL+) : le patron se contredit, ses manches n'ont pas assez de tours pour leurs diminutions : une erreur ; le corps cintré n'a la hauteur du corps droit que dans une taille (XL+), signalé ; aucun rabattage dit ; anglais : « jusqu'au marqueur » pour « une maille avant », signalé |
-| Pull à torsades Cascade DK847 (jamais vu), six tailles | manche, dos et devant entiers, torsades, encolures et épaules comprises (chaque côté finit à zéro maille dans les six tailles) ; col relié à l'encolure ; coutures des épaules, de la manche et des côtés | rangs 9 et 10 des panneaux (trous, énoncé ambigu) : 4 phrases à traduire ; au-delà de M, un nombre donné pour la seule taille S est signalé à tort ; M, L et 2XL : le rang de diminutions du col ne tombe pas juste (156 et 168 mailles pour un multiple de 12 plus 6), le patron se contredit : signalé |
+| Pull à torsades Cascade DK847 (jamais vu), six tailles | manche, dos et devant entiers, torsades, trous, encolures et épaules compris (chaque côté finit à zéro maille dans les six tailles) ; col relié à l'encolure ; coutures des épaules, de la manche et des côtés | trous trop près de l'encolure ou des épaules : non faits, signalés ; au-delà de M, un nombre donné pour la seule taille S est signalé à tort ; M, L et 2XL : le rang de diminutions du col ne tombe pas juste (156 et 168 mailles pour un multiple de 12 plus 6), le patron se contredit : signalé |
 | Châle à dentelle Cascade DK834 (jamais vu) | en entier, sans erreur : son diagramme dessiné corrige les rangs 9 et 13 du texte, faux dès que le motif se répète ; bordure reliée, elle prend les 301 mailles du châle en 602 rangs | rien |
 | Pull Red Heart RHK0129 (jamais vu), quatre tailles | en entier, assemblé : dos, devant, manches et leur tête, grand col relié à l'encolure, toutes les coutures ; comptes annoncés retrouvés ; dos, devant et manches comparés rang par rang au motif de 20 rangs, sans écart | rien (aucune erreur) |
 | Bonnet Bergère de France | bordure, bonnet et second bord, en entier : tous les nombres de mailles et de rangs annoncés retrouvés | mailles finales resserrées par un fil et couture des petits côtés : laissées de côté |

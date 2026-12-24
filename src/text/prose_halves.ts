@@ -196,6 +196,7 @@ export abstract class ProseHalves extends ProsePanel {
     this.heading = undefined;
     const [first, second] = sides.map((x, k) => ({ ...x, edge: k === 0 ? at.edge : 0 })) as [Neckline['right'], Neckline['left']];
     this.necklines.push({ parent, row: this.rowsIn(parent).length, center: at.center, held: at.held, right: right ? first : second, left: right ? second : first });
+    this.missedHoles(field);
     this.split = { field, sides, rows: 0, turn: 1, line: this.line, phrase: undefined, all: false, log: [] };
     this.report('warning', 'halves', `« ${name} » séparé en deux côtés de ${sides.map((x) => widthOf(x.half)).join(' et ')} mailles, dans l'ordre de ce rang ; un croisement coupé par un bord est tricoté sans croiser`);
     return true;
@@ -228,7 +229,15 @@ export abstract class ProseHalves extends ProsePanel {
       draft.next += rows.length;
     });
     x.log.push(n === undefined ? 'settle' : { to: x.rows });
+    this.missedHoles(x.field);
     return good;
+  }
+
+  /** Trous du motif que les bords de l'encolure ne permettent pas : signales, une fois par phrase. */
+  private missedHoles(field: Field): void {
+    if (field.missed === 0) return;
+    this.report('warning', 'halves', `${field.missed} trou${field.missed > 1 ? 's' : ''} du motif au rang de séparation, ou trop près d'un bord : mailles tricotées sans rabattre`);
+    field.missed = 0;
   }
 
   /** Tricote les rabats en attente ; une erreur a la ligne de leur phrase s'il manque ou reste des mailles. */

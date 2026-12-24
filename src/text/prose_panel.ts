@@ -9,6 +9,7 @@ import { advanced, fit, layoutRow, layoutWidth, madeBy, shapedRow, used } from '
 import type { Layout, Part, Plain } from './panel.ts';
 import { differences, likeness, stitches } from './drawn_rows.ts';
 import { cropped, withoutMarkers } from './halves.ts';
+import { holeEnd, holeText } from './holes.ts';
 import { mended } from './mend.ts';
 import { PANEL } from './prose_panel_lexicon.ts';
 import { ProseShape } from './prose_shape.ts';
@@ -246,7 +247,7 @@ export abstract class ProsePanel extends ProseShape {
       this.line = l.line;
       this.original = l.text;
       this.resolved = false;
-      const { text, alternate } = rowLine(this.plain(this.resolve(this.translationOf(l.text) ?? l.text)), this.lang);
+      const { text, alternate } = rowLine(holeText(this.plain(this.resolve(this.translationOf(l.text) ?? l.text))), this.lang);
       const m = t.defRow.exec(text);
       const ids = rowNumbers(m?.[1] ?? '');
       const steps = m?.[2] ?? '';
@@ -259,6 +260,11 @@ export abstract class ProsePanel extends ProseShape {
         items = this.body(steps).items;
         const lost = this.diagnostics.splice(at).some((x) => x.severity === 'error');
         const [n = 0] = ids;
+        const end = lost ? undefined : holeEnd(items);
+        if (end) {
+          this.report('warning', 'panel', `« ${p.name} », rang ${n} : ${end.why}`);
+          items = end.items;
+        }
         const drawn = p.pair?.rows[n - 1]?.items;
         if ((lost || items.length === 0) && Array.isArray(drawn)) {
           this.report('warning', 'drawn', `rang ${n} de « ${p.name} » non compris : pris dans le dessin`);

@@ -79,6 +79,15 @@ test('col qui ne correspond pas, ou somme fausse : pas relie, signale', () => {
 const FINISH = `FINISHING:
 Sew Front to Back at shoulders. Place pins 2 cm below the shoulders, Front and Back. Sew sleeve tops between them. Sew side and sleeve seams.`;
 
+test('manche a trous : sa tete reste le dernier rang, pas le premier rabat', () => {
+  const text = (rows: string): string => EN(FINISH).replace(/(SLEEVE:[^]*?)Rep rows 1-2 3 more times\./, `$1${rows}`);
+  const plain = openDocument('p.txt', text('Rep rows 1-2 3 more times.'));
+  const holes = openDocument('p.txt', text('Row 3 (RS): K6, BO 3, K2tog, K5.\nRow 4: P6, CO 4, P6.\nRow 5: Knit.\nRow 6: Purl.\nRow 7: Knit.\nRow 8: Purl.'));
+  assert.deepEqual(errors(holes), []);
+  assert.equal(holes.fabrics.find((f) => f.piece === 'Sleeve')?.rows[2]?.count, 12);
+  assert.deepEqual(seams(holes), seams(plain));
+});
+
 test('coutures : epaules en escalier, manche centree, cotes et dessous de manche', () => {
   const d = openDocument('p.txt', EN(FINISH));
   assert.deepEqual(errors(d), []);

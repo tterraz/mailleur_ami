@@ -110,3 +110,25 @@ test('champ : croisement coupe tricote sans croiser, colonnes du bon cote', () =
   assert.deepEqual(halfRow(f, h, 1), [{ st: 'bo', n: 1 }, { st: 'p' }, { st: 'k', n: 2 }]);
   assert.deepEqual([h.from, h.to], [0, 3]);
 });
+
+test('trou dans un rang coupe en deux : fait s\'il tient entier loin des bords, remonte au rang suivant, uni sinon', () => {
+  // 3 mailles rabattues, la derniere prise avec la suivante, puis 4 remontees
+  const off = [{ st: 'p', n: 6 }, { st: 'bo', n: 3 }, { st: 'k2tog' }, { st: 'k', n: 9 }];
+  const on = [{ st: 'p', n: 10 }, { st: 'co', n: 4 }, { st: 'k', n: 6 }];
+  const rows = (): Field => new Field(20, 'RS', (s) => (s === 'RS' ? off : on));
+  const half = (to: number, neck: Half['neck'] = []): Half => ({ from: 0, to, neckLast: true, neck, outer: [], last: { neck: -99, outer: -99 }, off: { neck: 0, outer: 0 } });
+  const two = (h: Half): { rows: unknown[]; missed: number } => {
+    const f = rows();
+    const out = [1, 2].map((i) => (f.advance() ? halfRow(f, h, i) : undefined));
+    return { rows: out, missed: f.missed };
+  };
+  assert.deepEqual(two(half(15)), { missed: 0, rows: [
+    [{ st: 'p', n: 6 }, { st: 'bo', n: 3 }, { st: 'k2tog' }, { st: 'k', n: 4 }],
+    [{ st: 'p', n: 5 }, { st: 'co', n: 4 }, { st: 'k', n: 6 }]] });
+  // trop pres du bord, ou d'un rabat a venir : les deux rangs gardent leurs mailles
+  for (const h of [half(12), half(15, [{ way: 'bo', n: 4, gap: 2, at: 2 }])]) {
+    const { rows: list, missed } = two(h);
+    assert.equal(missed, 1);
+    assert.ok(list.every((r) => r !== undefined && !JSON.stringify(r).includes('co')));
+  }
+});

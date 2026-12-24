@@ -17,6 +17,8 @@ export interface Twinned {
   shows: number[];
 }
 
+/** Recul, en mailles, du dos pour un point du devant, et l'inverse. */
+const SAME = 2;
 /** Les bordures d'emmanchures aussi se font deux fois. */
 const SLEEVE = /manch|sleeve|armhole/i;
 
@@ -103,9 +105,11 @@ export function twin(p: Pattern, fabrics: readonly Fabric[], { meshes, offset, s
       return Math.hypot(c[0] - x, c[1] - y, c[2] + z - 2 * depth);
     });
   };
+  const sewn = new Set(cross.map(([, b]) => b[0]));
   for (const [s, b] of cross) {
     const at = place(...b);
-    const to = near(body, (c) => Math.hypot(c.at[0] + at[0], c.at[1] - at[1], c.at[2] - at[2]))?.point;
+    // au cote, devant et dos se touchent : une autre piece deja cousue a cette manche a ses propres points
+    const to = near(body, (c) => Math.hypot(c.at[0] + at[0], c.at[1] - at[1], c.at[2] - at[2]) + (c.point[0] !== b[0] && sewn.has(c.point[0]) ? SAME : 0))?.point;
     const f = fabrics[s[0]]!;
     const sheet = flat.get(s[0]);
     const first = f.start.indexOf(meshes[s[0]]!.points[s[1]]?.loop ?? -1);

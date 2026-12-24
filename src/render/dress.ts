@@ -362,11 +362,11 @@ export function roll(f: Fabric, mesh: Mesh, span: number): Tube {
     // Un rang monte d'un seul pas : des colonnes de mailles inegales (cotes torses) ne se decalent pas l'une de l'autre
     const risen = ids.filter((i) => below[i]!.length > 0);
     const step = risen.reduce((s, i) => s + rise[i]!, 0) / Math.max(1, risen.length);
-    const wide = k <= last ? Math.max(1, needle.length) : most;
+    const wide = k <= last ? Math.max(1, needle.length, split ? extent(under) + 1 : 0) : most;
     ids.forEach((i, j) => {
       const from = below[i]!;
       const before = mesh.points[i]!.before;
-      x[i] = own[j] !== undefined && !(split && from.length > 0) ? shift - own[j]! : from.length > 0 ? under(i) : before === undefined ? 0 : x[before]! + mesh.points[i]!.dir;
+      x[i] = own[j] !== undefined && !(split && (from.length > 0 || before !== undefined)) ? shift - own[j]! : from.length > 0 ? under(i) : before === undefined ? 0 : x[before]! + mesh.points[i]!.dir;
       height[i] = from.length > 0 ? Math.max(...from.map((q) => height[q]!)) + step : before === undefined ? 0 : height[before]!;
       radius[i] = wide / span;
     });

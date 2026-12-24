@@ -175,6 +175,9 @@ graphique ou sur tablette.
 - **Très grandes tailles** (`girth`) : le buste du mannequin s'arrêtait à 150 cm. Un tricot plus large flottait et s'enfonçait entre le buste et le bras,
   devant et derrière (DK847, dernière taille ; un pli en travers du dos de A421). Le corps suit maintenant le tricot jusqu'à 200 cm de tour ; sa
   stature ne grandit plus après 150 (`tallness`). Creux : DK847 144 → 27, A421 192 → 31 et 117 → 38 dans ses deux dernières tailles. Sous 150 cm, rien ne change.
+- **Rang à trous** (`roll`, DK847) : ses mailles rabattues ne le rétrécissent pas ; compté sur l'aiguille, il passait au départ sous le bras.
+- **Seconde manche** (`twin.ts`) : chaque point se coud à son miroir le plus proche ; au côté, devant et dos se touchent, et 18 mailles du devant de
+  DK847 étaient cousues au dos (étirement 15 au lieu de 1,7). Une pièce déjà cousue à cette manche ne prend plus les points d'une autre.
 - **Lisière d'une côte** (`edge` de `mesh.ts`) : montée et rabattue à une largeur par maille, au bord de côtes qui n'en font que 0,68, elle s'ouvrait en
   trompette (poignets de Søstrene, bords d'emmanchure de 3518 et 4721, bas des hauts). Elle a maintenant la largeur de sa côte.
 - **Coude** (`mannequin.ts`) : la manche repose sur le dessus du bras et en prend le profil. Le coude, plus mince que l'avant-bras, y faisait un creux,

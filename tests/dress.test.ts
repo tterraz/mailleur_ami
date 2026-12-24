@@ -874,3 +874,14 @@ test('piece a plat, encolure rabattue au milieu : le trou reste a sa place', () 
     a.forEach((x, i) => close(x, kept[i]!, 1e-6, `maille ${i}`));
   }
 });
+
+test('piece a plat, rang a trous : le tricot garde sa largeur, chaque maille au-dessus de la sienne', () => {
+  const [k, purl] = [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }];
+  const off = { row: [{ st: 'k' }, { st: 'm1l' }, { st: 'k', n: 9 }, { rep: [{ st: 'bo', n: 3 }, { st: 'k2tog' }, { st: 'k', n: 5 }], times: 3 }, { st: 'k', n: 9 }, { st: 'm1r' }, { st: 'k' }] };
+  const on = { row: [{ st: 'p', n: 11 }, { rep: [{ st: 'p', n: 6 }, { st: 'co', n: 4 }], times: 3 }, { st: 'p', n: 11 }] };
+  const rows = rolled(50, [k, purl, off, on, k, purl]);
+  assert.deepEqual(rows.map((a) => a.length), [50, 50, 50, 40, 52, 52, 52]);
+  // d'un bord a l'autre, le tour moins une maille, trous compris ; les deux bords a la meme distance du milieu
+  rows.forEach((a, i) => close(a[0]! - a.at(-1)!, 2 * Math.PI * (1 - 1 / (i < 3 ? 50 : 52)), 0.05, `largeur du rang ${i}`));
+  rows.slice(3).forEach((a, i) => close(a[0]!, -a.at(-1)!, 0.2, `milieu du rang ${i + 3}`));
+});

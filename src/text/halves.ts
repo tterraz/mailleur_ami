@@ -35,12 +35,25 @@ export interface Half {
   /** Mailles rabattues a chaque bord, et rang du premier rabat d'epaule. */
   off: { neck: number; outer: number };
   shoulder?: number;
+  /** Trous rabattus au rang d'avant, a remonter a ce rang : leur premiere colonne. */
+  open?: number[];
 }
 
-/** Points inseparables d'un rang : une maille, un croisement, un jete et sa diminution. */
+/** Points inseparables d'un rang : une maille, un croisement, un jete et sa diminution ; `n` : colonnes. */
 interface Cell {
   items: Item[];
   n: number;
+  /** Trou : mailles rabattues, jusqu'a la suivante si elle est tricotee avec la derniere, ou remontees. */
+  hole?: 'off' | 'on';
+  /** Trou rabattu : colonnes perdues, les premieres du rang. */
+  lost?: number;
+}
+
+/** Trous d'un cote : colonnes ou l'on peut en ouvrir, ceux qui le sont, premiere colonne de ceux du rang. */
+interface Holes {
+  within: [number, number];
+  open: readonly number[];
+  made: number[];
 }
 
 const MARKERS = new Set(['pm', 'sm', 'rm']);
@@ -58,15 +71,27 @@ export function withoutMarkers(items: readonly Item[]): Item[] {
   return items.flatMap((i): Item[] => (isItemRepeat(i) ? [{ ...i, rep: withoutMarkers(i.rep) }] : MARKERS.has(i.st) ? [] : [i]));
 }
 
-/** Rang entier de `width` mailles, coupe en points inseparables ; undefined s'il ne garde pas ses mailles. */
+/** Rang entier de `width` mailles, coupe en points inseparables ; undefined s'il ne garde pas ses mailles, trous mis a part. */
 export function cells(items: readonly Item[], width: number): Cell[] | undefined {
   const whole = fit(withoutMarkers(items), width);
   if (!whole) return undefined;
   const out: Cell[] = [];
   let open: Item[] = [];
   let [taken, given] = [0, 0];
-  for (const i of flat(whole)) {
-    const d = stitch((i as { st: string }).st);
+  const list = flat(whole) as { st: string }[];
+  for (let k = 0; k < list.length; k++) {
+    const i = list[k] as { st: string };
+    if (open.length === 0 && (i.st === 'bo' || i.st === 'co')) {
+      const run = [i];
+      while (list[k + 1]?.st === i.st) run.push(list[++k] as { st: string });
+      const next = i.st === 'bo' ? list[k + 1]?.st : undefined;
+      const joined = next === 'k2tog' || next === 'p2tog';
+      if (joined) run.push(list[++k] as { st: string });
+      const n = run.length + (joined ? 1 : 0);
+      out.push(i.st === 'co' ? { items: run, n, hole: 'on' } : { items: run, n, hole: 'off', lost: joined ? n - 1 : n });
+      continue;
+    }
+    const d = stitch(i.st);
     if (!d) return undefined;
     open.push(i);
     taken += d.consumes;
@@ -84,6 +109,10 @@ export class Field {
   /** Cote endroit de chaque colonne, pour les points coupes par un bord. */
   private readonly faces: ('k' | 'p')[];
   private row: Cell[] = [];
+  /** Colonnes rabattues au rang d'avant, a remonter. */
+  private closed = 0;
+  /** Trous laisses de cote, coupes par un bord ou trop pres de lui. */
+  missed = 0;
   side: Side;
   readonly width: number;
   private readonly next: (side: Side) => Item[] | undefined;
@@ -101,10 +130,14 @@ export class Field {
 
   /** Mailles telles qu'un rang deja tricote les montre. */
   see(items: readonly Item[], side: Side): void {
+    this.show(cells(items, this.width) ?? [], side);
+  }
+
+  private show(row: readonly Cell[], side: Side): void {
     let at = 0;
-    for (const c of cells(items, this.width) ?? []) {
+    for (const c of row) {
       const st = (c.items[0] as { st: string }).st;
-      if (c.n === 1 && (st === 'k' || st === 'p')) this.faces[side === 'RS' ? at : this.width - 1 - at] = (st === 'k') === (side === 'RS') ? 'k' : 'p';
+      if (c.n === 1 && !c.hole && (st === 'k' || st === 'p')) this.faces[side === 'RS' ? at : this.width - 1 - at] = (st === 'k') === (side === 'RS') ? 'k' : 'p';
       at += c.n;
     }
   }
@@ -113,10 +146,13 @@ export class Field {
   advance(): boolean {
     if (!this.round) this.side = this.side === 'RS' ? 'WS' : 'RS';
     const items = this.next(this.side);
-    const row = items && cells(items, this.width);
-    if (!items || !row) return false;
+    const row = items && cells(items, this.width - this.closed);
+    if (!row) return false;
+    const back = row.reduce((t, c) => t + (c.hole === 'on' ? c.n : 0), 0);
+    if (back !== this.closed) return false; // un trou se remonte au rang qui suit
+    this.closed = row.reduce((t, c) => t + (c.lost ?? 0), 0);
     this.row = row;
-    this.see(items, this.side);
+    this.show(row, this.side);
     return true;
   }
 
@@ -124,16 +160,23 @@ export class Field {
     return { st: (this.faces[column] === 'k') === (this.side === 'RS') ? 'k' : 'p' };
   }
 
-  /** Points du rang en cours sur les colonnes `from` a `to`, dans l'ordre ou on les tricote. */
-  part(from: number, to: number): Item[] {
+  /** Points du rang en cours sur les colonnes `from` a `to`, dans l'ordre ou on les tricote ; sans `holes`, les trous sont tricotes unis. */
+  part(from: number, to: number, holes?: Holes): Item[] {
     const right = this.side === 'RS';
     const [a, b] = right ? [from, to] : [this.width - to, this.width - from];
     const out: Item[] = [];
     let at = 0;
     for (const c of this.row) {
       const [start, end] = [Math.max(a, at), Math.min(b, at + c.n)];
-      if (start < end && end - start === c.n) out.push(...c.items);
-      else for (let k = start; k < end; k++) out.push(this.plain(right ? k : this.width - 1 - k));
+      const whole = start < end && end - start === c.n;
+      const first = right ? at : this.width - at - (c.lost ?? c.n); // des colonnes perdues, dans le sens de l'endroit
+      const kept = c.hole === 'on' ? holes?.open.includes(first) : c.hole === undefined
+        || (holes !== undefined && first >= holes.within[0] && (right ? at : this.width - at - c.n) + c.n <= holes.within[1]);
+      if (whole && kept) {
+        out.push(...c.items);
+        if (c.hole) holes?.made.push(first);
+      } else if (start < end && c.hole === 'off') this.missed++;
+      if (!whole || !kept) for (let k = start; k < end; k++) out.push(this.plain(right ? k : this.width - 1 - k));
       at += c.n;
     }
     return merged(out);
@@ -174,6 +217,7 @@ export function cropped(l: Layout, width: number, side: Side, round: boolean, fr
     if (!field.advance()) return undefined;
     if (i < count) continue;
     const items = field.part(from, to);
+    if (field.missed > 0) return undefined; // motif a trous : ses rangs n'ont pas tous les memes mailles
     const back = turn && (i % 2 === 0) === (side === 'WS') ? turned(items) : items;
     if (!back) return undefined;
     rows.push(back);
@@ -225,8 +269,20 @@ export function halfRow(f: Field, h: Half, at: number, short: Short = { skip: 0,
   const lost = (start ? 1 : 0) + (end ? 1 : 0);
   const [a, b] = [start, end].map((s) => (s ? s.inset ?? 1 : 0)) as [number, number];
   if (lost > 0 && widthOf(h) < a + b + 2 * lost) return undefined;
+  // un trou reste a l'ecart de ce que le rang suivant peut retirer
+  const free = (edge: 'neck' | 'outer'): number => {
+    const [s] = h[edge];
+    return 2 + (s ? s.way === 'bo' ? s.n : (s.inset ?? 1) + 2 : 0);
+  };
+  const holes: Holes = { open: h.open ?? [], made: [], within: [h.from + free(h.neckLast ? 'outer' : 'neck'), h.to - free(h.neckLast ? 'neck' : 'outer')] };
   // mailles `lo` a `hi` du cote, dans l'ordre du rang
-  const part = (lo: number, hi: number): Item[] => (right ? f.part(h.from + lo, h.from + hi) : f.part(h.to - hi, h.to - lo));
+  const part = (lo: number, hi: number): Item[] => (right ? f.part(h.from + lo, h.from + hi, holes) : f.part(h.to - hi, h.to - lo, holes));
+  // les trous du rang d'avant sont tous remontes ; ceux de ce rang le seront au suivant
+  const settled = (): boolean => {
+    if (!holes.open.every((x) => holes.made.includes(x))) return false;
+    h.open = holes.made.filter((x) => !holes.open.includes(x));
+    return true;
+  };
   const w = widthOf(h);
   if (start) items.push(...part(0, a), { st: right ? start.st ?? 'ssk' : 'p2tog' });
   if (short.skip > 0 || short.stop > 0) {
@@ -234,10 +290,12 @@ export function halfRow(f: Field, h: Half, at: number, short: Short = { skip: 0,
     // la maille double est glissee : ce rang ne la tricote pas
     if (short.skip > 0) items.push({ st: 'sl' });
     items.push(...part(short.skip > 0 ? short.skip + 1 : 0, w - short.stop));
+    if (!settled()) return undefined;
     return foldItems(merged(items));
   }
   items.push(...part(start ? a + 2 : 0, w - (end ? b + 2 : 0)));
   if (end) items.push({ st: right ? end.st ?? 'k2tog' : 'ssp' }, ...part(w - b, w));
+  if (!settled()) return undefined;
   if (start) cut(1, true);
   if (end) cut(1, false);
   return foldItems(merged(items));

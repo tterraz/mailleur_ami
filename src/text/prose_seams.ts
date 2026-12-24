@@ -187,7 +187,7 @@ export abstract class ProseSeams extends ProseCollar {
     const f = this.knit(d);
     const n = f.rows.length;
     const width = f.rows[n - 2]?.count ?? 0;
-    const off = f.rows.findIndex((r) => r.nodes.some((x) => f.nodes[x]?.st === 'bo'));
+    const off = f.rows.findIndex((r) => [r.nodes[0], r.nodes.at(-1)].some((x) => x !== undefined && f.nodes[x]?.st === 'bo')); // a un bord : un trou du motif n'est pas la tete
     if (f.rows[n - 1]?.count !== 0 || width === 0) return undefined;
     const top: Segment = { len: width, take: (lo, hi) => ({ take: 'top-edge', of: d.piece.name, n: hi - lo, after: lo }) };
     const caps = (['right', 'left'] as const).map((which) => this.armholeOf(d, which, n - 1));
