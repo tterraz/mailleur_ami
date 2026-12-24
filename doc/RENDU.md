@@ -65,6 +65,7 @@ liaison porte le vecteur qu'elle aurait au repos (unité : largeur d'une maille 
 | maille glissée | 0,55 |
 | maille double, au-dessus de la maille lâchée | 0,45 |
 | voisines endroit et envers, dans une côte | 0,68 de large (côtes au repos) |
+| montage et rabattage | la largeur du rang voisin, côtes comprises |
 | à côté d'un jeté | 1,25 de large |
 | diminution, torsade | 0,6 de l'écart entre les mailles prises ; rang de torsade 0,95 |
 
@@ -168,6 +169,8 @@ graphique ou sur tablette.
   contre la manche ou l'emmanchure bâille ; bras trop bas (moins de 0,8 rad), l'épaule fait des bosses.
 - **Grosseur du bras** (`wearer`) : estimée d'après le seul tour de buste, elle dépassait la manche dans les grandes tailles de A421 (36 cm pour un bras
   de 44) ; les mailles du dessous de bras s'ouvraient. Le bras ne dépasse plus la manche (`SLEEVE`). A421, étirement le plus grand : 3,1 → 1,9.
+- **Lisière d'une côte** (`edge` de `mesh.ts`) : montée et rabattue à une largeur par maille, au bord de côtes qui n'en font que 0,68, elle s'ouvrait en
+  trompette (poignets de Søstrene, bords d'emmanchure de 3518 et 4721, bas des hauts). Elle a maintenant la largeur de sa côte.
 - **Coude** (`mannequin.ts`) : la manche repose sur le dessus du bras et en prend le profil. Le coude, plus mince que l'avant-bras, y faisait un creux,
   d'autant plus net que le bras est gros (DK847, dernière taille). Le bras s'affine maintenant sans creux de l'épaule au poignet.
 - **Vide entre le buste et le bras** (`around` de `slip`) : le tour s'élargit au départ jusqu'à ne plus toucher le corps ; avec un bras fin, les mailles de

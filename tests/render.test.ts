@@ -64,6 +64,22 @@ test('mousse plus bas que le jersey, cotes plus etroites', () => {
   assert.ok(lay(knit('justes', 'cotes_2_2.json')).at.width < 22);
 });
 
+test('lisieres : au montage et au rabattage, une cote garde sa largeur ; le jersey et le riz aussi', () => {
+  /** Ecart moyen entre deux voisines : montage, milieu, rabattage. */
+  const steps = (one: string, two: string): number[] => {
+    const f = fabric(`Monter 12 m.\nRang 1 : ${one}.\nRang 2 : ${two}.\nRépéter les rangs 1 à 2 encore 3 fois.\nRabattre toutes les mailles.\n`);
+    const { points, links } = buildMesh(f);
+    const row = (i: number): number => f.nodes[points[i]!.node]?.row ?? 0;
+    return [0, 5, 9].map((r) => {
+      const own = links.filter((l) => l.dy === 0 && row(l.b) === r);
+      return own.reduce((s, l) => s + Math.abs(l.dx), 0) / own.length;
+    });
+  };
+  const rib = '*1 m. end., 1 m. env. ; rép. de * jusqu\'à la fin';
+  steps(rib, rib).forEach((d) => close(d, 0.68, 0.001, 'cote'));
+  for (const s of [steps('m. end. jusqu\'à la fin', 'm. env. jusqu\'à la fin'), steps(rib, rib.replace('1 m. end., 1 m. env.', '1 m. env., 1 m. end.'))]) s.forEach((d) => close(d, 1, 0.001, 'jersey, riz'));
+});
+
 test('cotes : les colonnes envers sont au fond ; ni le riz, ni le mousse, ni une bande envers large', () => {
   const low = (texture: Texture): number => {
     const f = knitPattern(newPattern('Essai', 17, 12, 'flat', texture))[0] as Fabric;

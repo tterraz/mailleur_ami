@@ -107,9 +107,16 @@ export function buildMesh(f: Fabric, closed = false): Mesh {
     return i;
   };
 
+  /** Aspect d'une lisiere, d'apres les deux boucles qui la suivent dans sa colonne : au bord d'une cote, elle en a la largeur. */
+  const edge = (one = -1, two = -1): Face => (two >= 0 && faces[one] === faces[two] ? faces[one] as Face : 'plain');
+  /** Boucle qui sort de chacune. */
+  const above = new Map<number, number>();
+  for (const l of f.loops) for (const p of l.from) if (!above.has(p)) above.set(p, l.id);
   for (const id of f.start) {
-    const node = f.loops[id]?.node;
-    if (node !== undefined) ofLoop[id] = place({ node, loop: id }, 'plain', -1);
+    const l = f.loops[id];
+    const next = above.get(id);
+    // Une maille reprise d'une autre piece n'est pas une lisiere
+    if (l) ofLoop[id] = place({ node: l.node, loop: id }, l.origin ? 'plain' : edge(next, above.get(next ?? -1)), -1);
   }
   /** Hauteur que demande le tour en cours. */
   let least = 0;
@@ -141,7 +148,7 @@ export function buildMesh(f: Fabric, closed = false): Mesh {
       if (!closed) last = undefined;
       return;
     }
-    const i = place({ node: n.id }, 'plain', dir);
+    const i = place({ node: n.id }, edge(inputs[0], f.loops[inputs[0] ?? -1]?.from[0]), dir);
     inputs.forEach((p, k) => {
       const from = ofLoop[p] ?? -1;
       if (from >= 0) links.push({ a: from, b: i, dx: -dir * (k - mid(inputs.length)), dy: CLOSED_ROW });
