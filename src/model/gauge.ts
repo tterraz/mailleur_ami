@@ -17,6 +17,7 @@ export function partOf(work: string, name: string): boolean {
 }
 
 const GAUGE = /(\d+(?:[.,]\d+)?)\s*(?:m\.|mailles|sts|stitches)[^\n]{0,40}?(?:10\s*cm|4\s*(?:in|"|”))/i;
+const ROWS = /(\d+(?:[.,]\d+)?)\s*(?:rangs|tours|rows|rnds|rounds)/i;
 const WORK = /^\s*échantillon\s*\(([^()]+)\)\s*:/i;
 
 /**
@@ -31,4 +32,11 @@ export function stitchesPer10(notes: string | undefined, pieces: readonly string
   });
   const own = told.find(({ work }) => work !== undefined && pieces.some((name) => partOf(work, name)));
   return (own ?? told.find(({ work }) => work === undefined) ?? told[0])?.sts;
+}
+
+/** Rangs pour 10 cm d'apres la premiere ligne d'echantillon des notes ; undefined si elle ne les dit pas. */
+export function rowsPer10(notes: string | undefined): number | undefined {
+  const line = (notes ?? '').split('\n').find((x) => GAUGE.test(x));
+  const rows = Number(ROWS.exec(line ?? '')?.[1]?.replace(',', '.') ?? NaN);
+  return rows >= 4 && rows <= 120 ? rows : undefined;
 }

@@ -4,6 +4,8 @@
 import { currentPiece } from './store.ts';
 import type { State, Store } from './store.ts';
 import { dyeYarn, withPattern } from '../app/index.ts';
+import { placeMotif } from '../motif/index.ts';
+import type { Motif, Plan } from '../motif/index.ts';
 import { EditRefused, addYarn, applyEdit, copyBlock, detach, duplicateStitches, pasteBlock, recolorStitches, removeRows, removeStitches,
   repeatAcross, repeatRows, replaceStitches, wholeRows } from '../edit/index.ts';
 import type { ApplyOptions, Clip, Edit } from '../edit/index.ts';
@@ -90,6 +92,22 @@ export class Editor {
       return;
     }
     this.apply((p, f, nodes) => pasteBlock(p, f, this.current(this.store.state).chart, nodes, clip), PLACES);
+  }
+
+  /** Pose un motif sur une piece, qui est alors montree ; rend la raison d'un refus. */
+  place(piece: number, m: Motif, plan: Plan): string | undefined {
+    const { doc } = this.store.state;
+    if (!doc.pattern) return 'Aucun patron ouvert.';
+    try {
+      const r = applyEdit(doc.pattern, doc.fabrics, piece, new Set(plan.colors.keys()), (p, f) => placeMotif(p, f, piece, m, plan), PLACES);
+      if (piece !== this.store.state.piece) this.store.set({ piece, selection: { nodes: new Set() } });
+      this.store.commit(withPattern(doc, r.pattern, r), new Set());
+      this.say([`Motif posé${m.name === '' ? '' : ` : ${m.name}`}. Ctrl+Z pour l'enlever.`, ...plan.warnings].join(' '));
+      return undefined;
+    } catch (e) {
+      if (!(e instanceof EditRefused)) throw e;
+      return e.message;
+    }
   }
 
   undo(): void {

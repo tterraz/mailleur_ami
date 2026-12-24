@@ -4,6 +4,8 @@ import { WEARS, openDocument, withPattern } from '../app/index.ts';
 import type { PatternDocument, Wear } from '../app/index.ts';
 import { chartSvg } from '../chart/index.ts';
 import { readPattern, writePattern } from '../model/index.ts';
+import { writeMotifs } from '../motif/index.ts';
+import type { Motif } from '../motif/index.ts';
 import { fabricSvg, renderFabric } from '../render/index.ts';
 import { writePhrases, writeText } from '../text/index.ts';
 import type { Phrase } from '../text/index.ts';
@@ -54,6 +56,10 @@ export function exportText(s: State): void {
 
 export function exportPhrases(phrases: readonly Phrase[]): void {
   download('mailleur_traductions.json', new Blob([writePhrases(phrases)], { type: 'application/json' }));
+}
+
+export function exportMotifs(motifs: readonly Motif[]): void {
+  download('mailleur_motifs.json', new Blob([writeMotifs(motifs)], { type: 'application/json' }));
 }
 
 export function exportSvg(s: State): void {

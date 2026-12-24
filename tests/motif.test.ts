@@ -1,0 +1,163 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { layoutChart } from '../src/chart/index.ts';
+import { BASES, PLAIN, basePattern, newPattern } from '../src/base/index.ts';
+import { addYarn, applyEdit } from '../src/edit/index.ts';
+import { knitPattern, parsePattern } from '../src/model/index.ts';
+import type { Fabric, Pattern } from '../src/model/index.ts';
+import { SAMPLES, blank, colorAt, fill, flipAcross, flipAlong, fromPixels, isBlank, line, longFloats, mirrored, paint, placeMotif, plainRow, planMotif,
+  readMotifs, resize, rowColors, rowsFor, shift, withoutColor, writeMotifs } from '../src/motif/index.ts';
+import type { Motif, Placing } from '../src/motif/index.ts';
+import { readText, writeText } from '../src/text/index.ts';
+
+/** Motif ecrit du haut vers le bas, comme on le voit : « . » le fond, puis les chiffres des teintes. */
+function draw(...rows: string[]): Motif {
+  const m = blank('essai', rows[0]?.length ?? 0, rows.length, ['#203050', '#f0f0f0', '#c03030']);
+  return { ...m, cells: [...rows].reverse().flatMap((r) => [...r].map((c) => (c === '.' ? 0 : Number(c)))) };
+}
+
+const seen = (m: Motif): string[] => Array.from({ length: m.height }, (_, i) =>
+  Array.from({ length: m.width }, (_, x) => colorAt(m, x, m.height - 1 - i) || '.').join(''));
+
+const DIAMOND = draw('..1..', '.1.1.', '1...1', '.1.1.');
+const HOW: Placing = { layout: 'once', first: 1, last: 1, align: 'centre', edge: 0, complete: false };
+
+test('dessin : trait, remplissage, miroirs, decalage, taille', () => {
+  assert.deepEqual(line({ x: 0, y: 0 }, { x: 3, y: 1 }).map((p) => `${p.x}${p.y}`), ['00', '10', '21', '31']);
+  const frame = draw('111.', '1.1.', '111.');
+  assert.deepEqual(seen(fill(frame, { x: 1, y: 1 }, 2)), ['111.', '121.', '111.']);
+  assert.deepEqual(seen(fill(frame, { x: 3, y: 0 }, 2)), ['1112', '1.12', '1112']);
+  const corner = draw('...', '1..');
+  assert.deepEqual([seen(flipAcross(corner)), seen(flipAlong(corner))], [['...', '..1'], ['1..', '...']]);
+  assert.deepEqual(seen(shift(corner, -1, 1)), ['..1', '...']);
+  assert.deepEqual(seen(paint(blank('', 3, 2, []), mirrored(corner, [{ x: 0, y: 0 }], true, true), 1)), ['1.1', '1.1']);
+  assert.deepEqual(seen(resize(corner, 4, 3)), ['....', '....', '1...']);
+  assert.deepEqual(seen(resize(corner, 2, 1)), ['1.']);
+  assert.deepEqual(seen(paint(corner, [{ x: 9, y: 9 }], 1)), seen(corner));
+  const three = withoutColor(draw('12.'), 1);
+  assert.deepEqual([seen(three), three.colors.length], [['.1.'], 2]);
+  assert.ok(isBlank(blank('', 2, 2, ['#000000'])));
+});
+
+test('fichier : relu a l\'identique, motif abime laisse de cote', () => {
+  assert.deepEqual(readMotifs(writeMotifs([DIAMOND])), [DIAMOND]);
+  assert.equal(readMotifs('{"format":"autre"}'), undefined);
+  assert.equal(readMotifs('# Patron'), undefined);
+  for (const bad of [{ width: 3 }, { cells: [9] }, { colors: ['red'] }, { colors: [] }, { height: 0 }]) {
+    assert.deepEqual(readMotifs(JSON.stringify({ format: 'mailleur-motifs', version: 1, motifs: [{ ...DIAMOND, ...bad }, DIAMOND] })), [DIAMOND]);
+  }
+});
+
+test('fils flottants : dans le motif, et d\'un motif au suivant', () => {
+  const m = draw('1......1', '11111111', '1.......');
+  assert.deepEqual(longFloats(m, 5, false), [{ y: 2, x: 1, length: 6, color: 1 }]);
+  assert.deepEqual(longFloats(m, 5, true).map((v) => [v.y, v.x, v.length, v.color]), [[0, 1, 7, 1], [2, 1, 6, 1]]);
+  assert.deepEqual(rowColors(m), [[0, 1], [1], [0, 1]]);
+});
+
+/** Image d'apres un dessin, une case de `size` points de cote. */
+function pixels(m: Motif, size: number, clear = false): { width: number; height: number; data: number[] } {
+  const [width, height] = [m.width * size, m.height * size];
+  const data = Array.from({ length: width * height }, (_, i) => {
+    const c = colorAt(m, Math.floor((i % width) / size), m.height - 1 - Math.floor(i / width / size));
+    return [1, 3, 5].map((k) => parseInt((m.colors[c] as string).slice(k, k + 2), 16)).concat(clear && c === 0 ? 0 : 255);
+  }).flat();
+  return { width, height, data };
+}
+
+test('image : dessin et teintes retrouves, fond au bord, transparence, maille isolee', () => {
+  const m = draw('.......', '.11122.', '.11122.', '.111...', '.......');
+  const r = fromPixels(pixels(m, SAMPLES), 'image', 3, false);
+  assert.deepEqual([seen(r), r.colors], [seen(m), m.colors]);
+  assert.equal(fromPixels(pixels(m, SAMPLES), '', 2, false).colors.length, 2);
+  const clear = fromPixels(pixels(m, SAMPLES, true), '', 3, false);
+  assert.deepEqual([seen(clear), clear.colors[0]], [seen(m), '#ffffff']);
+  const dot = draw('.....', '..1..', '.....');
+  assert.ok(isBlank(fromPixels(pixels(dot, SAMPLES), '', 2, true)));
+  assert.deepEqual(seen(fromPixels(pixels(dot, SAMPLES), '', 2, false)), seen(dot));
+  assert.equal(rowsFor({ width: 200, height: 100 }, 40, 30 / 22), 27);
+});
+
+function put(p: Pattern, piece: number, m: Motif, how: Partial<Placing>, selection: ReadonlySet<number> = new Set()) {
+  const fabrics = knitPattern(p);
+  const f = fabrics[piece] as Fabric;
+  const plan = planMotif(layoutChart(f), m, { ...HOW, ...how }, selection);
+  const e = applyEdit(p, fabrics, piece, new Set(plan.colors.keys()), (q, g) => placeMotif(q, g, piece, m, plan), { keep: 'places', strict: true });
+  return { ...e, plan, before: f };
+}
+
+/** Diagramme colore, du haut vers le bas : « . » pour le fil principal. */
+function shown(p: Pattern, piece = 0): string[] {
+  return layoutChart(knitPattern(p)[piece] as Fabric).rows.map((r) => r.cells.map((c) =>
+    (c.kind !== 'stitch' ? ' ' : c.yarn === undefined || c.yarn === p.pieces[piece]?.yarn ? '.' : c.yarn)).join('')).reverse();
+}
+
+test('poser une fois : au centre, au bord, a une colonne ; ce qui depasse est dit', () => {
+  const p = newPattern('T', 9, 6, 'flat');
+  const e = put(p, 0, DIAMOND, { first: 2 });
+  assert.deepEqual(shown(e.pattern), ['.........', '....B....', '...B.B...', '..B...B..', '...B.B...', '.........']);
+  assert.deepEqual(e.pattern.yarns, { A: { color: '#203050', name: 'fil principal' }, B: { color: '#f0f0f0' } });
+  assert.deepEqual(e.plan.warnings, []);
+  assert.equal(shown(put(p, 0, DIAMOND, { first: 1, align: 'left' }).pattern)[4], 'B...B....');
+  assert.equal(shown(put(p, 0, DIAMOND, { first: 1, column: 1 }).pattern)[4], '....B...B');
+  const out = put(p, 0, DIAMOND, { first: 4, column: 7 });
+  assert.match(out.plan.warnings[0] ?? '', /hors de la pièce/);
+  assert.deepEqual(shown(out.pattern).slice(0, 3), ['.B.......', '..B......', '.B.......']);
+  assert.throws(() => put(p, 0, blank('', 3, 3, ['#000000']), {}), /motif est vide/);
+  assert.throws(() => put(p, 0, DIAMOND, { first: 99 }), /Rangs de 1 à 6/);
+});
+
+test('en frise, partout, motifs entiers, lisieres : le patron reste court', () => {
+  const m = draw('1..', '.1.');
+  const flat = put(newPattern('T', 12, 9, 'flat'), 0, m, { layout: 'all', last: 8, align: 'left' });
+  assert.deepEqual(shown(flat.pattern).slice(-3), ['.B..B..B..B.', 'B..B..B..B..', '.B..B..B..B.']);
+  assert.deepEqual(writeText(flat.pattern, 'fr').split('\n').filter((l) => /^(Rang|Répéter)/.test(l)), [
+    'Rang 1 : *1 m. end., 1 m. end. en B, 1 m. end.*, rép. de * à * jusqu\'à la fin.',
+    'Rang 2 : *1 m. env. en B, 2 m. env.*, rép. de * à * jusqu\'à la fin.', 'Répéter les rangs 1 à 2 encore 3 fois.', 'Rang 9 : m. end. jusqu\'à la fin.']);
+  const band = put(newPattern('T', 11, 4, 'round'), 0, m, { layout: 'band', first: 2, align: 'right' });
+  assert.deepEqual(shown(band.pattern), ['...........', '..B..B..B..', 'B..B..B..B.', '...........']);
+  assert.match(band.plan.warnings.join(), /Tour de 11 m\. .* reste 2 au raccord/);
+  const complete = put(newPattern('T', 11, 5, 'flat'), 0, m, { layout: 'all', last: 5, align: 'left', edge: 1, complete: true });
+  assert.deepEqual(shown(complete.pattern), ['...........', '.B..B..B...', '..B..B..B..', '.B..B..B...', '..B..B..B..']);
+});
+
+test('dans la selection, et par-dessus un ancien motif : le fond l\'efface', () => {
+  const p = put(newPattern('T', 8, 4, 'flat'), 0, draw('1'), { layout: 'all', last: 4 }).pattern;
+  assert.deepEqual(shown(p), Array(4).fill('BBBBBBBB'));
+  const rows = (knitPattern(p)[0] as Fabric).rows;
+  const nodes = new Set([...(rows[1]?.nodes.slice(2, 6) ?? []), ...(rows[2]?.nodes.slice(2, 6) ?? [])]);
+  const e = put(p, 0, draw('.2', '2.'), { layout: 'selection' }, nodes);
+  assert.deepEqual(shown(e.pattern), ['BBBBBBBB', 'BB.C.CBB', 'BBC.C.BB', 'BBBBBBBB']);
+  const again = put(e.pattern, 0, draw('2'), {});
+  assert.deepEqual(Object.keys(again.pattern.yarns ?? {}), ['A', 'B', 'C']); // meme teinte, meme fil
+});
+
+for (const [id, sts] of [['pull', 12], ['raglan', 12], ['sock', 24], ['triangle', 14], ['hat', 14]] as const) {
+  test(`${id} de base : seules les couleurs voulues changent, le texte se relit`, () => {
+    const base = BASES.find((b) => b.id === id);
+    assert.ok(base);
+    const p = basePattern(base, base.sizes[1]?.values ?? {}, { sts, rows: Math.round(sts * 1.3) }, {}, PLAIN);
+    knitPattern(p).slice(0, 4).forEach((f, piece) => {
+      const chart = layoutChart(f);
+      const e = put(p, piece, DIAMOND, { layout: 'all', first: plainRow(chart), last: chart.rows.length, edge: 1 });
+      const g = e.fabrics[piece] as Fabric;
+      const where = `pièce ${piece}`;
+      assert.deepEqual(g.nodes.map((n) => n.st), f.nodes.map((n) => n.st), where);
+      for (const n of g.nodes) {
+        const loop = g.loops[n.outputs[0] ?? -1];
+        if (!loop || loop.kind === 'slip') continue; // une maille glissee garde la couleur du rang d'en dessous
+        assert.equal(loop.yarn === 'B', e.plan.colors.get(n.id) === 1, `${where}, maille ${n.id}`);
+      }
+      assert.deepEqual(parsePattern(e.pattern).diagnostics, [], where);
+      const back = readText(writeText(e.pattern, 'fr'), 'fr').pattern as Pattern;
+      assert.deepEqual(shown(back, piece), shown(e.pattern, piece), where);
+    });
+  });
+}
+
+test('un fil deja nomme de la meme teinte sert ; le fil de la piece, jamais', () => {
+  const { pattern } = addYarn(newPattern('T', 6, 4, 'flat'), '#F0F0F0');
+  assert.deepEqual(Object.keys(put(pattern, 0, DIAMOND, {}).pattern.yarns ?? {}), ['A', 'B']);
+  const white = { ...pattern, yarns: { A: { color: '#f0f0f0' } } };
+  assert.deepEqual(Object.keys(put(white, 0, DIAMOND, {}).pattern.yarns ?? {}), ['A', 'B']);
+});

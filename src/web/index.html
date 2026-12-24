@@ -86,6 +86,53 @@
     <menu><button id="create-cancel" type="button">Annuler</button><button id="create-ok">Créer</button></menu>
   </form>
 </dialog>
+<dialog id="motif" aria-label="Motif jacquard">
+  <div class="motif-bar">
+    <label>Motif <input id="motif-name" placeholder="Sans nom" maxlength="60"></label>
+    <label>Mailles <input id="motif-width" type="number" min="1" max="200" required></label>
+    <label>Rangs <input id="motif-height" type="number" min="1" max="200" required></label>
+    <button id="motif-close">Fermer</button>
+  </div>
+  <div class="motif-body">
+    <section class="motif-shelf">
+      <div class="tools"><button id="motif-new" class="tool">Nouveau</button><button id="motif-image" class="tool">D'après une image…</button></div>
+      <div id="motif-list"></div>
+      <div class="tools"><button id="motif-copy" class="tool">Dupliquer</button><button id="motif-delete" class="tool">Supprimer</button>
+        <button id="motif-restore" class="tool" hidden>Rétablir</button></div>
+      <div class="tools"><button id="motif-import" class="tool">Importer…</button><button id="motif-export" class="tool">Exporter</button></div>
+      <input id="motif-file" type="file" accept=".json,image/*" hidden>
+    </section>
+    <section class="motif-draw">
+      <div id="motif-picture" class="tools" hidden>
+        <label>Largeur <input id="picture-width" type="number" min="2" max="200" required> m.</label>
+        <label>Couleurs <input id="picture-colors" type="number" min="2" max="8" value="2" required></label>
+        <label><input id="picture-smooth" type="checkbox" checked> sans mailles isolées</label>
+      </div>
+      <div id="motif-colors" class="yarns"></div>
+      <div id="motif-tools" class="tools"></div>
+      <div id="motif-grid"><canvas role="img" aria-label="Grille du motif"></canvas></div>
+      <p id="motif-floats" class="hint" role="status"></p>
+    </section>
+    <section class="motif-place">
+      <canvas id="motif-knit" role="img" aria-label="Aperçu du motif répété"></canvas>
+      <form id="place-form">
+        <label>Pièce <select name="piece"></select></label>
+        <label>Pose <select name="layout"><option value="once">une fois</option><option value="band">en frise, sur la largeur</option>
+          <option value="all">partout</option><option value="selection">dans la sélection</option></select></label>
+        <label>Du rang <input name="first" type="number" min="1" required></label>
+        <label>Au rang <input name="last" type="number" min="1" required></label>
+        <label>Place <select name="align"><option value="centre">au centre</option><option value="left">au bord gauche</option>
+          <option value="right">au bord droit</option><option value="column">à une colonne</option></select></label>
+        <label>Colonne <input name="column" type="number" value="1" required></label>
+        <label title="Mailles laissées au fil de la pièce, de chaque côté">Lisières <input name="edge" type="number" min="0" max="50" value="0" required></label>
+        <label class="check"><input name="complete" type="checkbox"> motifs entiers seulement</label>
+        <canvas id="place-preview" role="img" aria-label="Aperçu de la pièce"></canvas>
+        <p id="place-notes" class="hint" role="status"></p>
+        <button id="place-ok">Poser sur la pièce</button>
+      </form>
+    </section>
+  </div>
+</dialog>
 <dialog id="translate">
   <form id="translate-form">
     <p id="translate-phrase"></p>

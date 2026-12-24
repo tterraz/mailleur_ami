@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { capture, centre, click, count, drop, enter, key, page, text } from './harness.ts';
+import { KEYS } from './firefox.ts';
+import type { Point } from './firefox.ts';
+
+await enter();
+
+/** Centre d'une maille de la grille du motif : colonne depuis la droite et rang depuis le bas, comme ils sont numerotes. */
+const spot = (column: number, row: number): Promise<Point> => page.eval(`(() => {
+  const b = document.querySelector('#motif-grid canvas').getBoundingClientRect();
+  const v = (id) => Number(document.getElementById(id).value);
+  const [w, h] = [(b.width - 30) / v('motif-width'), (b.height - 18) / v('motif-height')];
+  return { x: b.left + b.width - 30 - (${column} - 0.5) * w, y: b.top + b.height - 18 - (${row} - 0.5) * h }; })()`);
+const set = (selector: string, value: string): Promise<null> => page.eval(`(() => { const i = document.querySelector(${JSON.stringify(selector)});
+  i.value = ${JSON.stringify(value)}; for (const t of ['input', 'change']) i.dispatchEvent(new Event(t, { bubbles: true })); return null; })()`);
+const wait = (ms: number): Promise<null> => page.eval(`new Promise((r) => setTimeout(() => r(null), ${ms}))`);
+/** Mailles de chaque teinte du motif garde a la place `i`. */
+const stored = (i: number): Promise<{ name: string; width: number; height: number; colors: string[]; sizes: number[] }> => page.eval(`(() => {
+  const m = JSON.parse(localStorage.getItem('mailleur-ami.motifs')).motifs[${i}];
+  return { name: m.name, width: m.width, height: m.height, colors: m.colors, sizes: m.colors.map((_, k) => m.cells.filter((c) => c === k).length) }; })()`);
+const coloured = (color: string): Promise<number> => count(`#chart rect[fill="${color}"]`);
+
+test('dessiner : crayon, symetrie, remplissage, annuler ; le motif est garde', async () => {
+  await click('#tools .tool', 'Motif jacquard');
+  assert.equal(await count('#motif[open]'), 1);
+  assert.equal(await count('#motif-list button'), 0);
+  await set('#motif-width', '8');
+  await set('#motif-height', '6');
+  await page.press(await spot(8, 1), await spot(8, 6));
+  assert.deepEqual((await stored(0)).sizes, [42, 6]);
+  await click('#motif-tools .tool', 'Symétrie ↔');
+  await page.press(await spot(7, 3));
+  assert.deepEqual((await stored(0)).sizes, [40, 8]);
+  await click('#motif-tools .tool', 'Remplir');
+  await page.press(await spot(4, 1));
+  assert.deepEqual((await stored(0)).sizes, [0, 48]);
+  await click('#motif-tools .tool', 'Annuler');
+  assert.deepEqual((await stored(0)).sizes, [40, 8]);
+  await click('#motif-tools .tool', 'Crayon');
+  await set('#motif-name', 'Cadre');
+  assert.equal(await text('#motif-list button.on'), 'Cadre');
+  assert.match(await text('#motif-floats'), /22 m\. et 30 rangs/);
+  await capture('motif_dessin');
+});
+
+test('couleurs : ajouter, changer de teinte, retirer', async () => {
+  await click('#motif-colors .tool', '+ couleur');
+  await page.press(await spot(4, 4));
+  assert.equal((await stored(0)).sizes[2], 2); // symetrie
+  await set('#motif-colors input[title^="Changer la teinte : Couleur 2"]', '#118844');
+  assert.equal((await stored(0)).colors[2], '#118844');
+  assert.match(await text('#motif-floats'), /Plus de deux couleurs dans le rang/);
+  await click('#motif-colors .tool', '− couleur');
+  assert.equal((await stored(0)).colors.length, 2);
+});
+
+test('poser partout, annuler, puis poser dans la selection', async () => {
+  const [, ink] = (await stored(0)).colors as [string, string];
+  await set('#place-form [name=layout]', 'all');
+  await wait(300);
+  await capture('motif_pose');
+  await click('#place-ok');
+  assert.equal(await count('#motif[open]'), 0);
+  assert.match(await text('#status'), /Motif posé : Cadre/);
+  const all = await coloured(ink);
+  assert.ok(all > 40, String(all));
+  assert.equal(await count('.yarn') >= 2, true);
+  await key('z', KEYS.control);
+  assert.equal(await coloured(ink), 0);
+});
+
+test('image : deux couleurs, largeur reglable ; dupliquer, supprimer, retablir', async () => {
+  await click('#tools .tool', 'Motif jacquard');
+  await page.eval(`(async () => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d');
+    g.fillStyle = '#f0e8d8'; g.fillRect(0, 0, 400, 300); g.fillStyle = '#802020'; g.beginPath(); g.arc(200, 150, 100, 0, 7); g.fill();
+    const b = await new Promise((r) => c.toBlob(r)); const d = new DataTransfer(); d.items.add(new File([b], 'rond_rouge.png', { type: 'image/png' }));
+    document.getElementById('motif').dispatchEvent(new DragEvent('drop', { dataTransfer: d, cancelable: true, bubbles: true })); return null; })()`);
+  await wait(400);
+  let m = await stored(1);
+  assert.deepEqual([m.name, m.width, m.height, m.colors[0]], ['rond rouge', 40, 41, '#f0e8d8']);
+  assert.match(m.colors[1] as string, /^#[78].2.2.$/); // bords adoucis compris, a un cheveu pres
+  const part = (m.sizes[1] as number) / (40 * 41);
+  assert.ok(Math.abs(part - (Math.PI * 100 * 100) / (400 * 300)) < 0.02, String(part)); // aussi rond que l'image
+  await set('#picture-width', '30');
+  m = await stored(1);
+  assert.deepEqual([m.width, m.height], [30, 31]);
+  await wait(300);
+  await capture('motif_image');
+  await click('#motif-copy');
+  assert.equal(await count('#motif-list button'), 3);
+  await click('#motif-delete');
+  await click('#motif-delete');
+  assert.equal(await count('#motif-list button'), 1);
+  await click('#motif-restore');
+  assert.equal(await count('#motif-list button'), 2);
+  await click('#motif-close');
+});
+
+test('fichier de motifs : ouvert comme un patron, range sans doublon ; motifs retrouves au retour', async () => {
+  const file = JSON.stringify({ format: 'mailleur-motifs', version: 1, motifs: [{ name: 'Damier', width: 2, height: 2, colors: ['#ffffff', '#000000'], cells: [0, 1, 1, 0] }] });
+  await drop('motifs.json', file);
+  assert.equal(await text('#motif-list button.on'), 'Damier');
+  assert.match(await text('#motif-floats'), /1 motif ajouté sur 1/);
+  await click('#motif-close');
+  await drop('motifs.json', file);
+  assert.equal(await count('#motif-list button'), 3);
+  assert.equal(await centre('#motif-list button', 'Damier').then(() => true), true);
+});

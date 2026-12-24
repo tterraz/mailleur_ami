@@ -4,12 +4,14 @@ import { EMPTY, openDocument, reopen } from '../app/index.ts';
 import type { OpenOptions, PatternDocument } from '../app/index.ts';
 import { newPattern } from '../base/index.ts';
 import { writePattern } from '../model/index.ts';
+import { readMotifs } from '../motif/index.ts';
 import { pdfText } from '../pdf/index.ts';
 import { readPhrases } from '../text/index.ts';
 import { ChartView } from './chart_view.ts';
 import { CreateDialog } from './create_dialog.ts';
 import { byId, h } from './dom.ts';
 import { Editor } from './editor.ts';
+import { MotifDialog } from './motif_dialog.ts';
 import { FabricView } from './fabric_view.ts';
 import { VOLUME_SIZE, exportFabricPng, exportFabricSvg, exportJson, exportPhrases, exportPng, exportSvg, exportText, exportVolumePng, recall, remember } from './files.ts';
 import { FollowView, recallWorks } from './follow_view.ts';
@@ -76,7 +78,8 @@ store.subscribe((s) => {
   byId('fabric').classList.toggle('choosing', s.choosing);
 });
 const editor = new Editor(store, say);
-new ToolsView(store, editor, byId('tools'));
+const motifs = new MotifDialog(store, (piece, m, plan) => editor.place(piece, m, plan));
+new ToolsView(store, editor, byId('tools'), () => motifs.open());
 const translator = new TranslateDialog(store, book, say);
 new SideView(store, { selection: byId('selection'), check: byId('check'), legend: byId('legend') }, (phrase) => translator.open(phrase));
 
@@ -139,6 +142,11 @@ async function openFile(file: File): Promise<void> {
     const added = book.add(phrases);
     if (added > 0 && store.state.doc.skipped) reread({});
     say(`${file.name} : ${added} traduction${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''} sur ${phrases.length}`);
+    return;
+  }
+  const drawn = readMotifs(source);
+  if (drawn) {
+    motifs.open(drawn);
     return;
   }
   open(file.name, source);

@@ -10,7 +10,7 @@ Safari, « Sur l'écran d'accueil ». La page publiée est sur la branche `gh-pa
 Application web hors ligne (TypeScript). Feuille de route et décisions : `ROADMAP_TRICOT.md` ; modèle et
 format des patrons : `doc/MODELE.md` ;
 patron écrit (français, anglais) : `doc/TEXTE.md` ; diagramme : `doc/DIAGRAMME.md` ; rendu du tricot : `doc/RENDU.md` ;
-application : `doc/APPLICATION.md` ; édition : `doc/EDITION.md` ; patrons de base : `doc/BASES.md` ;
+application : `doc/APPLICATION.md` ; édition : `doc/EDITION.md` ; motifs de jacquard : `doc/MOTIFS.md` ; patrons de base : `doc/BASES.md` ;
 mailles reprises et assemblage : `doc/ASSEMBLAGE.md` ; lecture des PDF : `doc/PDF.md`.
 
 ## Développement

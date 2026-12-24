@@ -1,0 +1,51 @@
+# Motifs de jacquard
+
+Fenêtre « Motif jacquard… », sous la palette des points. Code : `src/motif/` (sans affichage), `src/edit/paint.ts`,
+`src/web/motif_*.ts`. Tests : `tests/motif.test.ts`, scénario `tests/ui/motif.ui.ts`.
+
+## Le motif
+
+- Une grille de 200 × 200 mailles au plus et de 2 à 8 couleurs, vue de l'endroit, aux proportions de l'échantillon du
+  patron (22 m. et 30 rangs s'il n'en dit rien). Les rangs se comptent du bas, les mailles de la droite.
+- La première couleur est le **fond** : tricotée avec le fil de la pièce, elle n'en ajoute pas.
+- Crayon (bouton droit : effacer), remplissage, symétries pendant le dessin, retourner, décaler, 200 annulations.
+- **Fils flottants** : le fil qui passe derrière plus de 5 mailles (réglable) est souligné en rouge ; pour un motif
+  répété, d'un motif au suivant aussi. Plus de deux couleurs dans un rang est signalé.
+
+## Motifs gardés
+
+Tout motif dessiné est gardé dans le navigateur, sans bouton à presser, et sert à tous les patrons. « Exporter » les écrit
+tous dans `mailleur_motifs.json` ; « Importer… », ou ouvrir ce fichier comme un patron, les ajoute sans doublon. Un motif
+supprimé se rétablit tant que la page reste ouverte.
+
+## D'après une image
+
+L'image est lue dans la page, rien n'est envoyé. Largeur et nombre de couleurs se règlent après coup ; changer un réglage
+refait le motif et efface les retouches (Ctrl+Z les rend). Chaque maille est regardée en 36 points et prend la couleur la
+plus présente ; les couleurs sont choisies par k-moyennes dans l'espace Oklab, sans hasard. Le fond est la couleur la plus
+présente au bord, ou ce qui est transparent. Pas de recadrage : couper l'image avant.
+
+## Pose
+
+| Pose | Effet |
+|---|---|
+| une fois | à un rang, au centre, à un bord ou à une colonne ; une maille choisie sur le diagramme donne le coin bas droit |
+| en frise | répété sur la largeur |
+| partout | répété en largeur et en hauteur ; proposé à partir du premier rang de jersey après les côtes |
+| dans la sélection | répété dans les mailles choisies sur le diagramme |
+
+- **Seuls les fils changent, jamais les points.** Les mailles glissées, rabattues ou en attente gardent le leur ; le fond du
+  motif efface un motif posé avant.
+- Répété, le motif laisse autant de reste des deux côtés ; « motifs entiers seulement » laisse ce reste uni. En rond, il part
+  du début du tour, et un tour qui n'est pas un multiple du motif est signalé.
+- Fils : une couleur déjà présente dans le patron reprend son fil, sinon un fil est ajouté. Un patron sans fil nommé prend
+  le fond du motif pour fil principal.
+- Une pose est une seule étape à annuler.
+
+## Écriture du patron
+
+`paintStitches` détache les rangs touchés (`detach`), les recolore, puis les écrit court : motif répété sur le rang
+(`*…* jusqu'à la fin`), rangs repris (« Répéter les rangs 11 à 18 »). Un ouvrage dont chaque rang change de largeur ne se replie
+pas : raglan en grande taille couvert d'un motif, texte de 6 à 124 Ko.
+
+Temps mesurés (2026-12-24) : pull en grande taille 1,5 s, couverture de 308 × 541 mailles 3,9 s.

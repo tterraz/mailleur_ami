@@ -29,6 +29,7 @@ Code : `src/edit/` (sans affichage), commandes et palette `src/web/editor.ts`, `
 | Répéter les rangs × n | rangs entiers voisins tricotés n fois |
 | Répéter sur le rang | le motif choisi devient `*…* jusqu'à la fin` sur toute la largeur, lisières gardées ; sur plusieurs rangs à la fois |
 | Copier, Coller (Ctrl+C, Ctrl+V) | bloc gardé tel qu'on le voit ; collé, son coin bas droit sur la maille choisie, sans toucher aux répétitions de cette place ; d'un patron à l'autre aussi : un fil du bloc qui manque est ajouté avec sa teinte, un nom déjà pris garde la sienne |
+| Motif jacquard… | dessiner un motif, ou le tirer d'une image, et le poser sur une pièce : `doc/MOTIFS.md` |
 | Détacher | voir la règle 1 |
 | Annuler, Refaire (Ctrl+Z, Ctrl+Y) | 300 étapes ; ouvrir un autre patron ou changer de taille s'annule aussi |
 | Nouveau… | rectangle, ou patron de base rangé par familles, d'après un échantillon et une taille (`doc/BASES.md`) ; au choix : point, côtes, manches, col, rayures à deux fils |
