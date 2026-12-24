@@ -11,6 +11,7 @@
 <header>
   <b>Mailleur ami</b>
   <span id="title"></span>
+  <button id="menu-toggle" aria-label="Taille, fil et fichiers" aria-expanded="false">☰</button>
   <label>Pièce <select id="pieces"></select></label>
   <label>Taille <select id="sizes"></select></label>
   <label>Fil <select id="variants"></select></label>
@@ -19,16 +20,17 @@
   <button id="follow-toggle" title="Tricoter rang par rang, avancement gardé">Suivre</button>
   <button id="new">Nouveau…</button>
   <button id="open">Ouvrir…</button>
+  <button id="jacquard" title="Dessiner un motif de couleurs, ou le tirer d'une image, et le poser sur une pièce">Jacquard…</button>
   <input id="file" type="file" accept=".json,.txt,.pdf" hidden>
   <details id="export"><summary>Exporter</summary><div id="export-menu"></div></details>
 </header>
 <main>
-  <section>
+  <section id="written">
     <h2>Patron écrit <span id="text-tabs" class="tabs"></span></h2>
     <div id="text"></div>
     <div id="pdf" hidden></div>
   </section>
-  <section>
+  <section id="drawn">
     <h2><span id="view-tabs" class="views"></span> <span id="chart-tools" class="tabs"></span><span id="fabric-tools" class="tabs" hidden></span></h2>
     <div id="views">
       <div id="chart"></div>
@@ -37,8 +39,11 @@
   </section>
   <section id="follow" hidden></section>
   <section id="side">
+    <nav id="side-tabs" class="tabs" aria-label="Outils"></nav>
     <h2>Points</h2>
     <div id="tools"></div>
+    <h2>Jacquard</h2>
+    <div id="jacquard-tools"></div>
     <h2>Sélection</h2>
     <div id="selection"></div>
     <h2>Contrôle</h2>
@@ -50,6 +55,7 @@
   </section>
 </main>
 <footer id="status" role="status"></footer>
+<nav id="panels" aria-label="Volets"></nav>
 <dialog id="welcome" aria-label="Accueil">
   <h1>Mailleur ami</h1>
   <div id="welcome-choices"></div>
@@ -95,6 +101,7 @@
     <label>Rangs <input id="motif-height" type="number" min="1" max="200" required></label>
     <button id="motif-close">Fermer</button>
   </div>
+  <nav id="motif-tabs" class="tabs" aria-label="Volets"></nav>
   <div class="motif-body">
     <section class="motif-shelf">
       <div class="tools"><button id="motif-new" class="tool">Nouveau</button><button id="motif-image" class="tool">D'après une image…</button>

@@ -3,6 +3,7 @@
 import { colorAt } from '../motif/index.ts';
 import type { Float, Motif, Point } from '../motif/index.ts';
 import { context } from './motif_draw.ts';
+import { pinch } from './pinch.ts';
 
 /** Marges des numeros : rangs a droite, mailles dessous. */
 const RIGHT = 30;
@@ -15,6 +16,9 @@ export interface Strokes {
   begin(at: Point, erase: boolean): void;
   extend(at: Point): void;
   end(): void;
+  /** Deuxieme doigt pose : le trait commence n'en etait pas un. */
+  drop(): void;
+  zoom(by: number): void;
 }
 
 export class MotifGrid {
@@ -30,7 +34,14 @@ export class MotifGrid {
     this.host = host;
     this.canvas = host.querySelector('canvas') as HTMLCanvasElement;
     this.canvas.oncontextmenu = (e) => e.preventDefault();
+    // Un doigt dessine ; deux deplacent la grille et l'agrandissent
+    pinch(host, () => this.cell, (to) => strokes.zoom(to / this.cell));
     this.canvas.onpointerdown = (e) => {
+      if (!e.isPrimary) {
+        if (this.down) strokes.drop();
+        this.down = false;
+        return;
+      }
       const at = this.at(e);
       if (!at || (e.button !== 0 && e.button !== 2)) return;
       this.canvas.setPointerCapture(e.pointerId);

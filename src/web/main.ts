@@ -15,6 +15,7 @@ import { MotifDialog } from './motif_dialog.ts';
 import { FabricView } from './fabric_view.ts';
 import { VOLUME_SIZE, exportFabricPng, exportFabricSvg, exportJson, exportPhrases, exportPng, exportSvg, exportText, exportVolumePng, recall, remember } from './files.ts';
 import { FollowView, recallWorks } from './follow_view.ts';
+import { Panels } from './panels.ts';
 import { PdfView } from './pdf.ts';
 import { PhraseBook } from './phrase_book.ts';
 import { PICTURE, fillPrint } from './print.ts';
@@ -79,7 +80,8 @@ store.subscribe((s) => {
 });
 const editor = new Editor(store, say);
 const motifs = new MotifDialog(store, (plans, m, notes) => editor.place(plans, m, notes));
-new ToolsView(store, editor, byId('tools'), { open: () => motifs.open(), take: () => {
+byId('jacquard').onclick = () => motifs.open();
+new ToolsView(store, editor, byId('tools'), { host: byId('jacquard-tools'), open: () => motifs.open(), take: () => {
   const refused = motifs.take();
   if (refused !== undefined) say(refused);
 } });
@@ -202,6 +204,8 @@ store.subscribe((s, p) => {
     byId(`${view}-tools`).hidden = s.view !== view;
   });
 });
+
+new Panels(store);
 
 // ----- En-tete -----
 

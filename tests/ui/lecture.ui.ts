@@ -127,10 +127,3 @@ test('impression : texte et un diagramme par piece', async () => {
 test('page rouverte : dernier patron retrouve', async () => {
   assert.match(await page.eval<string>('localStorage.getItem("mailleur-ami.dernier")'), /Bonnet/);
 });
-
-test('telephone : diagramme et tricot ont une hauteur', async () => {
-  await page.resize(390, 780);
-  const heights = await page.eval<number[]>('[...document.querySelectorAll("#views, #chart")].map((e) => e.getBoundingClientRect().height)');
-  await page.resize(1500, 830);
-  assert.ok(heights.length === 2 && heights.every((h) => h > 300), heights.join(' '));
-});

@@ -28,7 +28,7 @@ section { background: var(--panel); border: 1px solid var(--line); border-radius
   min-height: 0; min-width: 0; }
 h2 { margin: 0; padding: 8px 12px; min-height: 40px; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--soft);
   border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
-.tabs { margin-left: auto; display: flex; gap: 4px; }
+.tabs { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 0; }
 .tab { font-size: 12px; padding: 2px 9px; border-radius: 11px; border: 1px solid var(--line); background: none; color: var(--ink); }
 .tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .tab:disabled { opacity: .4; cursor: default; }
@@ -62,7 +62,8 @@ main:has(#pdf:not([hidden])) { grid-template-columns: minmax(300px, 1fr) minmax(
 .choice { position: absolute; border: 1.5px solid #1565c0; background: rgba(21, 101, 192, .12); pointer-events: none; }
 .knitted canvas { position: sticky; top: 0; left: 0; display: block; }
 .canvas { position: relative; width: max-content; cursor: cell; user-select: none; -webkit-user-select: none; }
-.canvas svg { display: block; }
+/* Redessine pendant qu'on pince : un doigt pose sur l'image perdrait la suite du geste */
+.canvas svg { display: block; pointer-events: none; }
 .overlay { position: absolute; inset: 0; pointer-events: none; }
 .overlay .sel { fill: rgba(21, 101, 192, .25); stroke: var(--pick); stroke-width: 2; }
 .overlay .same { fill: rgba(240, 176, 48, .3); }
@@ -175,11 +176,6 @@ dialog button { border: 1px solid var(--line); border-radius: 4px; background: #
 #place-preview { max-width: 100%; justify-self: center; }
 #place-notes.refused { color: #a3261c; }
 #place-ok { position: sticky; bottom: -12px; background: var(--dark); color: #fff; padding: 8px 12px; }
-@media (max-width: 900px) {
-  .motif-body { grid-template-columns: minmax(0, 1fr); }
-  .motif-draw { order: -1; }
-  #motif-list { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); max-height: 24dvh; }
-}
 .card.guess { background: #ece8fa; color: #46337a; }
 .card.warn { background: #fff3e0; color: #8f4a00; }
 .symbol { display: flex; gap: 8px; align-items: center; padding: 2px; border: 0; background: none; font-size: 12.5px; text-align: left; border-radius: 4px; }
@@ -188,12 +184,12 @@ dialog button { border: 1px solid var(--line); border-radius: 4px; background: #
 .figure { flex: none; line-height: 0; }
 
 /* Suivi : le diagramme et le rang en cours, en grand. */
-.following header :is(#new, #open, #export, #ways, label:has(#sizes, #variants, #gauge)) { display: none; }
+.following header :is(#new, #open, #jacquard, #export, #ways, label:has(#sizes, #variants, #gauge)) { display: none; }
 .following :is(#side, #view-tabs) { display: none; }
 .following main { grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); }
-.following main > section:first-child { display: none; }
+.following #written { display: none; }
 .following.with-text main { grid-template-columns: minmax(240px, 1fr) minmax(0, 1.4fr) minmax(320px, 420px); }
-.following.with-text main > section:first-child { display: flex; }
+.following.with-text #written { display: flex; }
 #follow-toggle { font-weight: 600; background: #8a5a2b; }
 #follow { overflow: auto; padding: 14px; gap: 12px; }
 #follow > * { flex: none; }
@@ -231,23 +227,82 @@ dialog button { border: 1px solid var(--line); border-radius: 4px; background: #
   white-space: nowrap; text-overflow: ellipsis; }
 #print { display: none; }
 
-@media (max-width: 900px) {
-  body { height: auto; min-height: 100dvh; }
-  main, main:has(#pdf:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
-  #text { max-height: 40dvh; }
-  #chart { max-height: 60dvh; }
-  #pdf { height: 70dvh; flex: none; }
-  /* page qui defile : sans hauteur a elle, la zone du diagramme et du tricot est ecrasee */
-  body:not(.following) #views { flex: none; height: 60dvh; }
-  /* tablette debout, telephone : diagramme en haut, rang en cours dessous */
-  body.following { height: 100dvh; }
-  .following main, .following.with-text main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+/* Ecran etroit ou bas (telephone, tablette debout) : la page ne defile pas ; un volet a la fois, choisi par la barre du bas
+   (panels.ts), pour qu'un doigt n'ait qu'un effet possible dans chacun. */
+#panels, #side-tabs, #motif-tabs, #menu-toggle { display: none; }
+@media (max-width: 900px), (max-height: 500px) {
+  html, body { overflow: hidden; overscroll-behavior: none; }
+  body { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  header { gap: 8px; padding: 6px 10px; }
+  header b { display: none; }
+  header select, header button, header summary { min-height: 40px; padding: 6px 12px; }
+  header summary { display: grid; align-items: center; }
+  #title { order: -3; font-weight: 600; }
+  #follow-toggle { order: -2; }
+  #menu-toggle { display: block; order: -1; font-size: 18px; }
+  header:not(.open) :is(#new, #open, #jacquard, #export, #ways, label:has(#sizes, #variants, #gauge)) { display: none; }
+  .following #menu-toggle { display: none; }
+  header select { max-width: 60vw; }
+  #export-menu { position: fixed; top: 56px; right: 10px; max-height: calc(100dvh - 64px); overflow: auto; }
+
+  main, main:has(#pdf:not([hidden])) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); gap: 0; padding: 0; }
+  main > section { border-width: 0; border-radius: 0; }
+  .tab { min-height: 36px; padding: 4px 12px; border-radius: 18px; font-size: 13px; }
+  /* Volets superposes et non retires : une vue cachee garde sa taille et son defilement */
+  body:not(.following) :is(#written, #drawn) { grid-area: 1 / 1; }
+  body:not(.following)[data-panel=text] #drawn, body:not(.following):not([data-panel=text]) #written { visibility: hidden; }
+  body:not([data-panel=side]) #side { display: none; }
+  body:not(.following)[data-panel=side] main { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  #drawn > h2 { padding: 5px 8px; }
+  #view-tabs, #drawn > h2:not(:has(.tabs:not([hidden]))) { display: none; }
+  #drawn .tabs { margin: 0 auto; justify-content: center; }
+  #text, #follow, #side { overscroll-behavior: contain; }
+  #views > div { overscroll-behavior: contain; touch-action: pan-x pan-y; }
+
+  #side { border-top: 2px solid var(--line); }
+  #side > h2, #side > .away { display: none; }
+  #side-tabs { display: flex; position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 8px; justify-content: center; flex-wrap: wrap;
+    background: #fff; border-bottom: 1px solid var(--line); }
+  #side-tabs { gap: 3px; padding: 6px 3px; }
+  #side-tabs .tab { padding: 4px 6px; font-size: 12px; }
+  .st { height: 42px; }
+  .tool { min-height: 38px; padding: 6px 11px; }
+  .tools, .yarns { gap: 8px; }
+  .yarn, .dye label, #motif-colors .yarn { min-width: 36px; height: 36px; }
+  .symbol { min-height: 36px; }
+
+  /* Motif : tout l'ecran, un volet a la fois */
+  #motif { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 8px 12px; border: 0; border-radius: 0; overscroll-behavior: contain; }
+  .motif-bar { gap: 6px 14px; padding-bottom: 6px; }
+  .motif-bar label { order: 2; }
+  .motif-bar label:has(#motif-name) { order: 0; flex: 1 1 50%; }
+  #motif-name { flex: 1; width: 100%; }
+  #motif-close { order: 1; min-height: 38px; }
+  #motif-tabs { display: flex; justify-content: center; margin: 8px 0 0; }
+  .motif-body { grid-template-columns: minmax(0, 1fr); }
+  .motif-body > .away { display: none; }
+  #motif-list { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); max-height: none; }
+
+  #status { padding: 3px 10px; min-height: 24px; }
+  #panels { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--dark); padding-bottom: env(safe-area-inset-bottom); }
+  #panels button { min-height: 50px; padding: 0; border: 0; border-top: 3px solid transparent; background: none; color: #d8cfc4; touch-action: manipulation; }
+  #panels button.on { border-top-color: #e0a060; background: var(--dark2); color: #fff; font-weight: 600; }
+  .following #panels { display: none; }
+
+  /* Suivi : diagramme en haut, rang en cours dessous */
+  .following main, .following.with-text main { grid-template: minmax(0, 2fr) minmax(0, 3fr) / minmax(0, 1fr); }
   .following.with-text main { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
-  .following #chart { max-height: none; }
+}
+/* Telephone couche : cote a cote */
+@media (max-height: 500px) and (orientation: landscape) {
+  body:not(.following)[data-panel=side] main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  .following main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  .following.with-text main { grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr)); }
+  #panels button { min-height: 40px; }
 }
 @media print {
   body { display: block; height: auto; background: none; }
-  header, main, footer { display: none !important; }
+  header, main, footer, #panels { display: none !important; }
   #print { display: block; }
   #print .pictures { display: flex; flex-wrap: wrap; justify-content: center; gap: 5mm; margin-bottom: 5mm; }
   #print .pictures canvas { max-width: 100%; max-height: 90mm; }

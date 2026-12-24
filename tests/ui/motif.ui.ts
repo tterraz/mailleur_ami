@@ -28,7 +28,7 @@ const stored = (i: number): Promise<{ name: string; width: number; height: numbe
 const coloured = (color: string): Promise<number> => count(`#chart rect[fill="${color}"]`);
 
 test('dessiner : crayon, symetrie, remplissage, annuler ; le motif est garde', async () => {
-  await click('#tools .tool', 'Motif jacquard');
+  await click('#jacquard');
   assert.equal(await count('#motif[open]'), 1);
   assert.equal(await count('#motif-list button'), GIVEN);
   await set('#motif-width', '8');
@@ -77,7 +77,7 @@ test('poser partout, annuler, puis poser dans la selection', async () => {
 });
 
 test('image : deux couleurs, largeur reglable ; dupliquer, supprimer, retablir', async () => {
-  await click('#tools .tool', 'Motif jacquard');
+  await click('#jacquard');
   await page.eval(`(async () => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d');
     g.fillStyle = '#f0e8d8'; g.fillRect(0, 0, 400, 300); g.fillStyle = '#802020'; g.beginPath(); g.arc(200, 150, 100, 0, 7); g.fill();
     const b = await new Promise((r) => c.toBlob(r)); const d = new DataTransfer(); d.items.add(new File([b], 'rond_rouge.png', { type: 'image/png' }));
@@ -129,7 +129,7 @@ test('toutes les pieces : une seule etape, les pieces sans jersey sont nommees',
   const pull = BASES.find((b) => b.id === 'pull');
   assert.ok(pull);
   await drop('pull.json', writePattern(basePattern(pull, pull.sizes[0]?.values ?? {}, { sts: 14, rows: 18 })));
-  await click('#tools .tool', 'Motif jacquard');
+  await click('#jacquard');
   await click('#motif-list button', 'Cadre');
   await set('#place-form [name=piece]', 'every');
   assert.equal(await page.eval('document.querySelector("#place-form [name=layout]").value'), 'all');
@@ -151,7 +151,7 @@ test('toutes les pieces : une seule etape, les pieces sans jersey sont nommees',
 
 test('motif repris du diagramme, et fil de chaque couleur', async () => {
   assert.match(await text('#yarn-need'), /^\S+?\s?[\d\s]+ m\s*Tout l'ouvrage/);
-  await click('#tools .tool', 'Motif jacquard');
+  await click('#jacquard');
   await click('#motif-list button', 'Croisillons');
   await set('#place-form [name=piece]', '0');
   await set('#place-form [name=layout]', 'band');
@@ -159,7 +159,7 @@ test('motif repris du diagramme, et fil de chaque couleur', async () => {
   await click('#place-ok');
   assert.equal(await count('#yarn-need .need'), 2);
   await page.press(await cell(20, first), await cell(7, first + 5));
-  await click('#tools .tool', 'En faire un motif');
+  await click('#jacquard-tools .tool', 'En faire un motif');
   assert.equal(await count('#motif[open]'), 1);
   assert.equal(await text('#motif-list button.on'), `Dos, rangs ${first} à ${first + 5}`);
   assert.match(await text('#motif-floats'), /Motif de 6 m\., répété sur les 14 m\. choisies/);
@@ -172,7 +172,7 @@ test('motif repris du diagramme, et fil de chaque couleur', async () => {
 });
 
 test('exemples : ceux qui manquent reviennent, sans doublon', async () => {
-  await click('#tools .tool', 'Motif jacquard');
+  await click('#jacquard');
   await click('#motif-list button', 'Cœurs');
   await click('#motif-delete');
   const n = await count('#motif-list button');

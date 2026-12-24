@@ -121,6 +121,7 @@ test('apercu : visible pour un bonnet, cache apres un refus', async () => {
 
 test('sur un telephone, la fenetre tient et defile', async () => {
   await page.resize(390, 780);
+  await click('#menu-toggle');
   await click('#new');
   await set('base', 'sock');
   const box = await page.eval<{ w: number; h: number; wide: boolean }>('(() => { const d = document.getElementById("create"); const b = d.getBoundingClientRect(); return { w: b.right, h: b.bottom, wide: d.scrollWidth > d.clientWidth }; })()');

@@ -1,6 +1,7 @@
 # Motifs de jacquard
 
-Fenêtre « Motif jacquard… », sous la palette des points. Code : `src/motif/` (sans affichage), `src/edit/paint.ts`,
+Fenêtre des motifs : bouton « Jacquard… » de l'en-tête (sous ☰ sur téléphone), ou rubrique « Jacquard » des outils. Écran étroit :
+trois volets, Motifs, Dessin, Poser ; un doigt dessine, deux déplacent et agrandissent la grille. Code : `src/motif/` (sans affichage), `src/edit/paint.ts`,
 `src/web/motif_*.ts`. Tests : `tests/motif.test.ts`, scénario `tests/ui/motif.ui.ts`.
 
 ## Le motif
@@ -30,7 +31,7 @@ présente au bord, ou ce qui est transparent. Glisser sur l'image n'en garde que
 
 ## Repris d'un tricot
 
-« En faire un motif », dans la palette, prend les couleurs des mailles choisies sur le diagramme (`src/motif/take.ts`) : la
+« En faire un motif », rubrique « Jacquard » des outils, prend les couleurs des mailles choisies sur le diagramme (`src/motif/take.ts`) : la
 frise d'un patron se garde ainsi, puis se pose sur un autre ouvrage.
 
 - Si le dessin se répète au moins deux fois sur la largeur choisie, une seule répétition est gardée, depuis le bord droit.

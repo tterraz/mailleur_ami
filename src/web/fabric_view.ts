@@ -8,6 +8,7 @@ import type { Fabric, Pattern } from '../model/index.ts';
 import { BACKING, Relaxation, THICKNESS, backing, buildMesh, drawYarn, groups, mix, pens, spotAt, spotsIn, yarnColor } from '../render/index.ts';
 import type { Drawing, Point, Strand } from '../render/index.ts';
 import { h } from './dom.ts';
+import { pinch } from './pinch.ts';
 import { currentChart, currentFabric, solid } from './store.ts';
 import type { State, Store } from './store.ts';
 
@@ -91,6 +92,9 @@ export class FabricView {
     this.sheet.addEventListener('pointerleave', () => status(''));
     this.sheet.addEventListener('click', (e) => {
       if ((e as PointerEvent).pointerType === 'touch' && !this.store.state.choosing) this.pick(e);
+    });
+    pinch(host, () => store.state.scale, (scale) => {
+      if (!this.sheet.hidden) this.scaleTo(scale);
     });
     store.subscribe((s) => this.update(s));
   }

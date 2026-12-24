@@ -28,8 +28,8 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
 - **Teintes des fils** : le crayon à côté d'un fil (`doc/EDITION.md`). Elles sont gardées à part des modifications (`dyes` de
   `document.ts`) : elles restent dans une autre taille ou un autre échantillon, et au lancement suivant. Rouvrir le fichier d'un PDF les
   oublie ; l'export JSON les garde.
-- **Fil** : longueur estimée de chaque couleur pour tout l'ouvrage ; **Motif jacquard…** et **En faire un motif**, dans la palette
-  (`doc/MOTIFS.md`).
+- **Fil** : longueur estimée de chaque couleur pour tout l'ouvrage ; **Jacquard…**, dans l'en-tête et
+  dans sa rubrique des outils (`doc/MOTIFS.md`).
 - **Légende** : un clic sur un symbole choisit toutes ses mailles.
 - **Exporter** : patron JSON, texte dans la langue affichée, diagramme SVG ou PNG (avec titre et légende), tricot en PNG,
   ou en SVG pour une pièce à plat (`doc/RENDU.md`) ; « Imprimer, PDF… » passe par l'impression du navigateur (ouvrage en volume, texte, puis le diagramme de chaque pièce, en feuilles s'il est grand).
@@ -37,12 +37,27 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
 | Geste | Effet |
 |---|---|
 | clic sur une case | cette maille (une torsade entière) |
-| glisser (souris, stylet) | rectangle de cases ; au doigt, glisser fait défiler |
+| glisser (souris, stylet) | rectangle de cases ; au doigt, glisser fait défiler, pincer agrandit |
 | Maj + clic | rectangle depuis la dernière case cliquée |
 | Ctrl + clic | ajouter, ou retirer si déjà choisi |
 | clic sur le numéro d'un rang ou d'une colonne | rang ou colonne entière (Maj : jusqu'à un autre) |
 | clic dans le texte | toutes les mailles de ce morceau, répétitions comprises (point, `*…*`, rang, « Répéter les rangs… », pièce) |
 | Échap, clic à côté | rien |
+
+## Téléphone et tablette debout
+
+Sous 900 px de large (ou 500 de haut), la page ne défile pas : un seul volet à la fois, choisi par la barre du bas (**Patron**,
+**Diagramme**, **Tricot**, **Outils**), pour qu'un doigt n'ait qu'un effet possible dans chacun. « Outils » s'ouvre sous la vue (à
+côté, téléphone couché), une rubrique à la fois ; le toucher de nouveau le referme. Taille, fil et fichiers : bouton ☰.
+
+| Geste | Diagramme, tricot à plat | Tricot en volume | Grille d'un motif |
+|---|---|---|---|
+| un doigt | faire défiler | tourner | dessiner |
+| deux doigts | déplacer, agrandir | déplacer, agrandir | déplacer, agrandir |
+
+Code : `panels.ts` (volets), `pinch.ts` (deux doigts), fin de `style.css`. L'élément touché doit rester dans la page pendant un geste,
+sinon le navigateur n'en envoie plus la suite : d'où `pointer-events: none` sur l'image du diagramme, redessinée à chaque cran.
+Scénarios : `tests/ui/telephone.ui.ts`, avec de vrais gestes tactiles (`Page.touch`).
 
 ## Code
 

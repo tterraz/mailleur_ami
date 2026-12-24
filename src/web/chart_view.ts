@@ -7,6 +7,7 @@ import { cellAt, cellOrigin, chartGeometry, chartSvg } from '../chart/index.ts';
 import type { Chart, ChartGeometry } from '../chart/index.ts';
 import type { Fabric } from '../model/index.ts';
 import { h, svgMarkup } from './dom.ts';
+import { pinch } from './pinch.ts';
 import { currentChart, currentFabric } from './store.ts';
 import type { State, Store } from './store.ts';
 
@@ -49,6 +50,7 @@ export class ChartView {
       e.preventDefault();
       this.zoom(store.state.cell * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
     }, { passive: false });
+    pinch(host, () => store.state.cell, (cell) => this.zoom(cell));
     store.subscribe((s, p) => this.update(s, p));
   }
 
@@ -59,7 +61,8 @@ export class ChartView {
   }
 
   zoom(cell: number): void {
-    this.store.set({ cell: Math.min(CELL_MAX, Math.max(CELL_MIN, Math.round(cell))) });
+    const to = Math.min(CELL_MAX, Math.max(CELL_MIN, Math.round(cell)));
+    if (to !== this.store.state.cell) this.store.set({ cell: to });
   }
 
   /** Montre la premiere maille : en bas a droite. */

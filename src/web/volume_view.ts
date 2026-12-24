@@ -136,7 +136,10 @@ export class VolumeView {
     host.append(this.canvas, this.frame_);
     if (!this.scene) store.set({ volume: false });
     const { canvas } = this;
-    new ResizeObserver(() => this.paintSoon()).observe(host);
+    new ResizeObserver(() => {
+      if (!this.held && host.clientHeight > 0) this.fit();
+      this.paintSoon();
+    }).observe(host);
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       this.zoom(Math.exp(-Math.sign(e.deltaY) * Math.min(0.3, Math.abs(e.deltaY) / 400 + 0.05)), this.at(e));

@@ -11,6 +11,7 @@ import { exportMotifs } from './files.ts';
 import { drawKnit, drawThumb } from './motif_draw.ts';
 import { MotifGrid } from './motif_grid.ts';
 import { MotifPicture } from './motif_picture.ts';
+import { paneTabs } from './panels.ts';
 import { PlacePanel } from './motif_place.ts';
 import type { Place } from './motif_place.ts';
 import { MotifShelf } from './motif_shelf.ts';
@@ -28,6 +29,8 @@ const THUMB = 64;
 const FLOAT = 5;
 /** Hauteur de l'apercu tricote, en pixels. */
 const KNIT = 140;
+/** Volet du dessin, parmi ceux d'un ecran etroit. */
+const DRAWING = 1;
 
 export class MotifDialog {
   private readonly store: Store;
@@ -42,6 +45,8 @@ export class MotifDialog {
   private readonly grid: MotifGrid;
   private readonly picture: MotifPicture;
   private readonly panel: PlacePanel;
+  /** Ecran etroit : choisit le volet montre. */
+  private readonly pane: (at: number) => void;
   private readonly tools: Record<'pen' | 'fill' | 'across' | 'along' | 'undo' | 'redo', HTMLButtonElement>;
 
   private motif: Motif | undefined;
@@ -58,9 +63,16 @@ export class MotifDialog {
 
   constructor(store: Store, place: Place) {
     this.store = store;
-    this.grid = new MotifGrid(byId('motif-grid'), { begin: (at, erase) => this.begin(at, erase), extend: (at) => this.extend(at), end: () => this.end() });
+    this.grid = new MotifGrid(byId('motif-grid'), { begin: (at, erase) => this.begin(at, erase), extend: (at) => this.extend(at), end: () => this.end(),
+      drop: () => this.drop(), zoom: (by) => this.zoom(by) });
     this.picture = new MotifPicture(() => this.reduce());
     this.panel = new PlacePanel(store, place, () => this.dialog.close());
+
+    const part = (name: string): HTMLElement => this.dialog.querySelector(`.motif-${name}`) as HTMLElement;
+    // Un volet cache n'a pas de largeur : ce qu'il dessine se refait quand on le montre
+    this.pane = paneTabs(byId('motif-tabs'), [['Motifs', part('shelf')], ['Dessin', part('draw')], ['Poser', part('place')]], () => {
+      if (this.dialog.open) this.show();
+    });
 
     const tool = (textContent: string, title: string, onclick: () => void): HTMLButtonElement => h('button', { className: 'tool', textContent, title, onclick });
     const change = (f: (m: Motif) => Motif) => (): void => this.change(f);
@@ -84,7 +96,10 @@ export class MotifDialog {
     byId('place-form').addEventListener('change', () => this.sketch()); // repete ou non, les fils flottants changent
 
     byId('motif-close').onclick = () => this.dialog.close();
-    byId('motif-new').onclick = () => this.fresh();
+    byId('motif-new').onclick = () => {
+      this.fresh();
+      this.pane(DRAWING);
+    };
     byId('motif-copy').onclick = () => this.duplicate();
     byId('motif-delete').onclick = () => this.remove();
     byId('motif-restore').onclick = () => this.restore();
@@ -117,6 +132,7 @@ export class MotifDialog {
 
   /** Ouvre la fenetre ; `added` : motifs d'un fichier, a ranger d'abord. */
   open(added: readonly Motif[] = []): void {
+    this.pane(DRAWING);
     this.dialog.showModal();
     this.panel.open();
     if (added.length > 0 || (!this.motif && !this.shelf.untouched)) this.receive(added);
@@ -252,6 +268,12 @@ export class MotifDialog {
     if (before) this.change((m) => m, before);
   }
 
+  private drop(): void {
+    if (this.stroke) this.motif = this.stroke.before;
+    this.stroke = undefined;
+    this.sketch();
+  }
+
   // ----- Etagere -----
 
   private browse(accept: string): void {
@@ -260,6 +282,7 @@ export class MotifDialog {
   }
 
   private async openFile(file: File): Promise<void> {
+    this.pane(DRAWING);
     if (file.type.startsWith('image/')) {
       try {
         await this.picture.open(file);
@@ -408,6 +431,7 @@ export class MotifDialog {
       return h('button', { className: i === this.place ? 'on' : '', title: `${m.name || 'Sans nom'}, ${m.width} m. × ${m.height} rangs`, onclick: () => {
         this.message = '';
         this.load(m, i);
+        this.pane(DRAWING);
       } }, canvas, h('span', { textContent: m.name || 'Sans nom' }));
     }));
     // Le motif montre reste en vue dans la liste

@@ -104,6 +104,13 @@ export class Page {
     if (key !== undefined) await this.keys([{ type: 'keyUp', value: key }]);
   }
 
+  /** Gestes au doigt, un trajet par doigt : poses ensemble, deplaces ensemble, leves ensemble. */
+  async touch(...paths: Point[][]): Promise<void> {
+    const at = (p: Point): object => ({ type: 'pointerMove', x: Math.round(p.x), y: Math.round(p.y), duration: 30 });
+    await this.send('input.performActions', { context: this.tab, actions: paths.map((path, i) => ({ type: 'pointer', id: `doigt${i}`,
+      parameters: { pointerType: 'touch' }, actions: [at(path[0]!), { type: 'pointerDown', button: 0 }, ...path.slice(1).map(at), { type: 'pointerUp', button: 0 }] })) });
+  }
+
   async keys(actions: object[]): Promise<void> {
     await this.send('input.performActions', { context: this.tab, actions: [{ type: 'key', id: 'clavier', actions }] });
   }
