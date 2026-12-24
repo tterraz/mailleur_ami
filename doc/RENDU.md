@@ -174,8 +174,7 @@ graphique ou sur tablette.
   de 44) ; les mailles du dessous de bras s'ouvraient. Le bras ne dépasse plus la manche (`SLEEVE`). A421, étirement le plus grand : 3,1 → 1,9.
 - **Très grandes tailles** (`girth`) : le buste du mannequin s'arrêtait à 150 cm. Un tricot plus large flottait et s'enfonçait entre le buste et le bras,
   devant et derrière (DK847, dernière taille ; un pli en travers du dos de A421). Le corps suit maintenant le tricot jusqu'à 200 cm de tour ; sa
-  stature ne grandit plus après 150 (`tallness`). Creux : DK847 144 → 27, A421 192 → 31 et 117 → 38 dans ses deux dernières tailles ; Scarlet, aux
-  devants déjà plissés près du bras, ne change pas à l'œil (210 → 263 au plus). Sous 150 cm, rien ne change.
+  stature ne grandit plus après 150 (`tallness`). Creux : DK847 144 → 27, A421 192 → 31 et 117 → 38 dans ses deux dernières tailles. Sous 150 cm, rien ne change.
 - **Lisière d'une côte** (`edge` de `mesh.ts`) : montée et rabattue à une largeur par maille, au bord de côtes qui n'en font que 0,68, elle s'ouvrait en
   trompette (poignets de Søstrene, bords d'emmanchure de 3518 et 4721, bas des hauts). Elle a maintenant la largeur de sa côte.
 - **Coude** (`mannequin.ts`) : la manche repose sur le dessus du bras et en prend le profil. Le coude, plus mince que l'avant-bras, y faisait un creux,
@@ -185,7 +184,10 @@ graphique ou sur tablette.
 - **Reprise sur l'aiguille** (`continued`, tous les ouvrages) : les mailles en attente tiennent aussi aux voisines de celles qui les reprennent.
   Réunies par leur seule place, elles pliaient comme une charnière (ourlet de A421 : pli médian 15° → 2°).
 - **Gilet commencé par les épaules** (`shoulders`, Scarlet), au départ : le dernier rang du dos est mis de niveau (`levelled`), les panneaux passent
-  devant ou derrière le bras (`aside` ; poussés vers l'extérieur, leurs mailles glissaient le long du bras et y restaient), la manche part du bord de
+  devant ou derrière le bras (`aside` ; poussés vers l'extérieur, leurs mailles glissaient le long du bras et y restaient). Un rang que le bras repousse
+  part tendu du buste au bras (`taut`), chaque maille à sa largeur : simplement poussées, ses mailles s'entassaient au creux de l'épaule, et un pli vertical
+  restait dans chaque devant (mailles des devants en creux de plus de 15° : 13 à 15 % → 2 à 5 %, dix tailles). Essayés sans suffire : angle du bras,
+  poids ; un calcul plus long efface le pli mais étire d'autres mailles. La manche part du bord de
   l'emmanchure (`clear`, `root`). Écart le plus grand entre mailles voisines, XS : 34 → 1 ; les dix tailles sont à 1 au plus.
   `aside`, `clear` et `root` essayés ensemble sur les pulls et gilets cousus : aucun gain, et 3544 et C402 se dégradent (1 → 18, 1,5 → 13) ; `clear` seul
   y est utile (voir « Tête de manche »).

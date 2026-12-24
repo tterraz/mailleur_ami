@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { BASES, PLAIN, basePattern } from '../src/base/index.ts';
 import { assemble, facing, gaugeNote, knitPattern } from '../src/model/index.ts';
 import type { Fabric, Pattern } from '../src/model/index.ts';
-import { Dressing, buildMesh, garments, relax, roll, standFor, standsFor } from '../src/render/index.ts';
+import { Dressing, buildMesh, garments, relax, roll, standFor, standsFor, dress } from '../src/render/index.ts';
 import type { Mesh, Stand, Volume } from '../src/render/index.ts';
 import { ground } from '../src/render/dress.ts';
 import type { Outfit } from '../src/render/dress.ts';
@@ -642,7 +642,8 @@ test('gilet commence par les epaules : corps ouvert devant sous le dos et les de
   }
 });
 
-test('epaules tombantes, taille adulte : aucune maille ne reste accrochee au bras, le corps continue le dos sans pli', () => {
+/** Gilet adulte commence par les epaules, tombantes, sans bande. */
+function dropped(): Pattern {
   const [k, purl, off] = [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }, { row: [{ st: 'bo', until: 0 }] }];
   const jersey = (times: number): object => ({ repeat: [k, purl], times });
   const side = (of: string, take: string, n: number, more: object = {}): object => ({ take, of, n, ...more });
@@ -650,7 +651,7 @@ test('epaules tombantes, taille adulte : aucune maille ne reste accrochee au bra
     rows: [{ repeat: [{ row: [{ st: 'k', n: 2 }, { st: 'jssk' }] }], times: 36 }, off] });
   const front = (name: string, from: string): object => ({ name, construction: 'flat', start: [side(from, 'right-edge', 36, { rows: [1, 36] })], rows: [jersey(46)] });
   const gap = { until: -2, before: 'gap' };
-  const p = { ...bonnet, title: 'Modele 14', notes: '', joins: [], pieces: [
+  return { ...bonnet, title: 'Modele 14', notes: '', joins: [], pieces: [
     // Les rangs raccourcis donnent leur pente aux epaules
     { name: 'Dos', construction: 'flat', castOn: { n: 120 }, rows: [{ row: [{ st: 'sl', n: 36 }, { st: 'k', n: 48 }], turn: true }, { row: [{ st: 'p', until: 36 }], turn: true },
       { repeat: [{ row: [{ st: 'k', ...gap }], turn: true }, { row: [{ st: 'p', ...gap }], turn: true }], times: 16 }, jersey(28)] },
@@ -658,6 +659,10 @@ test('epaules tombantes, taille adulte : aucune maille ne reste accrochee au bra
     { name: 'Corps', construction: 'flat', start: [side('Devant A', 'needle', 36), side('Dos', 'needle', 120), side('Devant B', 'needle', 36)], rows: [jersey(30), off] },
     { name: 'Manches', construction: 'round', start: [side('Devant A', 'left-edge', 60), side('Dos', 'right-edge', 38)], rows: [{ repeat: [k], times: 80 }, off] },
   ] } as unknown as Pattern;
+}
+
+test('epaules tombantes, taille adulte : aucune maille ne reste accrochee au bras, le corps continue le dos sans pli', () => {
+  const p = dropped();
   const { fabrics } = assemble(p);
   assert.deepEqual(fabrics.flatMap((f) => f.diagnostics), []);
   const { volume } = solid(p, 'torso');
@@ -678,6 +683,19 @@ test('epaules tombantes, taille adulte : aucune maille ne reste accrochee au bra
   };
   const last = fabrics[0]!.rows.length - 1;
   assert.ok(dot(slope(0, last, last - 5), slope(5, 5, 0)) > Math.cos(0.12), 'charniere sous le dos');
+});
+
+test('epaules tombantes : au depart, un devant va du buste au bras, ses mailles a leur largeur', () => {
+  const p = dropped();
+  const { fabrics } = assemble(p);
+  const { links, offset, meshes, start: { at } } = dress(p, fabrics, 'torso');
+  fabrics.forEach((f, i) => {
+    if (!f.piece.startsWith('Devant')) return;
+    const own = links.filter(({ a, dx, dy }) => a >= offset[i]! && a < offset[i]! + meshes[i]!.points.length && dx !== 0 && dy === 0);
+    const packed = own.filter(({ a, b, dx }) => far(three(at, a), three(at, b)) < 0.5 * Math.abs(dx)).length;
+    // Repoussees par le bras, elles s'entassaient au creux de l'epaule : le pli y restait
+    assert.ok(own.length > 1000 && packed < 0.01 * own.length, `${f.piece} : ${packed} mailles entassees sur ${own.length}`);
+  });
 });
 
 test('le corps suit l\'echantillon : le meme pull en mailles deux fois plus larges habille un corps plus grand', () => {

@@ -390,6 +390,31 @@ function levelled(f: Fabric, mesh: Mesh, { angle, radius, height }: Tube): Tube 
   }) };
 }
 
+/** Corde tendue au-dessus de ces points, du premier au dernier : sa place a cette longueur du depart. */
+function taut(points: readonly (readonly [number, number])[]): (length: number) => [number, number] {
+  const hull: (readonly [number, number])[] = [];
+  for (const p of points) {
+    if (hull.length > 0 && p[0] <= hull.at(-1)![0]) continue;
+    while (hull.length > 1) {
+      const [a, b] = [hull.at(-2)!, hull.at(-1)!];
+      if ((b[1] - a[1]) * (p[0] - a[0]) > (p[1] - a[1]) * (b[0] - a[0])) break;
+      hull.pop();
+    }
+    hull.push(p);
+  }
+  return (length) => {
+    let i = 1;
+    for (; i < hull.length - 1; i++) {
+      const step = Math.hypot(hull[i]![0] - hull[i - 1]![0], hull[i]![1] - hull[i - 1]![1]);
+      if (length <= step) break;
+      length -= step;
+    }
+    const [a, b] = [hull[i - 1]!, hull[i] ?? hull[i - 1]!];
+    const share = length / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+    return [a[0] + share * (b[0] - a[0]), a[1] + share * (b[1] - a[1])];
+  };
+}
+
 const circular = (angles: readonly number[]): number =>
   Math.atan2(angles.reduce((s, a) => s + Math.sin(a), 0), angles.reduce((s, a) => s + Math.cos(a), 0));
 
@@ -512,15 +537,50 @@ class Fitting {
     part.placed = true;
   }
 
-  /** Panneau deja enfile qui rencontre aussi le bras : il passe devant (`way` 1) ou derriere (-1). Elargi avec le tour, il glisserait le long du bras. */
+  /**
+   * Panneau deja enfile qui rencontre aussi le bras : il passe devant (`way` 1) ou derriere (-1). Un rang que le bras repousse part tendu du
+   * buste au bras, chaque maille a sa largeur : pose au creux de l'epaule, il y garderait un pli.
+   */
   aside(part: Part, way: 1 | -1, meets: number): void {
     const { body, k, shape: { at } } = this;
-    for (let i = part.offset; i < part.offset + part.mesh.points.length; i++) {
-      this.meets[i] = meets;
+    const { tube, offset, mesh, f } = part;
+    if (!tube) return;
+    this.meets.fill(meets, offset, offset + mesh.points.length);
+    /** De `z`, la profondeur ou l'on sort du corps. */
+    const out = (x: number, y: number, z: number): number => {
       for (let tries = 0; tries < 40; tries++) {
-        const lack = GAP / k - body.distance(at[3 * i]! / k, at[3 * i + 1]! / k, at[3 * i + 2]! / k, meets);
+        const lack = GAP / k - body.distance(x / k, y / k, z / k, meets);
         if (lack <= 0) break;
-        at[3 * i + 2]! += way * Math.max(0.5, lack * k);
+        z += way * Math.max(0.5, lack * k);
+      }
+      return z;
+    };
+    const rows = new Map<number, number[]>();
+    mesh.points.forEach((q, i) => {
+      const r = f.nodes[q.node]?.row ?? 0;
+      rows.set(r, [...(rows.get(r) ?? []), i]);
+    });
+    const middle = body.at.shoulderLeft[2] * k;
+    for (const row of rows.values()) {
+      row.sort((a, b) => tube.angle[a]! - tube.angle[b]!);
+      const inner = row.reduce((m, i, n) => (Math.abs(at[3 * (offset + i)]!) < Math.abs(at[3 * (offset + row[m]!)]!) ? n : m), 0);
+      // Du milieu vers chaque bras
+      for (const ids of [row.slice(inner), row.slice(0, inner + 1).reverse()]) {
+        const [x, y, z] = [0, 1, 2].map((c) => ids.map((i) => at[3 * (offset + i) + c]!)) as [number[], number[], number[]];
+        const first = ids.findIndex((_, n) => out(x[n]!, y[n]!, z[n]!) !== z[n]);
+        if (first < 0) continue;
+        const along = ids.map((i) => Math.abs(tube.angle[i]! - tube.angle[ids[0]!]!) * tube.radius[i]!);
+        const side = Math.sign(x[first]!);
+        // Le corps vu de dessus, puis la corde tendue par-dessus : [ecart au milieu, avancee]
+        const seen = ids.slice(0, first).map((_, n): [number, number] => [side * x[n]!, way * z[n]!]);
+        const from = side * x[Math.max(0, first - 1)]!;
+        for (let far = seen.length > 0 ? 1 : 0; far <= along.at(-1)! + 1; far++) seen.push([from + far, way * out(side * (from + far), y[first]!, middle)]);
+        const cord = taut(seen);
+        ids.forEach((i, n) => {
+          const [far, high] = cord(along[n]!);
+          at[3 * (offset + i)] = side * far;
+          at[3 * (offset + i) + 2] = way * high;
+        });
       }
     }
   }
