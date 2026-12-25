@@ -351,3 +351,5 @@ body:not(.following) .tight #menu-toggle { display: block; }
   #print svg { max-width: 100%; max-height: 90vh; height: auto; }
   #print .legend { margin-top: 5mm; break-inside: avoid; }
 }
+.pairs p { margin: 0 0 4px; }
+.pairs p:last-child { margin: 0; }

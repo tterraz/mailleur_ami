@@ -8,7 +8,7 @@ import type { Chart, ChartGeometry } from '../chart/index.ts';
 import type { Fabric } from '../model/index.ts';
 import { h, svgMarkup } from './dom.ts';
 import { pinch } from './pinch.ts';
-import { choosesByTouch, currentChart, currentFabric } from './store.ts';
+import { choosesByTouch, currentChart, currentFabric, seesBack, shownChart, shownYarns } from './store.ts';
 import type { State, Store } from './store.ts';
 
 const CELL_MIN = 6;
@@ -56,7 +56,7 @@ export class ChartView {
 
   /** Cote de case qui montre toute la largeur du diagramme. */
   fit(): number {
-    const c = currentChart(this.store.state);
+    const c = shownChart(this.store.state);
     return c ? Math.floor((this.host.clientWidth - 24) / (c.width + 4)) : this.store.state.cell;
   }
 
@@ -71,9 +71,9 @@ export class ChartView {
   }
 
   private update(s: State, p: State | undefined): void {
-    const chart = currentChart(s);
+    const chart = shownChart(s);
     const moved = !p || s.doc.source !== p.doc.source || s.piece !== p.piece;
-    const redraw = moved || s.doc !== p.doc || s.cell !== p.cell;
+    const redraw = moved || s.doc !== p.doc || s.cell !== p.cell || seesBack(s) !== seesBack(p);
     if (redraw) {
       if (moved) this.anchor = this.drag = undefined;
       // Changement d'echelle : le milieu de la vue reste en place.
@@ -81,7 +81,7 @@ export class ChartView {
       const ratio = p ? s.cell / p.cell : 1;
       // Colonnes ou rangs ajoutes, retires par une modification : la premiere maille (en bas a droite) sert de repere.
       const old = this.geometry;
-      const yarns = s.doc.pattern?.yarns;
+      const yarns = shownYarns(s);
       this.geometry = chart && chart.rows.length > 0 ? chartGeometry(chart, { cell: s.cell }) : undefined;
       if (chart && this.geometry) {
         this.drawing.innerHTML = chartSvg(chart, { cell: s.cell, legend: false, ...(yarns ? { yarns } : {}) });
@@ -103,7 +103,7 @@ export class ChartView {
 
   /** Rang en cours du suivi : son indice dans le diagramme (-1 avant le premier rang), et ses cases deja faites. */
   private working(s: State): { r: number; done: ReadonlySet<number> } | undefined {
-    const chart = currentChart(s);
+    const chart = shownChart(s);
     const f = currentFabric(s);
     if (!s.follow || !chart || !f) return undefined;
     const { done, within } = progressOf(s.works, s.doc, s.piece);
@@ -129,7 +129,7 @@ export class ChartView {
   /** Amene le rang en cours au milieu de la vue, du cote ou l'on tricote. */
   revealRow(s: State): void {
     const g = this.geometry;
-    const chart = currentChart(s);
+    const chart = shownChart(s);
     const w = this.working(s);
     if (!g || !chart || !w) return;
     const r = Math.min(g.rows - 1, Math.max(0, w.r));
@@ -143,7 +143,7 @@ export class ChartView {
 
   private mark(s: State): void {
     const g = this.geometry;
-    const chart = currentChart(s);
+    const chart = shownChart(s);
     const f = currentFabric(s);
     if (!g || !chart || !f || !s.doc.pattern) {
       this.overlay.replaceChildren();
@@ -162,7 +162,7 @@ export class ChartView {
   /** Fait defiler jusqu'a la premiere suite de cases choisies si aucune n'est visible. */
   private reveal(sel: Selection): void {
     const g = this.geometry;
-    const chart = currentChart(this.store.state);
+    const chart = shownChart(this.store.state);
     if (!g || !chart) return;
     const at = cellRuns(chart, sel.nodes).map(({ r, x1 }) => cellOrigin(g, x1, r));
     const box = this.host;
@@ -192,7 +192,7 @@ export class ChartView {
   /** Clic : une case (Maj : jusqu'a l'ancre, Ctrl : ajouter ou retirer), un rang ou une colonne par son numero. */
   private pick(e: MouseEvent, anchor: CellRef | undefined): CellRef | undefined {
     const s = this.store.state;
-    const chart = currentChart(s);
+    const chart = shownChart(s);
     const f = currentFabric(s);
     const cell = this.at(e);
     const top = chart ? chart.rows.length - 1 : 0;
@@ -223,12 +223,12 @@ export class ChartView {
 
   private move(e: PointerEvent): void {
     const s = this.store.state;
-    const chart = currentChart(s);
+    const chart = shownChart(s);
     const f = currentFabric(s);
     const cell = this.at(e);
     if (!chart || !f || !cell) return;
     const one = selectCells(chart, cell, cell);
-    this.status(cell.x >= 0 && cell.x < chart.width && cell.r >= 0 ? describe(f, chart, one, s.lang) : '');
+    this.status(cell.x >= 0 && cell.x < chart.width && cell.r >= 0 ? describe(f, currentChart(s) ?? chart, one, s.lang) : '');
     if (!this.drag || !e.isPrimary || (!this.drag.moved && cell.x === this.drag.from.x && cell.r === this.drag.from.r)) return;
     this.drag.moved = true;
     const box = selectCells(chart, this.drag.from, cell);

@@ -869,6 +869,11 @@ export class Reader {
       this.current().piece.intarsia = true;
       return true;
     }
+    const double = (fr ? /^tricot\s+double\s+avec\s+([A-Za-z0-9]+)\s*(?::.*|\.)?$/i : /^double\s+knitting\s+with\s+([A-Za-z0-9]+)\s*(?::.*|\.)?$/i).exec(s);
+    if (double) {
+      this.current().piece.double = double[1] as string;
+      return true;
+    }
     const j = readJoinHead(s, this.lang);
     if (!j) return false;
     const [a, b, ...more] = this.sources(j.rest);

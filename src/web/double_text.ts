@@ -1,0 +1,42 @@
+// Tricot double : ce que veut dire chaque maille d'un rang, une fois la paire detaillee.
+
+import { behind, stitch } from '../model/index.ts';
+import type { Fabric, Pattern, RowRecord } from '../model/index.ts';
+
+const worded = (st: string): string => {
+  const d = stitch(st);
+  return d?.category === 'base' ? `1 m. ${d.fr.abbr}` : d?.fr.abbr ?? st;
+};
+
+/** La meme maille vue de l'autre face. */
+const reverse = (st: string): string | undefined => (st === 'm1l' || st === 'm1r' ? 'm1p' : stitch(st)?.wsEquivalent);
+
+/** Paires differentes du rang, dans l'ordre ou l'on y arrive ; sur l'envers, la maille du dos se presente la premiere. */
+export function pairLines(f: Fabric, r: RowRecord, p: Pattern): string[] {
+  const { double } = f;
+  if (!double) return [];
+  const name = (yarn: string): string => p.yarns?.[yarn]?.name ?? yarn;
+  const lines = new Map<string, string>();
+  let closing = false;
+  for (const id of r.nodes) {
+    const n = f.nodes[id];
+    const d = n && stitch(n.st);
+    if (!n || !d || d.category === 'marker') continue;
+    if (d.closes) closing = true;
+    if (d.category === 'edge' || d.category === 'slip') {
+      if (d.closes) lines.set('closes', 'Rabattre : tricoter les 2 mailles de chaque paire ensemble, puis rabattre comme une seule maille.');
+      continue;
+    }
+    const yarn = f.loops[n.outputs[0] ?? -1]?.yarn ?? double[0];
+    const key = `${n.st} ${yarn}`;
+    if (lines.has(key)) continue;
+    const other = reverse(n.st);
+    const front = `${worded(n.st)} en ${name(yarn)}`;
+    const back = `${other === undefined ? 'la même diminution à l\'envers' : worded(other)} en ${name(behind(double, yarn))}`;
+    lines.set(key, `${d.category === 'base' ? `Maille en ${name(yarn)}` : front} : ${d.consumes > 1 ? 'mettre côte à côte les mailles de chaque face, puis ' : ''}${
+      (r.side === 'WS' ? [back, front] : [front, back]).join(', ')}.`);
+  }
+  if (lines.size === 0) return [];
+  return ['Tricot double, une maille écrite = une paire. Les deux fils derrière pour une maille endroit, devant pour une maille envers.', ...lines.values(),
+    ...(f.construction === 'flat' && !closing ? ['Première et dernière paire : leurs 2 mailles ensemble, avec les deux fils.'] : [])];
+}

@@ -6,6 +6,7 @@
 // d'un rang endroit, c'est-a-dire la plus a droite vue de l'endroit). Un rang endroit consomme vers les
 // indices croissants, un rang envers vers les indices decroissants, a partir du curseur.
 
+import type { TwoYarns } from './double.ts';
 import { SourceError, Workshop, isEdge } from './assembly.ts';
 import type { Diagnostic } from './diagnostics.ts';
 import type { Path } from './path.ts';
@@ -76,6 +77,8 @@ export interface Fabric {
   construction: Piece['construction'];
   /** Couleurs en intarsia. */
   intarsia?: true;
+  /** Tricot double : fil principal, puis l'autre. */
+  double?: TwoYarns;
   loops: Loop[];
   nodes: StitchNode[];
   castOn: readonly number[];
@@ -149,6 +152,7 @@ class Knitter {
     this.fabric = {
       piece: piece.name, construction: piece.construction, loops: [], nodes: [], castOn: [], start: [], beside: [], rows: [],
       live: [], markers: [], complete: true, diagnostics: [], ...(piece.intarsia ? { intarsia: true } : {}),
+      ...(piece.double !== undefined && piece.yarn !== undefined ? { double: [piece.yarn, piece.double] } : {}),
     };
   }
 

@@ -1,7 +1,7 @@
 // Fenetre « Nouveau… » : rectangle, ou patron de base calcule d'apres un echantillon et des mesures.
 
 import { knitting, yardage } from '../app/index.ts';
-import { BASES, JERSEY, PLAIN, RIBS, TEXTURES, basePattern, newPattern } from '../base/index.ts';
+import { BASES, BORDERS, JERSEY, PLAIN, RIBS, TEXTURES, basePattern, newPattern } from '../base/index.ts';
 import type { Base, Gauge, Style, Texture, Values } from '../base/index.ts';
 import { EditRefused } from '../edit/index.ts';
 import { assemble } from '../model/index.ts';
@@ -86,7 +86,15 @@ export class CreateDialog {
     return TEXTURES.find((t) => t.id === this.texture.value) ?? JERSEY;
   }
 
+  /** Teinte du second fil d'un tricot double ; undefined : une seule epaisseur. */
+  private double(): string | undefined {
+    const b = this.chosen();
+    return (!b || b.reversible) && this.control<HTMLSelectElement>('layers').value !== '' ? this.control<HTMLInputElement>('double-color').value : undefined;
+  }
+
   private style(): Style {
+    const double = this.double();
+    if (double !== undefined) return { ...PLAIN, double };
     return { texture: this.chosenTexture(), rib: RIBS.find((t) => t.id === this.rib.value) ?? PLAIN.rib,
       ...(this.striped() ? { stripes: { rows: this.number('stripe-rows'), color: this.control<HTMLInputElement>('stripe-color').value } } : {}) };
   }
@@ -104,7 +112,6 @@ export class CreateDialog {
     this.plain.hidden = this.plain.disabled = b !== undefined;
     this.made.hidden = this.made.disabled = b === undefined;
     this.control<HTMLInputElement>('title').placeholder = b?.title ?? 'Sans titre';
-    byId('create-rib').hidden = !b?.ribbed;
     if (!b) {
       this.check();
       return;
@@ -142,7 +149,14 @@ export class CreateDialog {
 
   /** Dimensions de l'ouvrage, ou ce qui l'empeche ; l'apercu et la longueur de fil suivent un instant apres. */
   private check(): void {
-    for (const x of this.made.querySelectorAll<HTMLElement>('.striped')) x.hidden = !this.striped();
+    const b = this.chosen();
+    const double = this.double() !== undefined;
+    byId('create-double').hidden = b !== undefined && !b.reversible;
+    byId('create-second').hidden = !double;
+    for (const id of ['create-texture', 'create-stripes']) byId(id).hidden = double;
+    byId('create-rib').hidden = double || !b?.ribbed;
+    for (const [key, input] of this.fields) (input.closest('label') as HTMLElement).hidden = double && BORDERS.has(key);
+    for (const x of this.made.querySelectorAll<HTMLElement>('.striped')) x.hidden = double || !this.striped();
     // en attendant le nouveau dessin, l'ancien s'efface a demi
     this.facts.textContent = this.yarn.textContent = '';
     this.preview.classList.add('stale');
@@ -177,7 +191,7 @@ export class CreateDialog {
   private pattern(): Pattern {
     const b = this.chosen();
     const title = this.control<HTMLInputElement>('title').value.trim();
-    if (!b) return newPattern(title || 'Sans titre', this.number('stitches'), this.number('rows'), this.control<HTMLSelectElement>('construction').value === 'round' ? 'round' : 'flat', this.chosenTexture());
+    if (!b) return newPattern(title || 'Sans titre', this.number('stitches'), this.number('rows'), this.control<HTMLSelectElement>('construction').value === 'round' ? 'round' : 'flat', this.double() === undefined ? this.chosenTexture() : JERSEY, this.double());
     const values: Values = Object.fromEntries([...this.fields].map(([k, x]) => [k, x.valueAsNumber]));
     const size = b.sizes[Number(this.size.value)];
     const same = b.fields.every((f) => this.proposed[f.key] === values[f.key]);

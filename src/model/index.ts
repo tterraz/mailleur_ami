@@ -1,5 +1,6 @@
 export * from './assembly.ts';
 export * from './diagnostics.ts';
+export * from './double.ts';
 export * from './fabric.ts';
 export * from './gauge.ts';
 export * from './intarsia.ts';

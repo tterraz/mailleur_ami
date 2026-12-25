@@ -1,8 +1,8 @@
 // Volet « Poser » de la fenetre des motifs : ou va le motif, avec son apercu sur la piece.
 
 import type { Chart } from '../chart/index.ts';
-import { intarsiaNotes, planGarment, planMotif, plainRows } from '../motif/index.ts';
-import type { Align, GarmentPlan, Layout, Motif, PiecePlan, Placing } from '../motif/index.ts';
+import { planGarment, planMotif, plainRows, techniqueNotes } from '../motif/index.ts';
+import type { Align, GarmentPlan, Layout, Motif, PiecePlan, Placing, Technique } from '../motif/index.ts';
 import { byId, h } from './dom.ts';
 import { drawPlaced } from './motif_draw.ts';
 import type { Store } from './store.ts';
@@ -16,7 +16,7 @@ const SIDE = 220;
 const EVERY = 'every';
 
 /** Pose le motif ; `notes` : ce qu'il faut en dire. Rend la raison d'un refus. */
-export type Place = (plans: readonly PiecePlan[], m: Motif, notes: readonly string[], intarsia: boolean) => string | undefined;
+export type Place = (plans: readonly PiecePlan[], m: Motif, notes: readonly string[], technique: Technique) => string | undefined;
 
 export class PlacePanel {
   private readonly store: Store;
@@ -35,7 +35,7 @@ export class PlacePanel {
     this.form.onsubmit = (e) => {
       e.preventDefault();
       const plan = this.plan();
-      const refused = plan && this.motif ? place(plan.plans, this.motif, plan.notes, this.intarsia) : 'Aucune pièce.';
+      const refused = plan && this.motif ? place(plan.plans, this.motif, plan.notes, this.technique) : 'Aucune pièce.';
       if (refused === undefined) done();
       else this.tell(refused, true);
     };
@@ -49,8 +49,8 @@ export class PlacePanel {
     return this.control<HTMLInputElement>(name);
   }
 
-  get intarsia(): boolean {
-    return this.input('technique').value === 'intarsia';
+  get technique(): Technique {
+    return this.input('technique').value as Technique;
   }
 
   private get every(): boolean {
@@ -74,7 +74,8 @@ export class PlacePanel {
     this.piece.replaceChildren(...doc.fabrics.map((f, i) => h('option', { textContent: f.piece || `pièce ${i + 1}`, value: String(i) })),
       ...(doc.fabrics.length > 1 ? [h('option', { textContent: 'toutes les pièces', value: EVERY })] : []));
     this.piece.value = every ? EVERY : String(piece);
-    this.input('technique').value = doc.fabrics.some((f, i) => (every || i === piece) && f.intarsia) ? 'intarsia' : 'stranded';
+    const now = doc.fabrics.filter((_, i) => every || i === piece);
+    this.input('technique').value = now.some((f) => f.double) ? 'double' : now.some((f) => f.intarsia) ? 'intarsia' : 'stranded';
     this.start();
   }
 
@@ -139,7 +140,7 @@ export class PlacePanel {
 
   private plan(): GarmentPlan | undefined {
     const plan = this.placed();
-    return plan && this.intarsia ? { ...plan, notes: [...plan.notes, ...intarsiaNotes(this.store.state.doc.charts, plan.plans)] } : plan;
+    return plan && { ...plan, notes: [...plan.notes, ...techniqueNotes(this.store.state.doc.charts, plan.plans, this.technique)] };
   }
 
   private placed(): GarmentPlan | undefined {

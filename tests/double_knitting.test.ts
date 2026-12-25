@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { floatsByYarn, stitchesByYarn } from '../src/app/index.ts';
+import { BASES, BORDERS, PLAIN, basePattern, newPattern } from '../src/base/index.ts';
+import type { Base, Style } from '../src/base/index.ts';
+import { backChart, layoutChart } from '../src/chart/index.ts';
+import { addYarn, applyEdit, makeSingle, recolorStitches } from '../src/edit/index.ts';
+import { backYarns, behind, knitPattern, parsePattern } from '../src/model/index.ts';
+import type { Fabric, Pattern, RowRecord } from '../src/model/index.ts';
+import { blank, placeAll, planMotif, techniqueNotes } from '../src/motif/index.ts';
+import type { Motif, Placing } from '../src/motif/index.ts';
+import { readText, writeText } from '../src/text/index.ts';
+import { pairLines } from '../src/web/double_text.ts';
+
+const DOUBLE: Style = { ...PLAIN, double: '#3f6f8f' };
+const GAUGE = { sts: 20, rows: 28 };
+const base = (id: string): Base => BASES.find((b) => b.id === id) as Base;
+const made = (id: string, style = DOUBLE): Pattern => basePattern(base(id), base(id).sizes.at(-1)?.values ?? {}, GAUGE, {}, style);
+/** Un L, qui ne se confond pas avec son miroir. */
+const ELL: Motif = { ...blank('L', 3, 3, ['#ffffff', '#c03030']), cells: [1, 1, 1, 1, 0, 0, 1, 0, 0] };
+const HOW: Placing = { layout: 'once', first: 3, last: 3, align: 'left', edge: 0, complete: false };
+
+function posed(p: Pattern, m: Motif, how = HOW): { fabrics: Fabric[]; pattern: Pattern; notes: string[] } {
+  const fabrics = knitPattern(p);
+  const charts = fabrics.map((f) => layoutChart(f));
+  const plans = [{ piece: 0, plan: planMotif(charts[0] as (typeof charts)[0], m, how, new Set()) }];
+  const r = applyEdit(p, fabrics, 0, new Set(), (q) => placeAll(q, fabrics, m, plans, 'double'), { keep: 'none', strict: false });
+  return { fabrics: r.fabrics as Fabric[], pattern: r.pattern, notes: techniqueNotes(charts, plans, 'double') };
+}
+
+test('ouvrages reversibles : tout en jersey, sans cotes ni bordure, justes et relus dans les deux langues', () => {
+  const able = BASES.filter((b) => b.reversible);
+  assert.deepEqual(able.map((b) => b.id), ['hat', 'headband', 'cowl', 'scarf', 'blanket']);
+  for (const b of able) {
+    for (const size of b.sizes) {
+      const p = basePattern(b, size.values, GAUGE, {}, DOUBLE);
+      assert.deepEqual(parsePattern(p).diagnostics, [], b.id);
+      const [f] = knitPattern(p);
+      assert.deepEqual(f?.diagnostics, [], b.id);
+      assert.deepEqual(f?.double, ['A', 'B']);
+      assert.ok(!layoutChart(f as Fabric).symbols.includes('p'), b.id);
+      assert.doesNotMatch(p.notes ?? '', /point mousse|côtes /i);
+    }
+    for (const lang of ['fr', 'en'] as const) {
+      const p = made(b.id);
+      const r = readText(writeText(p, lang), lang);
+      assert.deepEqual(r.diagnostics, [], `${b.id} ${lang}`);
+      assert.deepEqual([r.pattern?.pieces[0]?.double, r.pattern?.pieces[0]?.yarn, r.pattern?.pieces[0]?.castOn], ['B', 'A', p.pieces[0]?.castOn]);
+    }
+  }
+  assert.throws(() => made('raglan'), /pas de tricot double/);
+  assert.ok(BORDERS.has('rib'));
+  const flat = newPattern('Carré', 20, 10, 'flat', undefined, '#3f6f8f');
+  assert.deepEqual([parsePattern(flat).diagnostics, flat.pieces[0]?.double], [[], 'B']);
+});
+
+test('le second fil doit exister, et le fil principal etre nomme', () => {
+  const p = made('scarf');
+  const codes = (q: unknown): string[] => parsePattern(q).diagnostics.map((d) => d.code);
+  assert.deepEqual(codes({ ...p, pieces: p.pieces.map((x) => ({ ...x, double: 'Z' })) }), ['unknown-yarn']);
+  assert.deepEqual(codes({ ...p, pieces: p.pieces.map(({ yarn: _, ...x }) => x) }), ['double-yarn']);
+});
+
+test('chaque maille prend des deux fils, rien ne flotte', () => {
+  const { fabrics } = posed(newPattern('Carré', 20, 10, 'flat', undefined, '#3f6f8f'), ELL);
+  const n = stitchesByYarn(fabrics);
+  assert.equal(n.get('A'), 20 * 11); // montage compris
+  assert.equal(n.get('B'), 20 * 11);
+  assert.equal(floatsByYarn(fabrics, 100).size, 0);
+});
+
+test('pose : une piece double garde ses deux fils ; trois couleurs refusees ; cotes signalees', () => {
+  const p = newPattern('Carré', 20, 10, 'flat', undefined, '#3f6f8f');
+  const { pattern, notes } = posed(p, ELL);
+  assert.deepEqual([Object.keys(pattern.yarns ?? {}), notes], [['A', 'B'], []]);
+  const three: Motif = { ...ELL, colors: [...ELL.colors, '#00aa00'], cells: [1, 2, 1, 1, 0, 0, 1, 0, 0] };
+  assert.throws(() => posed(p, three), /deux couleurs seulement/);
+  // une autre couleur ailleurs dans la piece
+  const { pattern: more, key } = addYarn(p, '#00aa00');
+  const [f] = knitPattern(more) as [Fabric];
+  const green = recolorStitches(more, f, new Set([f.rows[8]?.nodes[4] as number]), key);
+  assert.throws(() => posed(green, ELL), /en a déjà d'autres/);
+  // piece simple a cotes : elle devient double, le motif donne les fils
+  const hat = posed(made('hat', PLAIN), ELL, { ...HOW, first: 20 });
+  assert.deepEqual([hat.pattern.pieces[0]?.double, hat.pattern.yarns?.['B']?.color], ['B', '#c03030']);
+  assert.match(hat.notes.join(' '), /Les côtes et les mailles envers restent/);
+  const back = makeSingle(hat.pattern, 0);
+  assert.deepEqual([back.pieces[0]?.double, back.pieces[0]?.castOn, back.notes], [undefined, made('hat', PLAIN).pieces[0]?.castOn, made('hat', PLAIN).notes]);
+});
+
+test('dos : en miroir, couleurs echangees, diminutions penchees de l\'autre cote', () => {
+  const { fabrics: [f], pattern } = posed(newPattern('Carré', 7, 6, 'flat', undefined, '#3f6f8f'), ELL);
+  const front = layoutChart(f as Fabric);
+  const back = backChart(front);
+  const seen = (c: typeof front, yarns: Pattern['yarns']): string[] => c.rows.map((r) => r.cells.map((x) => (x.kind === 'stitch' && yarns?.[x.yarn ?? 'A']?.color === '#3f6f8f' ? 'x' : '.')).join(''));
+  assert.deepEqual(seen(front, pattern.yarns).slice(2, 5), ['xxx....', 'x......', 'x......']);
+  assert.deepEqual(seen(back, backYarns(pattern.yarns, ['A', 'B'])).slice(2, 5), ['xxxx...', 'xxxxxx.', 'xxxxxx.']);
+  assert.deepEqual([front.rows[0]?.side, back.rows[0]?.side], ['RS', 'WS']);
+  assert.deepEqual(backChart(back), front);
+  const hat = layoutChart(knitPattern(made('hat'))[0] as Fabric);
+  assert.deepEqual([hat.symbols, backChart(hat).symbols], [['k', 'k2tog'], ['k', 'ssk']]);
+  assert.deepEqual([behind(['A', 'B']), behind(['A', 'B'], 'B')], ['B', 'A']);
+});
+
+test('suivi : la paire detaillee, dans l\'ordre ou elle se presente', () => {
+  const { fabrics: [f], pattern } = posed(newPattern('Carré', 20, 10, 'flat', undefined, '#3f6f8f'), ELL);
+  const lines = (g: Fabric, p: Pattern, row: number): string[] => pairLines(g, g.rows[row - 1] as RowRecord, p).slice(1);
+  const edge = 'Première et dernière paire : leurs 2 mailles ensemble, avec les deux fils.';
+  assert.deepEqual(lines(f as Fabric, pattern, 1), ['Maille en fil principal : 1 m. end. en fil principal, 1 m. env. en second fil.', edge]);
+  // rang envers : il commence a gauche, par le motif, et la maille du dos passe la premiere
+  assert.deepEqual(lines(f as Fabric, pattern, 4), ['Maille en second fil : 1 m. end. en fil principal, 1 m. env. en second fil.',
+    'Maille en fil principal : 1 m. end. en second fil, 1 m. env. en fil principal.', edge]);
+  const hat = made('hat');
+  const [g] = knitPattern(hat) as [Fabric];
+  const crown = lines(g, hat, g.rows.length).join(' ');
+  assert.match(crown, /mettre côte à côte les mailles de chaque face, puis 2 m\. ens\. end\. en fil principal, 2 m\. ens\. env\. en second fil/);
+  assert.doesNotMatch(crown, /Première et dernière/);
+  const scarf = made('scarf');
+  const [h] = knitPattern(scarf) as [Fabric];
+  assert.match(lines(h, scarf, h.rows.length).join(' '), /^Rabattre : /);
+  assert.deepEqual(pairLines({ ...h, double: undefined } as never, h.rows[0] as RowRecord, scarf), []);
+});

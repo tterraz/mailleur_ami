@@ -9,7 +9,7 @@ import { BACKING, Relaxation, THICKNESS, backing, buildMesh, drawYarn, groups, m
 import type { Drawing, Point, Strand } from '../render/index.ts';
 import { h } from './dom.ts';
 import { pinch } from './pinch.ts';
-import { choosesByTouch, currentChart, currentFabric, solid } from './store.ts';
+import { choosesByTouch, currentChart, currentFabric, seesBack, shownYarns, solid } from './store.ts';
 import type { State, Store } from './store.ts';
 
 const SCALE_MIN = 1.5;
@@ -240,7 +240,7 @@ export class FabricView {
       return;
     }
     const o = this.origin(picture.drawing);
-    const now: Painted = { picture, scale: s.scale, selection: s.selection, yarns: s.doc.pattern?.yarns, width, height, ratio, o,
+    const now: Painted = { picture, scale: s.scale, selection: s.selection, yarns: s.doc.pattern?.yarns, back: seesBack(s), width, height, ratio, o,
       ...(this.drag?.moved ? { drag: this.drag.to } : {}) };
     const strips = this.scrolled(c, now) ?? [{ x: 0, y: 0, width, height }];
     this.painted = now;
@@ -250,7 +250,7 @@ export class FabricView {
   /** Vue seulement defilee : l'image est deplacee ; rend les bandes decouvertes, seules a peindre. */
   private scrolled(c: CanvasRenderingContext2D, now: Painted): Box[] | undefined {
     const old = this.painted;
-    if (!old || old.drag || now.drag || (['picture', 'scale', 'selection', 'yarns', 'width', 'height', 'ratio'] as const).some((k) => old[k] !== now[k])) return undefined;
+    if (!old || old.drag || now.drag || (['picture', 'scale', 'selection', 'yarns', 'back', 'width', 'height', 'ratio'] as const).some((k) => old[k] !== now[k])) return undefined;
     const [dx, dy] = [now.o.x - old.o.x, now.o.y - old.o.y];
     const { width, height, ratio } = now;
     const whole = (v: number): boolean => Math.abs(v * ratio - Math.round(v * ratio)) < 1e-3;
@@ -274,9 +274,11 @@ export class FabricView {
     c.rect(r.x, r.y, r.width, r.height);
     c.clip();
     c.clearRect(r.x, r.y, r.width, r.height);
-    // Unites du dessin : largeurs de maille, y vers le haut
-    c.setTransform(ratio * scale, 0, 0, -ratio * scale, ratio * o.x, ratio * (o.y + d.height * scale));
-    const view = { x0: (r.x - o.x) / scale, x1: (r.x + r.width - o.x) / scale,
+    // Unites du dessin : largeurs de maille, y vers le haut ; le dos est en miroir
+    const back = seesBack(s);
+    c.setTransform((back ? -1 : 1) * ratio * scale, 0, 0, -ratio * scale, ratio * (o.x + (back ? d.width * scale : 0)), ratio * (o.y + d.height * scale));
+    const [a, b] = [(r.x - o.x) / scale, (r.x + r.width - o.x) / scale];
+    const view = { x0: back ? d.width - b : a, x1: back ? d.width - a : b,
       y0: d.height - (r.y + r.height - o.y) / scale, y1: d.height - (r.y - o.y) / scale };
     if (scale < STRANDS) this.paintSmall(c, d, view, s);
     else this.paintStrands(c, picture, view, s);
@@ -291,6 +293,7 @@ export class FabricView {
   }
 
   private paintStrands(c: CanvasRenderingContext2D, picture: Picture, view: View, s: State): void {
+    const yarns = shownYarns(s);
     const keys: string[] = [];
     for (let i = Math.floor((view.x0 - REACH) / TILE); i <= (view.x1 + REACH) / TILE; i++) {
       for (let j = Math.floor((view.y0 - REACH) / TILE); j <= (view.y1 + REACH) / TILE; j++) keys.push(`${i} ${j}`);
@@ -298,7 +301,7 @@ export class FabricView {
     this.paintBacking(c, picture.drawing, view, s);
     for (const { layer, yarn, tiles: all } of picture.strands) {
       const paths = keys.map((k) => all.get(k)).filter((p) => p !== undefined);
-      for (const pen of pens(yarnColor(s.doc.pattern?.yarns, yarn), layer, s.scale >= DETAIL)) {
+      for (const pen of pens(yarnColor(yarns, yarn), layer, s.scale >= DETAIL)) {
         c.strokeStyle = pen.color;
         c.lineWidth = pen.width;
         c.lineCap = pen.round ? 'round' : 'butt';
@@ -311,6 +314,7 @@ export class FabricView {
 
   /** Fond sombre entre les brins ; les jours et les boucles ouvertes restent clairs. */
   private paintBacking(c: CanvasRenderingContext2D, d: Drawing, view: View, s: State): void {
+    const yarns = shownYarns(s);
     const paths = new Map<string | undefined, Path2D>();
     for (const t of d.spots) {
       if (t.open || !inside(view, t.x1, t.y1)) continue;
@@ -322,17 +326,18 @@ export class FabricView {
     c.lineCap = 'butt';
     c.lineWidth = BACKING;
     for (const [yarn, p] of paths) {
-      c.strokeStyle = backing(yarnColor(s.doc.pattern?.yarns, yarn));
+      c.strokeStyle = backing(yarnColor(yarns, yarn));
       c.stroke(p);
     }
   }
 
   /** De loin : un trait par maille, plus sombre pour une maille envers. */
   private paintSmall(c: CanvasRenderingContext2D, d: Drawing, view: View, s: State): void {
+    const yarns = shownYarns(s);
     const paths = new Map<string, Path2D>();
     for (const t of d.spots) {
       if (!inside(view, t.x1, t.y1)) continue;
-      const color = yarnColor(s.doc.pattern?.yarns, t.yarn);
+      const color = yarnColor(yarns, t.yarn);
       const shade = t.purl ? mix(color, 0, 0.16) : color;
       let p = paths.get(shade);
       if (!p) paths.set(shade, (p = new Path2D()));
@@ -378,7 +383,7 @@ export class FabricView {
     const { scale } = this.store.state;
     const { host } = this;
     const o = this.origin(d);
-    const at = d.spots.filter((t) => sel.nodes.has(t.node)).map((t) => ({ x: o.x + t.x1 * scale, y: o.y + (d.height - t.y1) * scale }));
+    const at = d.spots.filter((t) => sel.nodes.has(t.node)).map((t) => ({ x: o.x + (seesBack(this.store.state) ? d.width - t.x1 : t.x1) * scale, y: o.y + (d.height - t.y1) * scale }));
     const first = at[0];
     if (!first || at.some(({ x, y }) => x > 0 && x < host.clientWidth && y > 0 && y < host.clientHeight)) return;
     host.scrollBy({ left: first.x - host.clientWidth / 2, top: first.y - host.clientHeight / 2 });
@@ -391,7 +396,8 @@ export class FabricView {
     const box = this.host.getBoundingClientRect();
     const o = this.origin(d);
     const { scale } = this.store.state;
-    return { x: (e.clientX - box.left - o.x) / scale, y: d.height - (e.clientY - box.top - o.y) / scale };
+    const x = (e.clientX - box.left - o.x) / scale;
+    return { x: seesBack(this.store.state) ? d.width - x : x, y: d.height - (e.clientY - box.top - o.y) / scale };
   }
 
   /** Le montage ne se choisit pas, comme sur le diagramme. */
@@ -454,6 +460,7 @@ interface Painted {
   scale: number;
   selection: Selection;
   yarns: Pattern['yarns'];
+  back: boolean;
   width: number;
   height: number;
   ratio: number;

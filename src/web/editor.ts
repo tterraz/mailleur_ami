@@ -1,11 +1,11 @@
 // Commandes d'edition : chacune part de la selection, change le patron et entre dans l'historique ; un refus est dit
 // dans la ligne d'etat.
 
-import { currentPiece } from './store.ts';
+import { currentPiece, seesBack } from './store.ts';
 import type { State, Store } from './store.ts';
 import { dyeYarn, withPattern } from '../app/index.ts';
 import { placeAll } from '../motif/index.ts';
-import type { Motif, PiecePlan } from '../motif/index.ts';
+import type { Motif, PiecePlan, Technique } from '../motif/index.ts';
 import { EditRefused, addYarn, applyEdit, copyBlock, detach, duplicateStitches, pasteBlock, recolorStitches, removeRows, removeStitches,
   repeatAcross, repeatRows, replaceStitches, wholeRows } from '../edit/index.ts';
 import type { ApplyOptions, Clip, Edit } from '../edit/index.ts';
@@ -95,12 +95,12 @@ export class Editor {
   }
 
   /** Pose un motif sur une piece, qui est alors montree, ou sur plusieurs ; rend la raison d'un refus. */
-  place(plans: readonly PiecePlan[], m: Motif, notes: readonly string[], intarsia: boolean): string | undefined {
+  place(plans: readonly PiecePlan[], m: Motif, notes: readonly string[], technique: Technique): string | undefined {
     const { doc } = this.store.state;
     if (!doc.pattern) return 'Aucun patron ouvert.';
     try {
       // Les points ne changent pas : rien a refuser, et la selection tombe
-      const r = applyEdit(doc.pattern, doc.fabrics, plans[0]?.piece ?? 0, new Set(), (p) => placeAll(p, doc.fabrics, m, plans, intarsia), ROWS);
+      const r = applyEdit(doc.pattern, doc.fabrics, plans[0]?.piece ?? 0, new Set(), (p) => placeAll(p, doc.fabrics, m, plans, technique), ROWS);
       const only = plans.length === 1 ? plans[0]?.piece : undefined;
       if (only !== undefined && only !== this.store.state.piece) this.store.set({ piece: only, selection: { nodes: new Set() } });
       this.store.commit(withPattern(doc, r.pattern, r), new Set());
@@ -135,6 +135,7 @@ export class Editor {
 
   private apply(edit: Edit, opts: ApplyOptions, same = 'Rien à changer.'): void {
     this.attempt((s) => {
+      if (seesBack(s)) throw new EditRefused('Le dos se regarde seulement : revenir à l\'avant (bouton « Dos ») pour modifier.');
       const { pattern } = this.current(s);
       const r = applyEdit(pattern, s.doc.fabrics, s.piece, s.selection.nodes, edit, opts);
       if (JSON.stringify(r.pattern) === JSON.stringify(pattern)) {

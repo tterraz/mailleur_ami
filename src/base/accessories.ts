@@ -12,6 +12,7 @@ const SECTIONS = 8;
 
 export const HAT: Base = {
   id: 'hat',
+  reversible: true,
   title: 'Bonnet',
   family: 'Accessoires',
   ribbed: true,
@@ -77,6 +78,7 @@ const RIB_BOTH = { key: 'rib', label: 'Côtes en bas et en haut', min: 0, max: 2
 
 export const COWL: Base = {
   id: 'cowl',
+  reversible: true,
   title: 'Tour de cou',
   family: 'Accessoires',
   ribbed: true,
@@ -95,6 +97,7 @@ export const COWL: Base = {
 
 export const HEADBAND: Base = {
   id: 'headband',
+  reversible: true,
   title: 'Bandeau',
   family: 'Accessoires',
   ribbed: true,
@@ -109,7 +112,8 @@ export const HEADBAND: Base = {
 };
 
 /** Rectangle borde de point mousse. */
-function bordered(name: string, v: Record<string, number>, edge: { sts: number; rows: number }, g: Gauge, style: Style): Made {
+function bordered(name: string, v: Record<string, number>, border: { sts: number; rows: number }, g: Gauge, style: Style): Made {
+  const edge = style.double === undefined ? border : { sts: 0, rows: 0 }; // le tricot double ne roule pas
   const wanted = stitches(g, v['width'] as number) - 2 * edge.sts;
   const total = rowsIn(g, v['length'] as number, 2);
   need(wanted >= motifWidth(style.texture) && wanted > 0 && total > 2 * edge.rows, `${name} : trop petite pour sa bordure.`);
@@ -124,7 +128,7 @@ function bordered(name: string, v: Record<string, number>, edge: { sts: number; 
   return {
     pieces: [{ name, construction: 'flat', castOn: { n }, rows: work.blocks }],
     facts: [`Dimensions finies : largeur ${width(g, n)} ; longueur ${height(g, total)}.`,
-      `Bordure au point mousse : ${edge.sts} mailles et ${edge.rows} rangs.`],
+      ...(style.double === undefined ? [`Bordure au point mousse : ${edge.sts} mailles et ${edge.rows} rangs.`] : [])],
   };
 }
 
@@ -135,6 +139,7 @@ const SIDES = [
 
 export const SCARF: Base = {
   id: 'scarf',
+  reversible: true,
   title: 'Écharpe',
   family: 'Accessoires',
   ribbed: false,
@@ -149,6 +154,7 @@ export const SCARF: Base = {
 
 export const BLANKET: Base = {
   id: 'blanket',
+  reversible: true,
   title: 'Couverture',
   family: 'Châles et couvertures',
   ribbed: false,

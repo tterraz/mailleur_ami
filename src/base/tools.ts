@@ -51,6 +51,8 @@ export interface Base {
   variants?: Variant[];
   /** Faux pour un ouvrage sans cotes. */
   ribbed: boolean;
+  /** Se propose aussi en tricot double. */
+  reversible?: true;
   build(v: Values, g: Gauge, style: Style): Made;
 }
 

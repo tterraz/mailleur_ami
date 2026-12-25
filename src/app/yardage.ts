@@ -1,7 +1,7 @@
 // Longueur de fil d'un ouvrage : estimation d'apres le nombre de mailles et l'echantillon.
 
 import { MAIN_YARN } from '../edit/index.ts';
-import { PASSED, rowsPer10, stitchesPer10 } from '../model/index.ts';
+import { PASSED, behind, rowsPer10, stitchesPer10 } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
 import { rowStretch } from '../render/index.ts';
 
@@ -20,7 +20,11 @@ const FREE: ReadonlySet<string> = new Set(['take', 'hold', 'waste']);
 export function stitchesByYarn(fabrics: readonly Fabric[], times?: readonly number[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const [i, f] of fabrics.entries()) {
-    const add = (yarn = MAIN_YARN): void => void out.set(yarn, (out.get(yarn) ?? 0) + (times?.[i] ?? 1));
+    const one = (yarn: string): void => void out.set(yarn, (out.get(yarn) ?? 0) + (times?.[i] ?? 1));
+    const add = (yarn = MAIN_YARN): void => {
+      one(yarn);
+      if (f.double) one(behind(f.double, yarn));
+    };
     for (const n of f.nodes) {
       if (FREE.has(n.st)) continue;
       for (const id of n.outputs) if (f.loops[id]?.kind !== 'slip') add(f.loops[id]?.yarn);
@@ -35,6 +39,7 @@ export function stitchesByYarn(fabrics: readonly Fabric[], times?: readonly numb
 export function floatsByYarn(fabrics: readonly Fabric[], most: number, times?: readonly number[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const [at, f] of fabrics.entries()) {
+    if (f.double) continue; // entre les deux epaisseurs, rien ne flotte
     const limit = f.intarsia ? PASSED : most;
     for (const r of f.rows) {
       const seen = new Map<string, number>(); // derniere maille de chaque fil

@@ -2,6 +2,7 @@ export * from './apply.ts';
 export * from './clipboard.ts';
 export * from './create.ts';
 export * from './detach.ts';
+export * from './double.ts';
 export * from './paint.ts';
 export * from './refused.ts';
 export * from './rows.ts';

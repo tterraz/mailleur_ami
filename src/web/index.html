@@ -84,7 +84,10 @@
     <label>Ouvrage <select name="base"></select></label>
     <label>Titre <input name="title" placeholder="Sans titre"></label>
     <div id="create-choices">
-      <label>Point <select name="texture"></select></label>
+      <label id="create-double" title="Double : deux épaisseurs tricotées ensemble, le dos dans les couleurs inversées ; tout en jersey, sans côtes ni bordure">Tricot <select name="layers"><option value="">simple</option>
+        <option value="double">double, réversible</option></select></label>
+      <label id="create-second">Couleur du second fil <input name="double-color" type="color" value="#3f6f8f"></label>
+      <label id="create-texture">Point <select name="texture"></select></label>
       <fieldset id="create-plain">
         <label>Mailles <input name="stitches" type="number" min="1" max="1000" value="24" required></label>
         <label>Rangs <input name="rows" type="number" min="1" max="2000" value="12" required></label>
@@ -93,7 +96,7 @@
       </fieldset>
       <fieldset id="create-base" hidden disabled>
         <label id="create-rib">Côtes <select name="rib"></select></label>
-        <label>Rayures <select name="stripes"><option value="">aucune</option><option value="2">deux fils</option></select></label>
+        <label id="create-stripes">Rayures <select name="stripes"><option value="">aucune</option><option value="2">deux fils</option></select></label>
         <label class="striped">Rangs par bande <input name="stripe-rows" type="number" min="1" max="200" value="4" required></label>
         <label class="striped">Couleur des rayures <input name="stripe-color" type="color" value="#3f6f8f"></label>
         <p class="hint">Échantillon, pour 10 cm</p>
@@ -152,8 +155,8 @@
         <label>Pièce <select name="piece"></select></label>
         <label>Pose <select name="layout"><option value="once">une fois</option><option value="band">frise, un seul tour</option>
           <option value="all">partout</option><option value="selection">dans la sélection</option></select></label>
-        <label title="Jacquard : les fils passent derrière. Intarsia : une pelote par plage de couleur. Vaut pour toutes les couleurs de la pièce.">Technique <select name="technique"><option value="stranded">jacquard</option>
-          <option value="intarsia">intarsia</option></select></label>
+        <label title="Jacquard : les fils passent derrière. Intarsia : une pelote par plage de couleur. Tricot double : deux épaisseurs, le dos en couleurs inversées. Vaut pour toutes les couleurs de la pièce.">Technique <select name="technique"><option value="stranded">jacquard</option>
+          <option value="intarsia">intarsia</option><option value="double">tricot double</option></select></label>
         <label title="Rangs laissés unis entre les côtes et le motif">Unis après les côtes <input name="gap" type="number" min="0" max="500" value="0" required></label>
         <label>Du rang <input name="first" type="number" min="1" required></label>
         <label>Au rang <input name="last" type="number" min="1" required></label>

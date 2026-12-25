@@ -5,8 +5,8 @@ import { layoutChart } from '../src/chart/index.ts';
 import { applyEdit } from '../src/edit/index.ts';
 import { FORMAT, VERSION, bobbins, knitPattern, parsePattern, rowStrands, strands } from '../src/model/index.ts';
 import type { Pattern } from '../src/model/index.ts';
-import { blank, intarsiaNotes, placeAll, planMotif } from '../src/motif/index.ts';
-import type { Placing } from '../src/motif/index.ts';
+import { blank, placeAll, planMotif, techniqueNotes } from '../src/motif/index.ts';
+import type { Placing, Technique } from '../src/motif/index.ts';
 import { readText, writeText } from '../src/text/index.ts';
 import { bobbinNeeds, bobbinsOfRow } from '../src/web/yarn_text.ts';
 
@@ -17,12 +17,12 @@ const swatch = (construction: 'flat' | 'round'): Pattern => ({ format: FORMAT, v
 const SQUARE = { ...blank('carré', 10, 4, ['#ffffff', '#c03030']), cells: Array.from({ length: 40 }, () => 1) };
 const HOW: Placing = { layout: 'once', first: 5, last: 5, align: 'centre', edge: 0, complete: false };
 
-function placed(construction: 'flat' | 'round', intarsia: boolean) {
+function placed(construction: 'flat' | 'round', technique: Technique) {
   const p = swatch(construction);
   const fabrics = knitPattern(p);
   const charts = fabrics.map((f) => layoutChart(f));
   const plans = [{ piece: 0, plan: planMotif(charts[0] as (typeof charts)[0], SQUARE, HOW, new Set()) }];
-  return { notes: intarsiaNotes(charts, plans), ...applyEdit(p, fabrics, 0, new Set(), (q) => placeAll(q, fabrics, SQUARE, plans, intarsia), { keep: 'none', strict: false }) };
+  return { notes: techniqueNotes(charts, plans, technique), ...applyEdit(p, fabrics, 0, new Set(), (q) => placeAll(q, fabrics, SQUARE, plans, technique), { keep: 'none', strict: false }) };
 }
 
 test('pelotes d\'un rang : une par plage, sauf si le fil passe derriere trois mailles au plus', () => {
@@ -34,7 +34,7 @@ test('pelotes d\'un rang : une par plage, sauf si le fil passe derriere trois ma
 });
 
 test('motif pose en intarsia : pelotes comptees, aucun fil derriere, moins de fil qu\'en jacquard', () => {
-  const [one, two] = [placed('flat', true), placed('flat', false)];
+  const [one, two] = [placed('flat', 'intarsia'), placed('flat', 'stranded')];
   assert.deepEqual([one.pattern.pieces[0]?.intarsia, two.pattern.pieces[0]?.intarsia], [true, undefined]);
   assert.deepEqual(parsePattern(one.pattern).diagnostics, []);
   assert.deepEqual(one.notes, ["Intarsia : jusqu'à 3 pelotes à la fois (rang 5)."]);
@@ -52,11 +52,11 @@ test('motif pose en intarsia : pelotes comptees, aucun fil derriere, moins de fi
 });
 
 test('intarsia en rond : signale', () => {
-  assert.match(placed('round', true).notes.join(' '), /se tricote à plat/);
+  assert.match(placed('round', 'intarsia').notes.join(' '), /se tricote à plat/);
 });
 
 test('intarsia : ecrit et relu dans les deux langues ; une pose en jacquard l\'enleve', () => {
-  const { pattern, fabrics } = placed('flat', true);
+  const { pattern, fabrics } = placed('flat', 'intarsia');
   for (const lang of ['fr', 'en'] as const) {
     const text = writeText(pattern, lang);
     assert.match(text, lang === 'fr' ? /^Couleurs en intarsia\.$/m : /^Colours worked in intarsia\.$/m);

@@ -24,7 +24,7 @@ import { PhraseBook } from './phrase_book.ts';
 import { PICTURE, fillPrint } from './print.ts';
 import { SheetDialog } from './sheet_dialog.ts';
 import { SideView } from './side_view.ts';
-import { Store, solid, solids, standOf } from './store.ts';
+import { Store, currentFabric, solid, solids, standOf } from './store.ts';
 import { KindMenu } from './kind_menu.ts';
 import type { PdfFile, State } from './store.ts';
 import { TextView } from './text_view.ts';
@@ -52,7 +52,7 @@ const [latest] = library.all;
 const last = latest && openSaved(latest.doc, book.all, latest.id);
 const store = new Store({
   doc: last ?? blank(),
-  piece: last && latest.piece < last.fabrics.length ? latest.piece : 0, lang: 'fr', text: 'pattern', pdf: null, view: 'chart', volume: true, worn: true, choosing: false, cell: CELL_USUAL, scale: CELL_USUAL, selection: EMPTY, origin: 'panel',
+  piece: last && latest.piece < last.fabrics.length ? latest.piece : 0, lang: 'fr', text: 'pattern', pdf: null, view: 'chart', volume: true, worn: true, choosing: false, back: false, cell: CELL_USUAL, scale: CELL_USUAL, selection: EMPTY, origin: 'panel',
   works: { ...earlier, ...latest?.progress }, follow: wasFollowing(),
 });
 
@@ -85,12 +85,19 @@ const worn = tool('Porté', 'L\'ouvrage tel qu\'il se porte, ou étalé à plat 
 const choosing = tool('Sélectionner', 'Glisser choisit les mailles d\'un rectangle ; en 3D, Maj + glisser fait alors tourner', () => store.set({ choosing: !store.state.choosing }));
 const byTouch = tool('Sélectionner', 'Glisser le doigt choisit un rectangle de cases ; deux doigts déplacent et agrandissent', () => store.set({ choosing: !store.state.choosing }));
 byTouch.classList.add('by-touch');
-byId('chart-tools').append(byTouch);
+const backs = [0, 1].map(() => tool('Dos', 'Tricot double : montrer l\'autre face, en couleurs inversées', () => store.set({ back: !store.state.back })));
+byId('chart-tools').append(byTouch, backs[0] as HTMLElement);
 byId('fabric-tools').append(tool('−', 'Réduire', () => knitted().zoom(1 / 1.3)), tool('+', 'Agrandir', () => knitted().zoom(1.3)),
-  tool('Recadrer', 'Voir toute la pièce', () => knitted().fit()), choosing, worn, new KindMenu(store).select);
+  tool('Recadrer', 'Voir toute la pièce', () => knitted().fit()), choosing, backs[1] as HTMLElement, worn, new KindMenu(store).select);
 store.subscribe((s) => {
   worn.hidden = !s.volume || !standOf(s);
   worn.classList.toggle('on', s.worn);
+  for (const b of backs) {
+    b.hidden = !currentFabric(s)?.double;
+    b.classList.toggle('on', s.back);
+    b.setAttribute('aria-pressed', String(s.back));
+  }
+  if (solid(s)) (backs[1] as HTMLElement).hidden = true;
   for (const b of [choosing, byTouch]) {
     b.classList.toggle('on', s.choosing);
     b.setAttribute('aria-pressed', String(s.choosing));
@@ -98,7 +105,7 @@ store.subscribe((s) => {
   byId('views').classList.toggle('choosing', s.choosing);
 });
 const editor = new Editor(store, say);
-const motifs = new MotifDialog(store, (plans, m, notes, intarsia) => editor.place(plans, m, notes, intarsia));
+const motifs = new MotifDialog(store, (plans, m, notes, technique) => editor.place(plans, m, notes, technique));
 byId('jacquard').onclick = () => motifs.open();
 const sheet = new SheetDialog(store, say);
 new ToolsView(store, editor, byId('tools'), { host: byId('jacquard-tools'), open: () => motifs.open(), take: () => {

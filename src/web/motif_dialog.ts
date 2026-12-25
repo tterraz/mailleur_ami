@@ -388,14 +388,14 @@ export class MotifDialog {
     const { motif } = this;
     if (!motif) return;
     const limit = this.limit.valueAsNumber || FLOAT;
-    const { intarsia } = this.panel;
-    const floats = intarsia || isBlank(motif) ? [] : longFloats(motif, limit, this.repeated);
+    const free = this.panel.technique !== 'stranded'; // pas de fil derriere
+    const floats = free || isBlank(motif) ? [] : longFloats(motif, limit, this.repeated);
     this.grid.draw(motif, this.ratio, this.marking.checked ? floats : []);
     const knit = byId('motif-knit') as HTMLCanvasElement;
     drawKnit(knit, motif, this.ratio, knit.parentElement?.clientWidth ?? 260, KNIT);
     const longest = Math.max(0, ...floats.map((f) => f.length));
     const rows = new Set(floats.map((f) => f.y)).size;
-    const many = intarsia ? [] : rowColors(motif).flatMap((c, y) => (c.length > 2 ? [y + 1] : []));
+    const many = free ? [] : rowColors(motif).flatMap((c, y) => (c.length > 2 ? [y + 1] : []));
     byId('motif-floats').textContent = [this.message, this.shelf.kept ? '' : 'Ce navigateur ne garde pas les motifs : les exporter avant de quitter la page.',
       floats.length === 0 ? '' : `Fil flottant sur plus de ${limit} m. dans ${rows} rang${rows > 1 ? 's' : ''} (jusqu'à ${longest} m.) : à croiser en route.`,
       many.length === 0 ? '' : `Plus de deux couleurs dans ${many.length === 1 ? `le rang ${many[0]}` : `${many.length} rangs`}.`,

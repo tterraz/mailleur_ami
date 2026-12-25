@@ -32,6 +32,7 @@ const WORDS = {
     castOn: (n: number) => `CO ${n} ${n === 1 ? 'st' : 'sts'}`, join: ' and join in the round', cord: ', as i-cord',
     start: (round: boolean, cord: boolean) => (cord ? 'Start as i-cord: ' : round ? 'Start in the round: ' : 'Start: '), beside: 'Beside: ', between: '; ',
     cut: 'Steek cut at start of round.', intarsia: 'Colours worked in intarsia.',
+    double: (y: string) => `Double knitting with ${y}: each stitch is a pair, one stitch per face, the back one in the other yarn.`,
     mainYarn: (y: string) => `Main yarn: ${y}.`, yarn: 'Yarn',
   },
   fr: {
@@ -43,6 +44,7 @@ const WORDS = {
     castOn: (n: number) => `Monter ${n} m.`, join: ' et fermer en rond', cord: ', en i-cord',
     start: (round: boolean, cord: boolean) => (cord ? 'Départ en i-cord : ' : round ? 'Départ en rond : ' : 'Départ : '), beside: 'À côté : ', between: ' ; ',
     cut: 'Tricot coupé au début du tour.', intarsia: 'Couleurs en intarsia.',
+    double: (y: string) => `Tricot double avec ${y} : chaque maille est une paire, une maille par face, celle du dos dans l'autre fil.`,
     mainYarn: (y: string) => `Fil principal : ${y}.`, yarn: 'Fil',
   },
 };
@@ -209,6 +211,7 @@ class PieceWriter {
     if (p.beside) taken(w.beside, 'beside', p.beside);
     if (p.cut) this.lines.push([{ text: w.cut, path: [...this.path, 'cut'] }]);
     if (p.intarsia) this.lines.push([{ text: w.intarsia, path: [...this.path, 'intarsia'] }]);
+    if (p.double !== undefined) this.lines.push([{ text: w.double(p.double), path: [...this.path, 'double'] }]);
     if (p.yarn !== undefined) this.lines.push([{ text: w.mainYarn(p.yarn), path: [...this.path, 'yarn'] }]);
     this.blocks(p.rows, [...this.path, 'rows']);
     return this.lines;

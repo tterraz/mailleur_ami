@@ -48,6 +48,7 @@ Un patron est un fichier JSON :
   `doc/ASSEMBLAGE.md`, comme `cut` et les assemblages `joins`), `beside` (mailles d'un bord tricotées une à une avec
   la pièce) et `cord` (i-cord : en rond, mais avec deux bords), voir `doc/ASSEMBLAGE.md`, `intarsia` (couleurs en
   intarsia plutôt qu'en jacquard, « Couleurs en intarsia. » dans le texte ; `src/model/intarsia.ts`),
+  `double` (tricot double, réversible : nom de l'autre fil, `doc/MOTIFS.md` ; « Tricot double avec B. »),
   `firstSide` (à plat : côté du premier rang, endroit par défaut), `yarn` (fil par défaut), `rows`.
 - **Rang** `{"row": [...]}` : `side` annoncé (`RS` endroit, `WS` envers ; comparé au calcul), `turn` (rang
   raccourci : on tourne avant la fin), `count` (mailles annoncées en fin de rang ; comparées au calcul),
@@ -110,4 +111,4 @@ que la conséquence.
 ## Hors de T1
 
 Tailles multiples `68 (72-76)` (T2 si utiles), repères, rangs raccourcis à enroulement (w&t, maille double) comme
-points, brioche et double face (écartés en v1, D2).
+points et brioche (écartés en v1, D2).

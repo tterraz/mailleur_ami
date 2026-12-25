@@ -45,6 +45,8 @@ export interface Piece {
   cut?: boolean;
   /** Couleurs en intarsia : une pelote par plage, pas de fil derriere. Sans ce mot, jacquard a fils flottants. */
   intarsia?: boolean;
+  /** Tricot double, reversible : l'autre fil. Une maille du patron vaut alors une paire (`double.ts`) ; `yarn` doit etre donne. */
+  double?: string;
   /** A plat : cote du premier rang apres le montage (endroit par defaut). */
   firstSide?: Side;
   yarn?: string;

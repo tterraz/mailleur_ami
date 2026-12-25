@@ -3,7 +3,9 @@
 
 import { EMPTY, carry, moveTo, nextCopy } from '../app/index.ts';
 import type { PatternDocument, Selection, Wear, Works } from '../app/index.ts';
+import { backChart } from '../chart/index.ts';
 import type { Chart } from '../chart/index.ts';
+import { backYarns } from '../model/index.ts';
 import type { Fabric, Pattern, Piece } from '../model/index.ts';
 import { garments } from '../render/index.ts';
 import type { Garment, Stand } from '../render/index.ts';
@@ -39,6 +41,8 @@ export interface State {
   worn: boolean;
   /** Glisser choisit les mailles d'un rectangle, au doigt aussi (`choosesByTouch`) ; en volume, a la souris de meme. */
   choosing: boolean;
+  /** Dos d'une piece en tricot double (`seesBack`). */
+  back: boolean;
   /** Cote d'une case du diagramme, en pixels. */
   cell: number;
   /** Largeur d'une maille du tricot dessine, en pixels. */
@@ -230,4 +234,23 @@ export function currentPiece(s: State): Piece | undefined {
 
 export function currentChart(s: State, piece = s.piece): Chart | undefined {
   return s.doc.charts[piece];
+}
+
+/** Les vues montrent le dos : il se regarde, les modifications se font sur l'avant. */
+export const seesBack = (s: State): boolean => s.back && currentFabric(s)?.double !== undefined;
+
+const backCharts = new WeakMap<Chart, Chart>();
+/** Diagramme de la face montree. */
+export function shownChart(s: State): Chart | undefined {
+  const chart = currentChart(s);
+  if (!chart || !seesBack(s)) return chart;
+  let back = backCharts.get(chart);
+  if (!back) backCharts.set(chart, (back = backChart(chart)));
+  return back;
+}
+
+/** Fils de la face montree. */
+export function shownYarns(s: State): Pattern['yarns'] {
+  const { double } = currentFabric(s) ?? {};
+  return s.back && double ? backYarns(s.doc.pattern?.yarns, double) : s.doc.pattern?.yarns;
 }

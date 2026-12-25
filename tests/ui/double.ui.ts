@@ -1,0 +1,85 @@
+// Tricot double : ouvrage cree a deux fils, motif pose, dos montre, suivi ; joue dans l'ordre, sur la meme page.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { capture, click, count, enter, page, text } from './harness.ts';
+
+await enter();
+const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+const set = (selector: string, value: string): Promise<null> => page.eval(`(() => { const x = document.querySelector(${JSON.stringify(selector)});
+  x.value = ${JSON.stringify(value)}; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); return null; })()`);
+const shown = (selector: string): Promise<boolean> => page.eval(`document.querySelector(${JSON.stringify(selector)}).getClientRects().length > 0`);
+const filled = (color: string): Promise<number> => page.eval(`document.querySelectorAll('#chart .canvas > div:first-child rect[fill="${color}"]').length`);
+const MAIN = '#e4d5b7';
+
+test('bonnet double : ni cotes ni point a choisir ; le motif garde les deux fils', async () => {
+  await click('#new');
+  await set('#create [name=base]', 'raglan');
+  assert.equal(await shown('#create [name=layers]'), false);
+  await set('#create [name=base]', 'hat');
+  assert.equal(await shown('#create [name=rib]'), true);
+  await set('#create [name=layers]', 'double');
+  for (const name of ['rib', 'texture', 'stripes', 'base-rib']) assert.equal(await shown(`#create [name=${name}]`), false, name);
+  await set('#create [name=double-color]', '#803020');
+  await wait(400);
+  await capture('double_nouveau');
+  await click('#create-ok');
+  assert.match(await text('#text'), /Tricot double avec B/);
+  assert.equal(await filled('#803020'), 0);
+  await click('#jacquard');
+  assert.equal(await page.eval('document.querySelector("#place-form [name=technique]").value'), 'double');
+  await click('#motif-list button', 'Cœurs');
+  await set('#place-form [name=layout]', 'band');
+  await wait(300);
+  assert.doesNotMatch(await text('#motif-floats'), /Fil flottant/);
+  await click('#place-ok');
+  assert.equal(await count('#yarn-need .need'), 2);
+  assert.ok(await filled('#803020') > 20);
+});
+
+test('dos : couleurs echangees sur le diagramme, rien ne s\'y modifie', async () => {
+  const [main, ink] = [await filled(MAIN), await filled('#803020')];
+  await capture('double_avant');
+  await click('#chart-tools .tab', 'Dos');
+  assert.deepEqual([await filled(MAIN), await filled('#803020')], [ink, main]);
+  await capture('double_dos');
+  await click('#chart-tools .tab', 'Dos');
+  assert.deepEqual([await filled(MAIN), await filled('#803020')], [main, ink]);
+});
+
+test('suivi : la paire est detaillee, compte en paires', async () => {
+  await click('#follow-toggle');
+  await set('#row-goto', '3');
+  await wait(100);
+  assert.match(await text('#follow'), /1 m\. end\. en fil principal, 1 m\. env\. en second fil/);
+  assert.match(await text('#follow'), /\d+ paires à la fin, soit \d+ mailles/);
+  await capture('double_suivi');
+  await click('#follow-toggle');
+});
+
+test('rectangle double a plat : avant et dos du tricot dessine', async () => {
+  await click('#new');
+  await set('#create [name=base]', '');
+  assert.equal(await page.eval('document.querySelector("#create [name=layers]").value'), 'double');
+  await set('#create [name=stitches]', '24');
+  await set('#create [name=rows]', '24');
+  await click('#create-ok');
+  await click('#jacquard');
+  await click('#motif-list button', 'Cœurs');
+  await set('#place-form [name=layout]', 'once');
+  await set('#place-form [name=align]', 'left');
+  await click('#place-ok');
+  await click('#view-tabs .tab', 'Tricot');
+  await wait(800);
+  await capture('double_plat_avant');
+  const pixels = (): Promise<string> => page.eval('document.querySelector("#fabric canvas").toDataURL()');
+  const front = await pixels();
+  await click('#fabric-tools .tab', 'Dos');
+  await wait(200);
+  assert.notEqual(await pixels(), front);
+  await capture('double_plat_dos');
+  await click('#fabric-tools .tab', 'Dos');
+  await wait(200);
+  assert.equal(await pixels(), front);
+  await click('#view-tabs .tab', 'Diagramme');
+});

@@ -104,6 +104,26 @@ jacquard remet la pièce en jacquard. Les mailles et le diagramme sont les même
 
 Non fait : la longueur de chaque pelote, l'intarsia en rond, la reconnaissance de l'intarsia dans un patron lu.
 
+### Tricot double
+
+Deux épaisseurs tricotées ensemble, le dos en miroir et en couleurs inversées, à plat ou en rond (2026-12-25). **Une maille du patron
+vaut une paire** : elle-même sur l'avant, et derrière elle la maille du dos dans l'autre fil (`src/model/double.ts`). Le modèle, le
+diagramme, les diminutions, l'édition et la 3D restent donc ceux d'un tricot ordinaire ; seuls changent :
+
+- **Création** : « Tricot : double, réversible » dans « Nouveau… », pour le rectangle, le bonnet, le bandeau, le tour de cou, l'écharpe et la
+  couverture (`Base.reversible`) : deux fils, tout en jersey, sans côtes ni bordure (`src/base/reversible.ts`).
+- **Pose** : technique « tricot double ». Une pièce déjà double garde ses deux fils, quelles que soient les couleurs du motif ; une pièce simple
+  le devient. Plus de deux couleurs : refusé. Des côtes déjà là restent, et c'est signalé.
+- **Dos** : bouton « Dos » du diagramme et du tricot à plat (`src/chart/back.ts`, `backYarns`). Il se regarde ; les modifications se font sur l'avant.
+- **Suivi** : chaque sorte de maille du rang est détaillée (`src/web/double_text.ts`), dans l'ordre où la paire se présente : la maille de l'avant
+  d'abord sur l'endroit, celle du dos d'abord sur l'envers. Diminution : remettre côte à côte les mailles de chaque face, puis diminuer sur chacune.
+- **Montage, lisières, fin** : montage les deux fils ensemble ; première et dernière paire de chaque rang à plat tricotées avec les deux fils ;
+  chaque paire rabattue comme une seule maille. C'est dit dans les notes et le suivi, pas dessiné.
+- **Fil** : chaque maille compte pour les deux fils, sans fil flottant.
+
+Non fait : dos en 3D (seule la face de dehors est montrée), dos dans les exports et l'impression, motif différent sur chaque face, moufles et pulls à la création, lecture
+d'un patron de tricot double.
+
 ### Raccord en largeur des manches cousues
 
 Code : `src/motif/seams.ts` (`jumpAcross`), choix dans `planGarment`. Une seule chose est libre, la colonne où commence le motif de la

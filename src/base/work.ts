@@ -19,6 +19,8 @@ export interface Style {
   /** Point des cotes. */
   rib: Texture;
   stripes?: Stripes;
+  /** Tricot double, tout en jersey : teinte de l'autre fil. */
+  double?: string;
 }
 
 export interface Zone {

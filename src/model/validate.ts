@@ -197,7 +197,7 @@ function checkJoin(c: Checker, v: unknown, path: Path): void {
 function checkPiece(c: Checker, v: unknown, path: Path, names: Set<string>): void {
   const o = c.object(v, path, 'pièce');
   if (!o) return;
-  c.keys(o, path, ['name', 'construction', 'castOn', 'start', 'beside', 'cord', 'cut', 'intarsia', 'firstSide', 'yarn', 'rows']);
+  c.keys(o, path, ['name', 'construction', 'castOn', 'start', 'beside', 'cord', 'cut', 'intarsia', 'double', 'firstSide', 'yarn', 'rows']);
   c.string(o, 'name', path, true);
   if (typeof o['name'] === 'string') {
     if (names.has(o['name'])) c.error([...path, 'name'], 'duplicate-piece', `pièce « ${o['name']} » en double`);
@@ -208,6 +208,11 @@ function checkPiece(c: Checker, v: unknown, path: Path, names: Set<string>): voi
   if (o['castOn'] !== undefined && o['start'] !== undefined) c.error([...path, 'start'], 'cast-on-and-start', '« castOn » et « start » ensemble');
   c.boolean(o, 'cut', path);
   c.boolean(o, 'intarsia', path);
+  c.string(o, 'double', path, false);
+  if (typeof o['double'] === 'string') {
+    c.yarnRefs.push({ key: o['double'], path: [...path, 'double'] });
+    if (o['yarn'] === undefined) c.error([...path, 'double'], 'double-yarn', '« double » : le fil principal de la pièce doit être nommé');
+  }
   c.boolean(o, 'cord', path);
   if (o['cord'] === true && o['construction'] === 'flat') c.error([...path, 'cord'], 'cord-flat', '« cord » : un i-cord se tricote en rond');
   if (o['beside'] !== undefined) {
