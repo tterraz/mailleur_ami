@@ -283,6 +283,26 @@ test('sommet d\'un bonnet, porte ou etale : le fil passe dans les dernieres mail
   }
 });
 
+test('moufle : le pouce de la main sort au trou laisse pour lui, sans creux dessous', () => {
+  const { fabrics } = assemble(made('mittens', 'Enfant 12 ans'));
+  const job = new Dressing(made('mittens', 'Enfant 12 ans'), fabrics, 'hand');
+  while (!job.done) job.step();
+  const { links } = job['outfit'];
+  const { at, u, v } = job['settling'].shape();
+  const out = (i: number): V => {
+    const [a, b] = [three(u, i), three(v, i)];
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  };
+  // Creux : d'une maille a l'autre, les directions de sortie se rapprochent de plus de 15 degres
+  const hollow = links.filter((l) => {
+    if (l.dx === 0 && l.dy === 0) return false;
+    const d = minus(three(at, l.b), three(at, l.a));
+    const turn = minus(out(l.b), out(l.a));
+    return (turn[0] * d[0] + turn[1] * d[1] + turn[2] * d[2]) / Math.hypot(...d) < -Math.sin(Math.PI / 12);
+  });
+  assert.ok(hollow.length < 10, `${hollow.length} liaisons en creux`);
+});
+
 test('bonnet et moufles dans un meme patron : deux ouvrages, chacun sur son corps', () => {
   const [hat, hand] = [made('hat', 'Enfant'), made('mittens', 'Enfant 4 ans')];
   const both: Pattern = { ...hat, title: 'Ensemble', pieces: [...hat.pieces, ...hand.pieces], joins: [...(hat.joins ?? []), ...(hand.joins ?? [])] };

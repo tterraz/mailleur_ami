@@ -23,6 +23,8 @@ export interface Measures {
   ankle: number;
   /** Longueur du pied. */
   foot: number;
+  /** Longueur de la main ; a defaut, d'apres le pied. */
+  palm?: number;
 }
 
 /** Parties du corps, a additionner : la tete a le cou, le bras va de l'epaule au poignet, la jambe a le pied. */
@@ -77,8 +79,11 @@ export interface Body {
 
 /** Statures des colonnes de `ORDINARY`. */
 const HEIGHTS = [60, 75, 92, 110, 140, 168, 200];
+/** Longueur de la main, en part de celle du pied. */
+export const HAND = 0.72;
+
 /** Mesures ordinaires par stature, et part de l'ecart du tour de poitrine a l'ordinaire que chacune suit (exposant). */
-const ORDINARY: Record<Exclude<keyof Measures, 'height'>, readonly [number, readonly number[]]> = {
+const ORDINARY: Record<Exclude<keyof Measures, 'height' | 'palm'>, readonly [number, readonly number[]]> = {
   chest: [1, [41, 47, 52, 58, 70, 91, 106]],
   waist: [1.1, [40, 46, 50, 54, 62, 75, 91]],
   hips: [0.9, [41, 47, 53, 61, 75, 97, 108]],
@@ -372,7 +377,7 @@ export function mannequin(m: Measures, lift = ARM): Body {
   const armR = m.upperArm / (2 * Math.PI);
   const wrist = ellipse(m.wrist, 1.25);
   const palm = ellipse(m.hand, 2.1);
-  const long = 0.72 * m.foot; // longueur de la main
+  const long = m.palm ?? HAND * m.foot;
   const axis: P3 = [Math.sin(lift), -Math.cos(lift), 0];
   const out: P3 = [Math.cos(lift), Math.sin(lift), 0];
   /** Bras baisse : l'epaule s'arrondit au lieu de faire une bosse. */

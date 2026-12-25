@@ -7,7 +7,7 @@ import type { Fabric, Pattern } from '../model/index.ts';
 import { Settling, centred, stack, upright } from './inflate.ts';
 import { LumpedSettling } from './lumps.ts';
 import type { Ground, Shape, Tube } from './inflate.ts';
-import { PART, mannequin, measures } from './mannequin.ts';
+import { HAND, PART, mannequin, measures } from './mannequin.ts';
 import type { Body, Measures, P3 } from './mannequin.ts';
 import { buildMesh, faceOf } from './mesh.ts';
 import type { Link, Mesh } from './mesh.ts';
@@ -70,6 +70,9 @@ const ABOVE = 2;
 const SLEEVE = 1.03;
 /** Au plus tant de centimetres entre le buste et le bras, au bas de l'emmanchure. */
 const REACH = 30;
+/** Part de la main au-dela de l'endroit ou le pouce s'en ecarte ; longueur de la main dans une moufle, en part de l'ordinaire. */
+const BEYOND = 0.64;
+const PALM = [0.7, 1.15] as const;
 /** Poids : un pull tient aux epaules et pend. */
 const WEIGHT = 0.01;
 
@@ -1180,10 +1183,12 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
   } else if (stand === 'hand') {
     const round = median(main.f.rows.map((r) => r.count).filter((n) => n > 0)) / k;
     const size = round / 19;
-    const body = fit.body = mannequin(measures(168 * size, 92 * size, { hand: round * 1.03 }));
+    const closed = rings(main.f).last < rings(main.f).most / 2;
+    const usual = measures(168 * size, 92 * size, { hand: round * 1.03 });
+    const palm = closed ? palmIn(main, HAND * usual.foot) : undefined;
+    const body = fit.body = mannequin(palm === undefined ? usual : { ...usual, palm });
     const { shoulderLeft, wristLeft: wrist, handLeft: tip, thumbLeft, thumbBaseLeft } = body.at;
     const arm = line([0, 0, 1], add(wrist, unit(add(shoulderLeft, wrist, -1)), 20 * size), wrist, tip);
-    const closed = rings(main.f).last < rings(main.f).most / 2;
     const end = closed ? arm.length + 0.5 * k : arm.length - 0.42 * Math.hypot(...add(scaled(tip), scaled(wrist), -1));
     const thumb = facingOf(main, (n) => main.f.nodes[n]?.st === 'hold') ?? towards(main, () => true);
     const base = scaled(thumbBaseLeft);
@@ -1228,6 +1233,13 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     ...(sewn && sewn.front.length > 1 || stand === 'torso' && gathered(fabrics) ? { lap: laps(fit) } : {}),
     ground: (points, share) => ground(fit.body, k, points ? Int32Array.from(points, (i) => fit.meets[i]!) : fit.meets, weight * share,
       stand === 'torso' || stand === 'neck' ? 0.08 * share : 0.4) };
+
+  /** Moufle : longueur de la main dont le pouce sort au trou laisse pour lui, pres de l'ordinaire ; undefined sans trou. */
+  function palmIn(q: Part, ordinary: number): number | undefined {
+    const row = q.f.nodes.find((n) => n.st === 'hold' || n.st === 'waste')?.row;
+    if (row === undefined) return undefined;
+    return Math.min(PALM[1] * ordinary, Math.max(PALM[0] * ordinary, (tall(q) - reach(q, row)) / k / BEYOND));
+  }
 
   /** Hauteur du tube au-dessus de son premier tour, a ce rang. */
   function reach(q: Part, row: number): number {
