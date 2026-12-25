@@ -1,6 +1,6 @@
 // Application gardee sur l'appareil, pour marcher hors ligne. VERSION est ecrite par publier.sh (empreinte de la page) :
 // une page changee est chargee en arriere-plan et sert au lancement suivant.
-const VERSION = "mailleur_ami-73d1c2b0e770";
+const VERSION = "mailleur_ami-f9f7157536b7";
 const PAGE = ["./", "manifest.webmanifest", "icone-192.png", "icone-512.png"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSION)
   .then((c) => c.addAll(PAGE.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
