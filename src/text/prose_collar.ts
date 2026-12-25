@@ -56,6 +56,8 @@ interface Stretch {
 const RATE = [0.5, 1.25] as const;
 /** Rangs serres (mousse) : minimum abaisse a cette part des mailles qui garderaient la longueur du bord. */
 const SNUG = 0.75;
+/** Mailles ajoutees au plus a un col dont un rang ne tombe pas juste, en part de celles du patron. */
+const EXTRA = 0.05;
 
 export abstract class ProseCollar extends ProseSides {
   protected readonly collars: Collar[] = [];
@@ -229,16 +231,40 @@ export abstract class ProseCollar extends ProseSides {
       { take: 'bottom-edge', of: next.piece.name, n: front, after: 0 }, { take: 'left-edge', of, n: two }];
   }
 
+  /**
+   * Col dont le patron se contredit : ses rangs sont lus, mais la repetition de l'un ne tombe pas juste sur les mailles a relever.
+   * Quelques mailles de plus, reprises sur le bord le plus long, si tout le col tombe alors juste ; sinon l'erreur reste.
+   */
+  private evened(c: Collar): void {
+    const { piece } = c.draft;
+    if (!piece.castOn || c.parts.length === 0 || this.diagnostics.some((d) => d.severity === 'error' && (d.line ?? 0) >= c.line)) return;
+    const said = piece.castOn;
+    const wrong = (): Diagnostic[] => this.knit(c.draft).diagnostics.filter((d) => d.severity === 'error');
+    const [first, ...others] = wrong();
+    if (first?.code !== 'repeat-uneven' || others.length > 0) return;
+    const row = this.knit(c.draft).rows.length;
+    for (let more = 1; more <= EXTRA * said.n; more++) {
+      piece.castOn = { ...said, n: said.n + more };
+      if (wrong().length > 0) continue;
+      const longest = c.parts.reduce((a, b) => (b.n > a.n ? b : a));
+      longest.n += more;
+      this.report('warning', 'evened', `« ${piece.name} » : le rang ${row} ne tombe pas juste sur les ${said.n} mailles du patron ; ${more} de plus relevées, ${said.n + more} en tout`);
+      return;
+    }
+    piece.castOn = said;
+  }
+
   private linkCollars(): void {
     const { line, original } = this;
     for (const c of this.collars) {
       const { piece } = c.draft;
+      [this.line, this.original] = [c.line, c.phrase];
+      this.evened(c);
       const start = c.draft.spans.length > 0 && piece.castOn && !piece.start ? this.collarStart(c) : undefined;
       if (!start) continue;
       delete piece.castOn;
       piece.start = start;
       if (c.apart) this.diagnostics.splice(this.diagnostics.indexOf(c.apart), 1);
-      [this.line, this.original] = [c.line, c.phrase];
       this.report('warning', 'picked-up', `« ${piece.name} » : ${start.reduce((t, x) => t + x.n, 0)} mailles relevées le long de l'encolure (${
         start.map((x) => x.n).join(' + ')}), réparties par l'outil sur chaque bord`);
     }

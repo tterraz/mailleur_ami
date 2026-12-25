@@ -149,8 +149,8 @@ dessinée au-dessus, comme un fond de poche (poncho 4898, col châle de Léopold
 ils restent à plat, et le pli monte de là jusqu'à la moitié du col dans la nuque. Une capuche, d'après son nom, reste dressée ; étalé au sol,
 le col est déplié. Un col tricoté à la suite de l'empiècement, dans la même pièce, n'est pas rabattu.
 
-Un col ou une bordure dont la fin n'est pas lue n'empêche pas de montrer l'ouvrage (`readable`) : il est dessiné jusqu'où il est lu (DK847 : la
-bordure se répète par 12 mailles + 6, ce qui ne tombe pas juste dans trois de ses six tailles ; faute du patron).
+Un col ou une bordure dont la fin n'est pas lue n'empêche pas de montrer l'ouvrage (`readable`) : il est dessiné jusqu'où il est lu (rang non
+compris, ou faute du patron que rien ne permet de corriger).
 
 Limites : empiècement lu en partie, montré pièce par pièce ; mailles rabattues sous les bras que le patron ne dit pas de coudre (Søstrene) : laissées libres, l'écart reste sous 2 mailles environ ; une pièce à plat n'est pas dessinée dans l'impression ; un patron modifié recalcule toute la forme ; jamais comparé à un vrai tricot, ni essayé avec carte
 graphique ou sur tablette.

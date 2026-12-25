@@ -69,6 +69,26 @@ test('col : nombre pour tout le tour, cotes nommes, mailles du centre en attente
   assert.equal(start(held, 'Neckband')[4], '4 held Front');
 });
 
+test('col dont une repetition ne tombe pas juste : quelques mailles de plus, dites ; sinon l\'erreur reste', () => {
+  const band = (row: string): PatternDocument => openDocument('p.txt', EN(NECKBAND.replace('*K1, P1; rep from * to end', row)));
+  const count = (d: PatternDocument): number | undefined => d.fabrics.at(-1)?.rows[0]?.count;
+  const near = band('*K2, P1; rep from * to end');
+  assert.deepEqual(errors(near), []);
+  assert.equal(count(near), 27);
+  assert.deepEqual(start(near, 'Neckband').map((x) => parseInt(x, 10)), [2, 4, 4, 7, 4, 6], 'sur le devant, le plus long');
+  assert.match(near.reading.find((x) => x.code === 'evened')?.message ?? '', /rang 1 ne tombe pas juste sur les 26 mailles du patron ; 1 de plus relevées, 27 en tout/);
+  assert.ok(!band('*K1, P1; rep from * to end').reading.some((x) => x.code === 'evened'));
+  // trop de mailles a ajouter, ou un rang non compris : rien n'est suppose
+  for (const row of ['*K7, P1; rep from * to end', '*K2, P1; rep from * to end.\nNext rnd: frob 3, K to end']) {
+    const d = band(row);
+    assert.ok(errors(d).length > 0, row);
+    assert.ok(!d.reading.some((x) => x.code === 'evened'), row);
+  }
+  // une piece montee, et non relevee, ne change pas
+  const sleeve = openDocument('p.txt', EN('BO.').replace('CO 16 sts.\nRow 1 (RS): Knit.', 'CO 16 sts.\nRow 1 (RS): *K2, P1; rep from * to end.'));
+  assert.ok(errors(sleeve).some((x) => /il reste 1 maille/.test(x)));
+});
+
 test('col qui ne correspond pas, ou somme fausse : pas relie, signale', () => {
   const far = openDocument('p.txt', EN(NECKBAND.replace('16 sts', '60 sts').replace('26 sts', '70 sts')));
   assert.deepEqual(start(far, 'Neckband'), []);

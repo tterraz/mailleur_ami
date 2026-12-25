@@ -18,7 +18,7 @@ const SHOWN = 60;
 /** Choix faits par la lecture d'un patron publie, a verifier. */
 const GUESSES = new Set(['bands', 'measure-rows', 'gauge-rows', 'picked-up', 'resumed', 'joined', 'placed', 'heel', 'foot-length', 'as-appear', 'band', 'completed', 'translated',
   'sizes-counted', 'ambiguous-times', 'shaping', 'held', 'bare-row', 'copied', 'panel', 'panel-width', 'short-list', 'halves', 'seam', 'drawn', 'border', 'pattern-on', 'yarn-colour', 'first-side',
-  'mended', 'yarn-change', 'flat-round', 'long-list', 'split', 'neck', 'told-below', 'twice']);
+  'mended', 'yarn-change', 'flat-round', 'long-list', 'split', 'neck', 'told-below', 'twice', 'evened']);
 
 export interface SideHosts {
   selection: HTMLElement;
