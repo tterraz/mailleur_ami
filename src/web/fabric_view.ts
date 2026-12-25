@@ -2,7 +2,7 @@
 // brins sont ranges par couche, par fil et par carreau. La place des mailles se calcule quand on regarde cette vue, et
 // s'affine par petits pas pour un grand tricot.
 
-import { EMPTY, describe, siblings, toggle } from '../app/index.ts';
+import { EMPTY, describe, siblings, stretchOf, toggle } from '../app/index.ts';
 import type { Selection } from '../app/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
 import { BACKING, Relaxation, THICKNESS, backing, buildMesh, drawYarn, groups, mix, pens, spotAt, spotsIn, yarnColor } from '../render/index.ts';
@@ -145,7 +145,7 @@ export class FabricView {
       this.show(known, moved);
       return;
     }
-    const mesh = buildMesh(f);
+    const mesh = buildMesh(f, false, stretchOf(this.store.state.doc));
     if (mesh.points.length === 0) {
       this.show(undefined, moved);
       return;

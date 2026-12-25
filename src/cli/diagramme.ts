@@ -5,6 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { stretchOf } from '../app/index.ts';
 import { chartSvg, layoutChart } from '../chart/index.ts';
 import { formatDiagnostic, knitPattern, readPattern } from '../model/index.ts';
 import type { Pattern } from '../model/index.ts';
@@ -40,9 +41,10 @@ if (!pattern) process.exit(1);
 const dir = values.out ?? '.';
 mkdirSync(dir, { recursive: true });
 const stem = basename(file).replace(/\.[^.]*$/, '');
-for (const f of knitPattern(pattern)) {
+const fabrics = knitPattern(pattern);
+for (const f of fabrics) {
   for (const d of f.diagnostics) console.error(formatDiagnostic(d));
-  const svg = values.tricot ? fabricSvg(renderFabric(f), { scale: Number(values.cell ?? 24), ...(pattern.yarns ? { yarns: pattern.yarns } : {}) })
+  const svg = values.tricot ? fabricSvg(renderFabric(f, stretchOf({ pattern, fabrics })), { scale: Number(values.cell ?? 24), ...(pattern.yarns ? { yarns: pattern.yarns } : {}) })
     : chartSvg(layoutChart(f), { cell: Number(values.cell ?? 20), lang: lang ?? 'fr', yarns: pattern.yarns,
     title: f.piece === '' ? pattern.title : `${pattern.title} — ${f.piece}`, ...(pattern.yarns ? { yarns: pattern.yarns } : {}) });
   const name = join(dir, `${stem}${f.piece === '' ? '' : `_${f.piece.replace(/[^\p{L}\p{N}]+/gu, '_')}`}${values.tricot ? '_tricot' : ''}.svg`);

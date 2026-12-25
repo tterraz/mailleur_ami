@@ -11,14 +11,15 @@ export * from './inflate.ts';
 export * from './mannequin.ts';
 export * from './mesh.ts';
 export * from './pick.ts';
+export * from './proportion.ts';
 export * from './relax.ts';
 export * from './svg.ts';
 export * from './tube.ts';
 export * from './weave.ts';
 export * from './yarn.ts';
 
-/** Tricot dessine, vu de l'endroit ; une piece en rond est montree ouverte au debut du tour. */
-export function renderFabric(f: Fabric): Drawing {
-  const mesh = buildMesh(f);
+/** Tricot dessine, vu de l'endroit ; une piece en rond est montree ouverte au debut du tour. `stretch` : `rowStretch`. */
+export function renderFabric(f: Fabric, stretch = 1): Drawing {
+  const mesh = buildMesh(f, false, stretch);
   return drawYarn(f, mesh, relax(mesh));
 }

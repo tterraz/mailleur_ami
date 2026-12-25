@@ -3,6 +3,7 @@
 import { MAIN_YARN } from '../edit/index.ts';
 import { rowsPer10, stitchesPer10 } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
+import { rowStretch } from '../render/index.ts';
 
 /** Fil d'une maille (cm) pour une maille de 1 cm de large, et pour un rang de 1 cm de haut ; on prend la moyenne des deux. */
 const BY_WIDTH = 4.1;
@@ -55,6 +56,17 @@ export function gaugeOf(doc: { pattern?: Pattern; rowsPer10?: number }): { sts: 
   const notes = doc.pattern?.notes;
   const [sts, rows] = [stitchesPer10(notes), doc.rowsPer10 ?? rowsPer10(notes)];
   return sts === undefined || rows === undefined ? undefined : { sts, rows };
+}
+
+const stretches = new WeakMap<readonly Fabric[], number>();
+/** Hauteur des rangs du tricot a plat (`rowStretch`) ; 1 si le patron ne dit pas ses rangs : ceux que la lecture estime ne valent que pour le jersey. */
+export function stretchOf({ pattern, fabrics, gauge }: { pattern?: Pattern; fabrics: readonly Fabric[]; gauge?: number }): number {
+  let k = stretches.get(fabrics);
+  if (k === undefined) {
+    const [sts, rows] = [stitchesPer10(pattern?.notes), gauge ?? rowsPer10(pattern?.notes)];
+    stretches.set(fabrics, (k = rowStretch(fabrics, sts === undefined || rows === undefined ? undefined : { sts, rows })));
+  }
+  return k;
 }
 
 /** Metres de chaque fil, fils flottants compris ; `gauge` : mailles et rangs pour 10 cm ; `times` : comme `stitchesByYarn`. */

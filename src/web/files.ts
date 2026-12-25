@@ -1,6 +1,6 @@
 // Fichiers : export du patron, du diagramme et des ouvrages gardes.
 
-import { writeLibrary } from '../app/index.ts';
+import { stretchOf, writeLibrary } from '../app/index.ts';
 import type { PackedWork } from '../app/index.ts';
 import { chartSvg } from '../chart/index.ts';
 import { writePattern } from '../model/index.ts';
@@ -100,7 +100,7 @@ export async function exportPng(s: State): Promise<void> {
 function fullFabric(s: State): string {
   const f = s.doc.fabrics[s.piece];
   if (!f || f.nodes.length === 0) return '';
-  const drawing = renderFabric(f);
+  const drawing = renderFabric(f, stretchOf(s.doc));
   const yarns = s.doc.pattern?.yarns;
   return fabricSvg(drawing, { scale: Math.min(FABRIC_SCALE, FABRIC_MAX / Math.max(drawing.width, drawing.height)), ...(yarns ? { yarns } : {}) });
 }

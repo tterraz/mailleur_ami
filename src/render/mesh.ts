@@ -84,8 +84,8 @@ export function through(f: Fabric, l: Loop): number | undefined {
   return p && l.below && p.from.length === 1 && p.kind !== 'slip' ? through(f, p) : p?.id;
 }
 
-/** `closed` : piece en rond refermee, le fil passe d'un tour au suivant et sous les mailles en attente. */
-export function buildMesh(f: Fabric, closed = false): Mesh {
+/** `closed` : piece en rond refermee, le fil passe d'un tour au suivant et sous les mailles en attente ; `stretch` : `rowStretch`. */
+export function buildMesh(f: Fabric, closed = false, stretch = 1): Mesh {
   const points: MeshPoint[] = [];
   const links: Link[] = [];
   const ofLoop = f.loops.map(() => -1);
@@ -176,5 +176,6 @@ export function buildMesh(f: Fabric, closed = false): Mesh {
       work(f.nodes[id] as StitchNode);
     });
   }
+  if (stretch !== 1) for (const l of links) l.dy *= stretch;
   return { points, links, ofLoop };
 }

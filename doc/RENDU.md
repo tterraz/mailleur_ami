@@ -71,6 +71,10 @@ liaison porte le vecteur qu'elle aurait au repos (unité : largeur d'une maille 
 
 Les deux premières hauteurs viennent d'échantillons usuels ; **les autres valeurs sont réglées à l'œil**.
 
+`proportion.ts` (dessin à plat seulement) : si le patron dit ses mailles **et** ses rangs pour 10 cm, toutes les hauteurs sont
+multipliées par un même facteur (`rowStretch`, borné de 0,7 à 1,4) pour qu'un carré d'échantillon soit carré. Il est mesuré sur la plus
+grande pièce, dans son point : 40 rangs de mousse n'écrasent pas un tricot déjà serré. Sans échantillon complet, les hauteurs du tableau.
+
 `relax.ts` : chaque liaison garde au mieux son vecteur, à une rotation locale près (« as rigid as possible », Sorkine et
 Alexa 2007). On alterne rotations et positions, en extrapolant les rotations (Nesterov). Rien n'est dit de particulier
 des motifs : diminutions qui penchent, vagues des plumes et éventail, éventail d'un bonnet ouvert, courbe d'un talon en
@@ -236,7 +240,7 @@ graphique ou sur tablette.
 
 - Diminution à côté d'un jeté : trois brins superposés, à agrandir pour les suivre. L'ombre déborde en gris au bord de la pièce.
 - Pas de roulottage du jersey ni de côtes qui se referment.
-- Proportions fixes : l'échantillon du patron n'est pas pris en compte.
+- Proportions : un seul facteur pour tout l'ouvrage ; dans un ensemble à plusieurs échantillons, le premier vaut pour toutes les pièces.
 - Dessin à plat : pièces montrées une par une, sans leur assemblage ; les mailles d'un bord tricotées à côté (`beside`) ne sont pas dessinées.
 - Fil de jacquard : les brins qui passent derrière ne sont pas suivis d'une couleur à l'autre.
 - Pas encore comparé à des photos d'échantillons réels ; non essayé avec carte graphique, sur tablette, ni hors de Firefox.
