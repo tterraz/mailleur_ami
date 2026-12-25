@@ -77,6 +77,8 @@ export interface FabricSvgOptions {
   scale?: number;
   yarns?: Pattern['yarns'];
   background?: string;
+  /** En miroir : le dos d'un tricot double, dont `yarns` donne les teintes. */
+  mirror?: boolean;
 }
 
 export function fabricSvg(d: Drawing, opts: FabricSvgOptions = {}): string {
@@ -96,5 +98,5 @@ export function fabricSvg(d: Drawing, opts: FabricSvgOptions = {}): string {
       `<path d="${path}" stroke="${p.color}" stroke-width="${n(p.width * s)}"${p.round ? ' stroke-linecap="round"' : ''}${p.opacity === undefined ? '' : ` stroke-opacity="${p.opacity}"`}/>`).join('');
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
-    + `<rect width="100%" height="100%" fill="${opts.background ?? '#fff'}"/><g fill="none">${back}${body}</g></svg>\n`;
+    + `<rect width="100%" height="100%" fill="${opts.background ?? '#fff'}"/><g fill="none"${opts.mirror ? ` transform="matrix(-1 0 0 1 ${w} 0)"` : ''}>${back}${body}</g></svg>\n`;
 }

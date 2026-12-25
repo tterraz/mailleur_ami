@@ -83,3 +83,35 @@ test('rectangle double a plat : avant et dos du tricot dessine', async () => {
   assert.equal(await pixels(), front);
   await click('#view-tabs .tab', 'Diagramme');
 });
+
+test('bonnet double en volume : le dos dedans ; « Dos » le retourne ; les deux faces a l\'impression', async () => {
+  await click('#new');
+  await set('#create [name=base]', 'hat');
+  await set('#create [name=layers]', 'double');
+  await set('#create [name=double-color]', '#803020');
+  await click('#create-ok');
+  await click('#jacquard');
+  await click('#motif-list button', 'Cœurs');
+  await set('#place-form [name=layout]', 'band');
+  await click('#place-ok');
+  await click('#view-tabs .tab', 'Tricot');
+  const still = (): Promise<boolean> => page.eval('!/prend sa forme/.test(document.querySelector("#status").textContent)');
+  await wait(1000);
+  for (let i = 0; i < 100 && !(await still()); i++) await wait(200);
+  await wait(300);
+  await capture('double_volume_avant');
+  const pixels = (): Promise<string> => page.eval('document.querySelector("#fabric canvas.volume").toDataURL()');
+  const front = await pixels();
+  await click('#fabric-tools .tab', 'Dos');
+  await wait(400);
+  assert.notEqual(await pixels(), front);
+  await capture('double_volume_dos');
+  await click('#fabric-tools .tab', 'Dos');
+  await wait(400);
+  assert.equal(await pixels(), front);
+  await page.eval('(() => { window.dispatchEvent(new Event("beforeprint")); return null; })()');
+  assert.equal(await count('#print .pictures canvas'), 2);
+  const captions = await page.eval<string[]>('[...document.querySelectorAll("#print figcaption")].map((c) => c.textContent)');
+  assert.ok(captions.some((c) => /, dos/.test(c)) && captions.some((c) => !/, dos/.test(c)), captions.join(' | '));
+  await click('#view-tabs .tab', 'Diagramme');
+});

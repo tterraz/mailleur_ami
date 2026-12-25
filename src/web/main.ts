@@ -25,7 +25,7 @@ import { PhraseBook } from './phrase_book.ts';
 import { PICTURE, fillPrint } from './print.ts';
 import { SheetDialog } from './sheet_dialog.ts';
 import { SideView } from './side_view.ts';
-import { Store, currentFabric, solid, solids, standOf } from './store.ts';
+import { Store, currentFabric, reversible, solid, solids, standOf } from './store.ts';
 import { KindMenu } from './kind_menu.ts';
 import type { PdfFile, State } from './store.ts';
 import { TextView } from './text_view.ts';
@@ -98,7 +98,8 @@ store.subscribe((s) => {
     b.classList.toggle('on', s.back);
     b.setAttribute('aria-pressed', String(s.back));
   }
-  if (solid(s)) (backs[1] as HTMLElement).hidden = true;
+  const subject = solid(s);
+  if (subject) (backs[1] as HTMLElement).hidden = !reversible(subject.fabrics);
   for (const b of [choosing, byTouch]) {
     b.classList.toggle('on', s.choosing);
     b.setAttribute('aria-pressed', String(s.choosing));
@@ -422,7 +423,8 @@ store.subscribe((s: State, p) => {
 
 const menu = byId('export') as HTMLDetailsElement;
 const printed = byId('print');
-const preparePrint = (s: State): void => fillPrint(s, printed, solids(s).flatMap((g) => volumeView.picture(g, PICTURE) ?? []));
+const preparePrint = (s: State): void => fillPrint(s, printed, solids(s).flatMap((g) => (reversible(g.fabrics) ? [false, true] : [false])
+  .flatMap((back) => volumeView.picture({ ...g, back }, PICTURE) ?? [])));
 
 /** Le tricot tel que l'onglet le montre : ouvrage en volume, ou piece a plat. */
 async function exportKnitted(s: State, send?: Send): Promise<void> {

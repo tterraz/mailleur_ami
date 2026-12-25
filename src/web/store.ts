@@ -206,7 +206,12 @@ export interface Solid {
   fabrics: readonly Fabric[];
   /** Rang de ces pieces dans le patron ouvert. */
   pieces: readonly number[];
+  /** Tricot double retourne, le dos dehors. */
+  back: boolean;
 }
+
+/** Une piece au moins est en tricot double : l'ouvrage a deux faces a montrer. */
+export const reversible = (fabrics: readonly Fabric[]): boolean => fabrics.some((f) => f.double);
 
 const alone = new WeakMap<Fabric, readonly Fabric[]>();
 /** Ce que l'onglet Tricot montre en volume ; rien : une piece tricotee a plat. */
@@ -214,12 +219,12 @@ export function solid(s: State): Solid | undefined {
   if (!s.volume) return undefined;
   const g = garment(s);
   const stand = standOf(s);
-  if (g && stand) return { ...g, stand, as: s.worn ? 'worn' : 'laid' };
+  if (g && stand) return { ...g, stand, as: s.worn ? 'worn' : 'laid', back: s.back && reversible(g.fabrics) };
   const f = currentFabric(s);
   if (!s.doc.pattern || f?.construction !== 'round') return undefined;
   let own = alone.get(f);
   if (!own) alone.set(f, (own = [f]));
-  return { as: 'laid', stand: undefined, pattern: s.doc.pattern, fabrics: own, pieces: [s.piece] };
+  return { as: 'laid', stand: undefined, pattern: s.doc.pattern, fabrics: own, pieces: [s.piece], back: seesBack(s) };
 }
 
 /** Tout ce que l'onglet Tricot peut montrer en volume pour ce patron, une fois chacun. */
@@ -240,13 +245,17 @@ export function currentChart(s: State, piece = s.piece): Chart | undefined {
 export const seesBack = (s: State): boolean => s.back && currentFabric(s)?.double !== undefined;
 
 const backCharts = new WeakMap<Chart, Chart>();
-/** Diagramme de la face montree. */
-export function shownChart(s: State): Chart | undefined {
-  const chart = currentChart(s);
-  if (!chart || !seesBack(s)) return chart;
+/** Diagramme du dos d'une piece en tricot double. */
+export function chartBehind(chart: Chart): Chart {
   let back = backCharts.get(chart);
   if (!back) backCharts.set(chart, (back = backChart(chart)));
   return back;
+}
+
+/** Diagramme de la face montree. */
+export function shownChart(s: State): Chart | undefined {
+  const chart = currentChart(s);
+  return chart && seesBack(s) ? chartBehind(chart) : chart;
 }
 
 /** Fils de la face montree. */

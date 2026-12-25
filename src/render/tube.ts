@@ -27,6 +27,8 @@ export interface Patch {
   /** Boucle encore ouverte, ou jete : on voit au travers. */
   open: boolean;
   yarn?: string;
+  /** Tricot double : fil de la maille de l'autre face (`twofold`). */
+  other?: string;
 }
 
 export interface Volume {

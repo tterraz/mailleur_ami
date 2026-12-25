@@ -4,7 +4,7 @@
 import { EMPTY, describe, siblings, toggle } from '../app/index.ts';
 import type { Selection } from '../app/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
-import { Dressing, yarnColor } from '../render/index.ts';
+import { Dressing, turnedOut, yarnColor } from '../render/index.ts';
 import type { Volume } from '../render/index.ts';
 import { h } from './dom.ts';
 import { EYE, Scene, project } from './scene.ts';
@@ -58,7 +58,7 @@ function facing({ as, stand }: Solid): [number, number] {
 /** Facon de montrer un ouvrage : porte ou etale, et par quel corps. */
 const posture = ({ as, stand }: Solid): string => `${as} ${stand ?? ''}`;
 /** Meme forme a montrer. */
-const alike = (a: Solid, b: Solid): boolean => a.fabrics === b.fabrics && posture(a) === posture(b);
+const alike = (a: Solid, b: Solid): boolean => a.fabrics === b.fabrics && a.back === b.back && posture(a) === posture(b);
 
 /** Rotation d'une vue. */
 function turned(yaw: number, pitch: number): number[] {
@@ -109,6 +109,8 @@ export class VolumeView {
   private readonly scene: Scene | undefined;
   /** Formes deja calculees. */
   private readonly volumes = new WeakMap<readonly Fabric[], Map<string, Volume>>();
+  /** Les memes, retournees. */
+  private readonly turned = new WeakMap<Volume, Volume>();
   private volume: Volume | undefined;
   private pending: Solid | undefined;
   private subject: Solid | undefined;
@@ -202,7 +204,16 @@ export class VolumeView {
   // ----- Forme -----
 
   private known(subject: Solid): Volume | undefined {
-    return this.volumes.get(subject.fabrics)?.get(posture(subject));
+    const front = this.volumes.get(subject.fabrics)?.get(posture(subject));
+    return front && this.faced(front, subject);
+  }
+
+  /** La face demandee de cette forme. */
+  private faced(front: Volume, { back }: Solid): Volume {
+    if (!back) return front;
+    const out = this.turned.get(front) ?? turnedOut(front);
+    this.turned.set(front, out);
+    return out;
   }
 
   private keep(subject: Solid, volume: Volume): void {
@@ -233,7 +244,7 @@ export class VolumeView {
         this.keep(subject, volume);
         this.pending = undefined;
       }
-      this.show(volume);
+      this.show(this.faced(volume, subject));
     };
     advance(job, AT_ONCE);
     finish();

@@ -15,6 +15,7 @@ export * from './proportion.ts';
 export * from './relax.ts';
 export * from './svg.ts';
 export * from './tube.ts';
+export * from './twofold.ts';
 export * from './weave.ts';
 export * from './yarn.ts';
 

@@ -9,6 +9,7 @@ import { backYarns, behind, knitPattern, parsePattern } from '../src/model/index
 import type { Fabric, Pattern, RowRecord } from '../src/model/index.ts';
 import { blank, placeAll, planMotif, techniqueNotes } from '../src/motif/index.ts';
 import type { Motif, Placing } from '../src/motif/index.ts';
+import { Dressing, fabricSvg, renderFabric, turnedOut } from '../src/render/index.ts';
 import { readText, writeText } from '../src/text/index.ts';
 import { pairLines } from '../src/web/double_text.ts';
 
@@ -119,4 +120,42 @@ test('suivi : la paire detaillee, dans l\'ordre ou elle se presente', () => {
   const [h] = knitPattern(scarf) as [Fabric];
   assert.match(lines(h, scarf, h.rows.length).join(' '), /^Rabattre : /);
   assert.deepEqual(pairLines({ ...h, double: undefined } as never, h.rows[0] as RowRecord, scarf), []);
+});
+
+test('volume : une seconde epaisseur dans l\'autre fil, tournee vers l\'interieur ; retourne, le dos est dehors et en miroir', () => {
+  const small = (style: Style): Pattern => basePattern(base('hat'), base('hat').sizes[0]?.values ?? {}, GAUGE, {}, style);
+  const { fabrics, pattern } = posed(small(DOUBLE), ELL, { ...HOW, first: 20 });
+  const job = new Dressing(pattern, fabrics, 'head');
+  while (!job.done) job.step();
+  const v = job.draw();
+  const n = v.patches.length / 2;
+  assert.equal(n, job['outfit'].meshes[0]?.points.length);
+  const yarns = (from: number): (string | undefined)[] => v.patches.slice(from, from + n).map((p) => p.yarn);
+  assert.ok(yarns(0).includes('B'));
+  assert.deepEqual(yarns(n), yarns(0).map((y) => behind(['A', 'B'], y)));
+  // le dos est a l'interieur, et regarde vers lui
+  const middle = (i: number): number[] => [0, 1, 2].map((k) => [0, 3, 6, 9].reduce((s, c) => s + (v.corners[12 * i + c + k] as number), 0) / 4);
+  for (let i = 0; i < n; i += 97) {
+    const [out, inn] = [middle(i), middle(n + i)];
+    const side = (j: number): number[] => [...v.normal.slice(3 * j, 3 * j + 3)];
+    const deep = side(i).reduce((s, x, k) => s + x * (out[k]! - inn[k]!), 0);
+    assert.ok(deep > 0.5 && deep < 1, `ecart ${deep}`);
+    assert.ok(side(i).every((x, k) => Math.abs(x + side(n + i)[k]!) < 1e-6));
+  }
+  const back = turnedOut(v);
+  assert.deepEqual(back.patches.map((p) => p.yarn), v.patches.map((p) => p.other));
+  assert.ok(back.corners.every((x, i) => x === (i % 3 === 0 ? -(v.corners[i] as number) : v.corners[i])));
+  assert.deepEqual(turnedOut(back), v);
+  // un ouvrage simple n'a qu'une epaisseur
+  const plain = small(PLAIN);
+  const one = new Dressing(plain, knitPattern(plain), 'head');
+  assert.equal(one.draw().patches.length, one['outfit'].meshes[0]?.points.length);
+});
+
+test('dessin du dos : le meme, en miroir', () => {
+  const { fabrics: [f] } = posed(newPattern('Carré', 7, 6, 'flat', undefined, '#3f6f8f'), ELL);
+  const d = renderFabric(f as Fabric);
+  const [front, back] = [fabricSvg(d), fabricSvg(d, { mirror: true })];
+  assert.match(back, /<g fill="none" transform="matrix\(-1 0 0 1 \d+ 0\)">/);
+  assert.equal(back.replace(/ transform="[^"]*"/, ''), front);
 });

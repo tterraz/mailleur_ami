@@ -33,7 +33,7 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
   dans sa rubrique des outils (`doc/MOTIFS.md`).
 - **Légende** : un clic sur un symbole choisit toutes ses mailles.
 - **Exporter** : patron JSON, texte dans la langue affichée, diagramme SVG ou PNG (avec titre et légende), tricot en PNG,
-  ou en SVG pour une pièce à plat (`doc/RENDU.md`) ; « Imprimer, PDF… » passe par l'impression du navigateur (ouvrage en volume, texte, puis le diagramme de chaque pièce, en feuilles s'il est grand).
+  ou en SVG pour une pièce à plat (`doc/RENDU.md`) ; d'un tricot double, la face montrée ; « Imprimer, PDF… » passe par l'impression du navigateur (ouvrage en volume, texte, puis le diagramme de chaque pièce, en feuilles s'il est grand).
 
 | Geste | Effet |
 |---|---|

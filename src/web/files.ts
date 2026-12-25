@@ -10,6 +10,7 @@ import { fabricSvg, renderFabric } from '../render/index.ts';
 import { writePhrases, writeText } from '../text/index.ts';
 import type { Phrase } from '../text/index.ts';
 import { h } from './dom.ts';
+import { seesBack, shownChart, shownYarns } from './store.ts';
 import type { Solid, State } from './store.ts';
 
 /** Agrandissement de l'image PNG. */
@@ -34,19 +35,19 @@ function download(name: string, data: Blob): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** Diagramme d'une piece avec son titre et sa legende. */
-function fullChart(s: State, piece: number): string {
-  const { doc, lang } = s;
-  const chart = doc.charts[piece];
-  if (!chart || !doc.pattern) return '';
-  const { title, yarns } = doc.pattern;
-  return chartSvg(chart, { cell: 20, lang, title: chart.piece === '' ? title : `${title} — ${chart.piece}`,
+/** Diagramme de la piece et de la face montrees, avec son titre et sa legende. */
+function fullChart(s: State): string {
+  const chart = shownChart(s);
+  if (!chart || !s.doc.pattern) return '';
+  const { title } = s.doc.pattern;
+  const yarns = shownYarns(s);
+  return chartSvg(chart, { cell: 20, lang: s.lang, title: [title, ...(chart.piece === '' ? [] : [chart.piece]), ...(seesBack(s) ? ['dos'] : [])].join(' — '),
     ...(yarns ? { yarns } : {}) });
 }
 
 function chartName(s: State): string {
   const piece = s.doc.charts[s.piece]?.piece ?? '';
-  return `${s.doc.name}${piece === '' ? '' : `_${piece.replace(/[^\p{L}\p{N}]+/gu, '_')}`}`;
+  return `${s.doc.name}${piece === '' ? '' : `_${piece.replace(/[^\p{L}\p{N}]+/gu, '_')}`}${seesBack(s) ? '_dos' : ''}`;
 }
 
 export function exportJson(s: State): void {
@@ -76,7 +77,7 @@ export function exportLibrary(works: readonly PackedWork[], phrases: readonly Ph
 }
 
 export function exportSvg(s: State): void {
-  const svg = fullChart(s, s.piece);
+  const svg = fullChart(s);
   if (svg !== '') download(`${chartName(s)}.svg`, new Blob([svg], { type: 'image/svg+xml' }));
 }
 
@@ -103,16 +104,16 @@ async function sendPng(name: string, svg: string, send: Send): Promise<void> {
 }
 
 export async function exportPng(s: State): Promise<void> {
-  await sendPng(chartName(s), fullChart(s, s.piece), download);
+  await sendPng(chartName(s), fullChart(s), download);
 }
 
-/** Tricot dessine de la piece montree, sans depasser une taille d'image raisonnable. */
+/** Tricot dessine de la piece et de la face montrees, sans depasser une taille d'image raisonnable. */
 function fullFabric(s: State): string {
   const f = s.doc.fabrics[s.piece];
   if (!f || f.nodes.length === 0) return '';
   const drawing = renderFabric(f, stretchOf(s.doc));
-  const yarns = s.doc.pattern?.yarns;
-  return fabricSvg(drawing, { scale: Math.min(FABRIC_SCALE, FABRIC_MAX / Math.max(drawing.width, drawing.height)), ...(yarns ? { yarns } : {}) });
+  const yarns = shownYarns(s);
+  return fabricSvg(drawing, { scale: Math.min(FABRIC_SCALE, FABRIC_MAX / Math.max(drawing.width, drawing.height)), mirror: seesBack(s), ...(yarns ? { yarns } : {}) });
 }
 
 export function exportFabricSvg(s: State): void {
@@ -125,8 +126,8 @@ export async function exportFabricPng(s: State, send: Send = download): Promise<
 }
 
 /** Ouvrage en volume, nomme d'apres le patron s'il en reunit toutes les pieces, sinon d'apres la piece montree. */
-export async function exportVolumePng(s: State, { pieces }: Solid, picture: HTMLCanvasElement, send: Send = download): Promise<void> {
-  await savePng(`${pieces.length === s.doc.fabrics.length ? s.doc.name : chartName(s)}_tricot`, picture, send);
+export async function exportVolumePng(s: State, { pieces, back }: Solid, picture: HTMLCanvasElement, send: Send = download): Promise<void> {
+  await savePng(`${pieces.length === s.doc.fabrics.length ? `${s.doc.name}${back ? '_dos' : ''}` : chartName(s)}_tricot`, picture, send);
 }
 
 // ----- Partage -----

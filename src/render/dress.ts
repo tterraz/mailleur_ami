@@ -16,6 +16,7 @@ import { drawVolume, gather } from './tube.ts';
 import type { Volume } from './tube.ts';
 import { twin } from './twin.ts';
 import type { Seam } from './twin.ts';
+import { twofold } from './twofold.ts';
 
 export const STANDS = ['torso', 'head', 'neck', 'hand', 'foot'] as const;
 export type Stand = typeof STANDS[number];
@@ -1645,7 +1646,8 @@ export class Dressing {
     const volumes = this.fabrics.map((f, i) => {
       const mesh = meshes[i] as Mesh;
       const [a, b] = [3 * offset[i]!, 3 * (offset[i]! + mesh.points.length)];
-      return drawVolume(f, mesh, { at: shape.at.subarray(a, b), u: shape.u.subarray(a, b), v: shape.v.subarray(a, b) }, whole, whole ? this.onward[i] : undefined);
+      const one = drawVolume(f, mesh, { at: shape.at.subarray(a, b), u: shape.u.subarray(a, b), v: shape.v.subarray(a, b) }, whole, whole ? this.onward[i] : undefined);
+      return f.double ? twofold(one, f.double) : one;
     });
     if (!whole) return volumes[0]!;
     const { patches, ...rest } = gather(volumes);

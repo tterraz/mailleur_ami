@@ -114,14 +114,15 @@ diagramme, les diminutions, l'édition et la 3D restent donc ceux d'un tricot or
   couverture (`Base.reversible`) : deux fils, tout en jersey, sans côtes ni bordure (`src/base/reversible.ts`).
 - **Pose** : technique « tricot double ». Une pièce déjà double garde ses deux fils, quelles que soient les couleurs du motif ; une pièce simple
   le devient. Plus de deux couleurs : refusé. Des côtes déjà là restent, et c'est signalé.
-- **Dos** : bouton « Dos » du diagramme et du tricot à plat (`src/chart/back.ts`, `backYarns`). Il se regarde ; les modifications se font sur l'avant.
+- **Dos** : bouton « Dos » du diagramme et du tricot, à plat ou en volume (`src/chart/back.ts`, `backYarns`, `src/render/twofold.ts`). Il se regarde ; les
+  modifications se font sur l'avant. Les exports donnent la face montrée (`_dos` dans le nom du fichier) ; l'impression donne les deux.
 - **Suivi** : chaque sorte de maille du rang est détaillée (`src/web/double_text.ts`), dans l'ordre où la paire se présente : la maille de l'avant
   d'abord sur l'endroit, celle du dos d'abord sur l'envers. Diminution : remettre côte à côte les mailles de chaque face, puis diminuer sur chacune.
 - **Montage, lisières, fin** : montage les deux fils ensemble ; première et dernière paire de chaque rang à plat tricotées avec les deux fils ;
   chaque paire rabattue comme une seule maille. C'est dit dans les notes et le suivi, pas dessiné.
 - **Fil** : chaque maille compte pour les deux fils, sans fil flottant.
 
-Non fait : dos en 3D (seule la face de dehors est montrée), dos dans les exports et l'impression, motif différent sur chaque face, moufles et pulls à la création, lecture
+Non fait : motif différent sur chaque face, moufles et pulls à la création, lecture
 d'un patron de tricot double.
 
 ### Raccord en largeur des manches cousues

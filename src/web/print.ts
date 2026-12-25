@@ -3,8 +3,10 @@
 
 import { chartParts, chartSvg, legendSvg } from '../chart/index.ts';
 import type { Chart, ChartPart } from '../chart/index.ts';
+import { backYarns } from '../model/index.ts';
 import { writeText } from '../text/index.ts';
 import { h } from './dom.ts';
+import { chartBehind } from './store.ts';
 import type { State } from './store.ts';
 
 /** Case imprimee, en pixels CSS (96 par pouce) : 4 mm. */
@@ -29,14 +31,16 @@ function sheet(chart: Chart, p: ChartPart): string {
 }
 
 export function fillPrint(s: State, host: HTMLElement, pictures: readonly HTMLCanvasElement[] = []): void {
-  const { pattern, charts } = s.doc;
+  const { pattern, charts, fabrics } = s.doc;
   if (!pattern) return;
-  const colors = pattern.yarns ? { yarns: pattern.yarns } : {};
-  host.replaceChildren(h('div', { className: 'pictures' }, ...pictures), h('pre', { textContent: writeText(pattern, s.lang).replace(/^#+ /gm, '') }), ...charts.flatMap((chart) => {
+  host.replaceChildren(h('div', { className: 'pictures' }, ...pictures), h('pre', { textContent: writeText(pattern, s.lang).replace(/^#+ /gm, '') }), ...charts.flatMap((one, i) => {
+    const { double } = fabrics[i] ?? {};
+    const name = one.piece || pattern.title;
+    return [{ chart: one, title: name, yarns: pattern.yarns }, ...(double ? [{ chart: chartBehind(one), title: `${name}, dos`, yarns: backYarns(pattern.yarns, double) }] : [])];
+  }).flatMap(({ chart, title, yarns }) => {
     if (chart.rows.length === 0) return [];
-    const title = chart.piece || pattern.title;
     const parts = chartParts(chart, COLUMNS, ROWS);
-    const drawn = (part: ChartPart): string => chartSvg(chart, { cell: CELL, lang: s.lang, part, ...colors });
+    const drawn = (part: ChartPart): string => chartSvg(chart, { cell: CELL, lang: s.lang, part, ...(yarns ? { yarns } : {}) });
     const whole = { x0: 0, x1: chart.width - 1, r0: 0, r1: chart.rows.length - 1 };
     const sheets = parts.length > SHEETS
       ? [figure(drawn(whole), `${title} — vue d'ensemble (trop grand pour ${parts.length} feuilles : exporter le diagramme en SVG pour le détail)`)]
