@@ -6,7 +6,8 @@ commande `src/cli/diagramme.ts`.
 ## Lecture
 
 - Grille **vue de l'endroit**, premier rang en bas. À plat, rangs endroit lus de droite à gauche (numéro à
-  droite), rangs envers de gauche à droite (numéro à gauche) ; en rond, tous les numéros à droite.
+  droite), rangs envers de gauche à droite (numéro à gauche) ; en rond, tous les numéros à droite,
+  sauf ceux des tours d'intarsia tricotés au retour (`startsRight`).
 - **Marqueurs** : trait vert entre deux colonnes, continu d'un rang à l'autre (`ChartRow.marks`). Quand une augmentation laisse des
   colonnes vides autour du marqueur, il garde la place du rang voisin.
 - **Numéros toujours visibles** dans l'application : ils restent au bord du cadre quand le diagramme défile (`src/web/rulers.ts`).

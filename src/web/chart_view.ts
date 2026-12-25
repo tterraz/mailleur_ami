@@ -3,7 +3,8 @@
 
 import { EMPTY, cellRuns, describe, progressOf, selectCells, siblings, toggle } from '../app/index.ts';
 import type { CellRef, Selection } from '../app/index.ts';
-import { cellAt, cellOrigin, chartGeometry, chartSvg } from '../chart/index.ts';
+import { cellAt, cellOrigin, chartGeometry, chartSvg, startsRight } from '../chart/index.ts';
+import { workOrder } from '../model/index.ts';
 import type { Chart, ChartGeometry } from '../chart/index.ts';
 import type { Fabric } from '../model/index.ts';
 import { h, svgMarkup } from './dom.ts';
@@ -111,8 +112,9 @@ export class ChartView {
     const f = currentFabric(s);
     if (!s.follow || !chart || !f) return undefined;
     const { done, within } = progressOf(s.works, s.doc, s.piece);
+    const row = f.rows[done - 1];
     const r = done > f.rows.length ? chart.rows.length : chart.rows.findIndex((x) => x.number === done);
-    return { r, done: new Set(f.rows[done - 1]?.nodes.slice(0, within)) };
+    return { r, done: new Set(row ? workOrder(row).slice(0, within) : []) };
   }
 
   /** Rangs faits voiles, rang en cours encadre. */
@@ -138,7 +140,7 @@ export class ChartView {
     if (!g || !chart || !w) return;
     const r = Math.min(g.rows - 1, Math.max(0, w.r));
     const row = chart.rows[r];
-    const right = chart.construction === 'round' || row?.side === 'RS';
+    const right = !row || startsRight(chart, row);
     const xs = cellRuns(chart, w.done).flatMap(({ x0, x1 }) => [x0, x1]);
     const x = xs.length > 0 ? (right ? Math.min(...xs) : Math.max(...xs)) : right ? g.columns - 1 : 0;
     const at = cellOrigin(g, x, r);
@@ -224,7 +226,7 @@ export class ChartView {
     const c = chart.rows[r]?.cells[x];
     if (this.working(s)?.r !== r || c?.kind !== 'stitch') return false;
     const { done, within } = progressOf(s.works, s.doc, s.piece);
-    const n = (f.rows[done - 1]?.nodes.indexOf(c.node) ?? -1) + 1;
+    const n = workOrder(f.rows[done - 1]!).indexOf(c.node) + 1;
     this.store.go(done, n === within ? n - 1 : n);
     return true;
   }

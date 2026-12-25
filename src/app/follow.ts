@@ -1,9 +1,9 @@
 // Suivi d'un ouvrage : les etapes d'une piece (depart, puis un rang par etape), l'avancement de chaque piece et les
 // reperes poses par l'utilisateur. Sans dependance a l'affichage.
 
-import { isRepeat, pathKey } from '../model/index.ts';
-import type { Fabric, Path, Pattern, RowBlock, Side } from '../model/index.ts';
-import { rowSegments, startLines } from '../text/index.ts';
+import { isRepeat, pathKey, stitch, workOrder } from '../model/index.ts';
+import type { Fabric, Path, Pattern, RowBlock, RowRecord, Side } from '../model/index.ts';
+import { findRepeats, itemsText, rowSegments, startLines } from '../text/index.ts';
 import type { Lang, Segment } from '../text/index.ts';
 import type { PatternDocument } from './document.ts';
 import { knitting } from './knitting.ts';
@@ -57,14 +57,25 @@ function turnsOf(p: Pattern, path: Path, iter: readonly number[], seen: Map<stri
   return out;
 }
 
+/** Tour tricote au retour (`RowRecord.back`) : ses points a rebours, tels qu'ils se font sur l'envers. */
+function backText(f: Fabric, r: RowRecord, lang: Lang, main?: string): string {
+  const items = workOrder(r).map((id) => {
+    const n = f.nodes[id]!;
+    const yarn = f.loops[n.outputs[0] ?? n.inputs[0] ?? -1]?.yarn;
+    return { st: stitch(n.st)?.wsEquivalent ?? n.st, ...(yarn === undefined || yarn === main ? {} : { yarn }) };
+  });
+  return itemsText(findRepeats(items, true), lang);
+}
+
 /** Etapes d'une piece : son depart, puis chaque rang tricote. */
 export function steps(p: Pattern, f: Fabric, piece: number, lang: Lang): Step[] {
   const seen = new Map<string, number>();
   return [{ row: 0, lines: startLines(p, piece, lang), count: f.start.length, turns: [], nodes: [] },
     ...f.rows.map((r): Step => {
       const row = at(p, r.source.path) as { note?: string } | undefined;
-      return { row: r.number, ...(f.construction === 'round' ? {} : { side: r.side }), lines: [rowSegments(p, r.source.path, lang)],
-        count: r.count, turns: turnsOf(p, r.source.path, r.source.iter, seen), nodes: r.nodes, ...(row?.note === undefined ? {} : { note: row.note }) };
+      return { row: r.number, ...(r.back ? { side: 'WS' } : f.construction === 'round' ? {} : { side: r.side }),
+        lines: [r.back ? [{ text: backText(f, r, lang, p.pieces[piece]?.yarn) }] : rowSegments(p, r.source.path, lang)],
+        count: r.count, turns: turnsOf(p, r.source.path, r.source.iter, seen), nodes: workOrder(r), ...(row?.note === undefined ? {} : { note: row.note }) };
     })];
 }
 

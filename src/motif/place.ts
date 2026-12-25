@@ -2,7 +2,7 @@
 
 import type { Cell, Chart } from '../chart/index.ts';
 import { EditRefused, MAIN_YARN, addYarn, dyeYarns, isPaintable, makeDouble, makeSingle, paintStitches } from '../edit/index.ts';
-import { bobbins, stitch, strands } from '../model/index.ts';
+import { busiest, stitch, strands } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
 import { colorAt } from './motif.ts';
 import type { Motif } from './motif.ts';
@@ -238,17 +238,17 @@ export function techniqueNotes(charts: readonly Chart[], plans: readonly PiecePl
     ...(purled ? ['Les côtes et les mailles envers restent telles quelles, sur les deux faces ; pour un tricot double tout en jersey, le choisir dans « Nouveau… ».'] : [])];
 }
 
-/** Ce qu'une pose en intarsia demande : les pelotes du rang qui en a le plus, et ce qu'elle a de malcommode en rond. */
+/** Ce qu'une pose en intarsia demande : les pelotes du rang qui en a le plus, et la facon de faire en rond. */
 function intarsiaNotes(charts: readonly Chart[], plans: readonly PiecePlan[]): string[] {
   const used = plans.filter(({ plan }) => plan.colors.size > 0);
   const each = used.map(({ piece, plan }) => {
     const rows = (charts[piece] as Chart).rows;
-    const { most, row } = bobbins(rows.map((r) => strands(r.cells.flatMap((c) => (c.kind === 'stitch' && c.part === 0 ? [plan.colors.get(c.node) ?? 0] : [])))));
+    const { most, row } = busiest(rows.map((r) => strands(r.cells.flatMap((c) => (c.kind === 'stitch' && c.part === 0 ? [plan.colors.get(c.node) ?? 0] : [])))));
     return { most, number: rows[row]?.number ?? 0 };
   });
   const top = each.reduce((a, b) => (b.most > a.most ? b : a), { most: 0, number: 0 });
   return [...(top.most > 1 ? [`Intarsia : jusqu'à ${top.most} pelotes à la fois (rang ${top.number}).`] : []),
-    ...(used.some(({ piece }) => charts[piece]?.construction === 'round') ? ['En rond, chaque fil reste au bout de sa plage, loin du début du tour suivant : l\'intarsia se tricote à plat.'] : [])];
+    ...(used.some(({ piece }) => charts[piece]?.construction === 'round') ? ['En rond, ces tours se tricotent en aller et retour, un sur deux sur l\'envers, reliés au début du tour : le suivi les détaille.'] : [])];
 }
 
 /** Pose le motif sur plusieurs pieces ; celles ou il n'a rien a colorer sont laissees. */

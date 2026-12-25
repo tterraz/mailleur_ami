@@ -1,7 +1,7 @@
 // Longueur de fil d'un ouvrage : estimation d'apres le nombre de mailles et l'echantillon.
 
 import { MAIN_YARN } from '../edit/index.ts';
-import { PASSED, behind, rowsPer10, stitchesPer10 } from '../model/index.ts';
+import { PASSED, behind, traceBobbins, rowsPer10, stitchesPer10 } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
 import { rowStretch } from '../render/index.ts';
 
@@ -10,6 +10,8 @@ const BY_WIDTH = 4.1;
 const BY_HEIGHT = 5.4;
 /** Montage, coutures, bouts perdus. */
 const SPARE = 1.1;
+/** Bout laisse a chaque extremite d'une pelote d'intarsia (cm). */
+const TAIL = 15;
 /** Au-dela (cm), un fil qui ne tricote pas est coupe et repris plutot que tendu derriere. */
 const CARRIED = 10;
 
@@ -75,9 +77,22 @@ export function stretchOf({ pattern, fabrics, gauge }: { pattern?: Pattern; fabr
   return k;
 }
 
+/** Fil d'une maille, en cm. */
+const perStitch = (gauge: { sts: number; rows: number }): number => ((BY_WIDTH * 10) / gauge.sts + (BY_HEIGHT * 10) / gauge.rows) / 2;
+
+/** Metres de chaque pelote d'une piece en intarsia, par fil, de la plus longue a la plus courte ; ses deux bouts a rentrer compris. */
+export function bobbinLengths(f: Fabric, gauge: { sts: number; rows: number }): Map<string, number[]> {
+  const out = new Map<string, number[]>();
+  for (const b of traceBobbins(f, MAIN_YARN)) {
+    const cm = (b.stitches * perStitch(gauge) + (b.passed * 10) / gauge.sts) * SPARE + 2 * TAIL;
+    out.set(b.yarn, [...(out.get(b.yarn) ?? []), cm / 100].sort((x, y) => y - x));
+  }
+  return out;
+}
+
 /** Metres de chaque fil, fils flottants compris ; `gauge` : mailles et rangs pour 10 cm ; `times` : comme `stitchesByYarn`. */
 export function yardage(fabrics: readonly Fabric[], gauge: { sts: number; rows: number }, times?: readonly number[]): Map<string, number> {
-  const loop = ((BY_WIDTH * 10) / gauge.sts + (BY_HEIGHT * 10) / gauge.rows) / 2;
+  const loop = perStitch(gauge);
   const wide = 10 / gauge.sts;
   const floats = floatsByYarn(fabrics, CARRIED / wide, times);
   return new Map([...stitchesByYarn(fabrics, times)].filter(([, n]) => n > 0).map(([yarn, n]) => [yarn, ((n * loop + (floats.get(yarn) ?? 0) * wide) * SPARE) / 100]));

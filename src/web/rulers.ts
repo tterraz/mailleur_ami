@@ -1,6 +1,7 @@
 // Numeros de rangs et de colonnes du diagramme, colles aux bords de la vue quand il defile : ceux des rangs du cote ou l'on commence
 // le rang, ceux des colonnes en bas. Diagramme entier dans la vue : ils sont a leur place, contre la grille.
 
+import { startsRight } from '../chart/index.ts';
 import type { Chart, ChartGeometry } from '../chart/index.ts';
 import { h, svgMarkup } from './dom.ts';
 
@@ -36,11 +37,11 @@ export class Rulers {
     const strip = Math.ceil(long(chart.rows[chart.rows.length - 1]?.number ?? 0) + 2 * PAD);
     const step = every(1.1 * font, g.cell);
     const rows = (right: boolean): string => svgMarkup(strip, height, chart.rows.map((r, i) =>
-      ((chart.construction === 'round' || r.side === 'RS') === right && kept(r.number, step)
+      (startsRight(chart, r) === right && kept(r.number, step)
         ? text(right ? PAD : strip - PAD, g.top + (g.rows - i - 0.5) * g.cell + 0.35 * font, r.number, right ? 'start' : 'end') : '')).join(''));
     this.right.innerHTML = rows(true);
     this.right.style.marginRight = `${width - g.left - g.columns * g.cell - strip - EDGE}px`;
-    this.left.hidden = chart.construction === 'round';
+    this.left.hidden = chart.rows.every((r) => startsRight(chart, r));
     this.left.innerHTML = this.left.hidden ? '' : rows(false);
     this.left.style.marginLeft = `${g.left - strip - EDGE}px`;
 

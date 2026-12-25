@@ -97,12 +97,19 @@ jacquard remet la pièce en jacquard. Les mailles et le diagramme sont les même
 
 - chaque plage de couleur a sa pelote ; un fil ne passe derrière les autres que sur 3 mailles au plus (`PASSED`), au-delà c'est
   une autre pelote ;
-- la pose dit le plus grand nombre de pelotes à la fois et le rang où il est atteint, et signale une pièce en rond ;
-- le volet « Fil » donne les pelotes à préparer par couleur (le plus qu'un rang en demande), et ne compte pas de fil tendu derrière ;
+- la pose dit le plus grand nombre de pelotes à la fois et le rang où il est atteint, et la façon de faire en rond ;
+- **pelotes à préparer** (`traceBobbins`) : chaque pelote est suivie de rang en rang ; une plage continue celle du même fil qu'elle touche
+  au rang d'avant (à 3 mailles près), même après 4 rangs d'attente, sinon elle en commence une. Le volet « Fil » donne leur nombre et la
+  longueur de chacune, deux bouts de 15 cm compris (`bobbinLengths`, même estimation que « Fil à prévoir »), sans fil tendu derrière ;
+- **en rond** (`workBack`) : du premier au dernier tour à plusieurs pelotes, un tour sur deux se fait sur l'envers, relié au début du tour par
+  un jeté tricoté avec la dernière maille. Le patron et le diagramme restent vus de l'endroit ; le numéro de ces tours passe à gauche,
+  et le suivi donne leurs mailles à rebours, telles qu'elles se font sur l'envers. Les augmentations et autres points sans équivalent
+  sur l'envers doivent tomber sur l'endroit : au besoin les allers-retours commencent un tour plus tôt, sinon le volet « Fil » conseille
+  de tricoter à plat ou en jacquard ;
 - le suivi donne les pelotes du rang, dans l'ordre où on les prend, et rappelle de croiser les fils ;
 - les fils flottants et les rangs à plus de deux couleurs ne sont plus signalés dans la fenêtre.
 
-Non fait : la longueur de chaque pelote, l'intarsia en rond, la reconnaissance de l'intarsia dans un patron lu.
+Non fait : la reconnaissance de l'intarsia dans un patron lu ; les rangs raccourcis au milieu d'un motif en rond.
 
 ### Tricot double
 

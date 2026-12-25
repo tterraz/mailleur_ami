@@ -885,7 +885,7 @@ export class Reader {
       this.current().piece.cut = true;
       return true;
     }
-    if (fr ? /^couleurs\s+en\s+intarsia\.?$/i.test(s) : /^colou?rs\s+worked\s+in\s+intarsia\.?$/i.test(s)) {
+    if (fr ? /^couleurs\s+en\s+intarsia\s*(?::.*|\.)?$/i.test(s) : /^colou?rs\s+worked\s+in\s+intarsia\s*(?::.*|\.)?$/i.test(s)) {
       this.current().piece.intarsia = true;
       return true;
     }

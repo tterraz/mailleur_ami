@@ -253,3 +253,23 @@ test('intarsia : pelotes annoncees a la pose, dans le volet du fil et dans le su
   await capture('suivi_intarsia');
   await click('#follow-toggle');
 });
+
+test('intarsia en rond : tours au retour dans le suivi, numeros a gauche, longueur des pelotes', async () => {
+  await drop('tour.txt', '# Tour de cou\n\nÉchantillon : 22 m. et 30 rangs = 10 cm.\n\nMonter 60 m. et fermer en rond.\nTours 1 à 30 : m. end. jusqu\'à la fin.\n');
+  await click('#jacquard');
+  await click('#motif-list button', 'Cadre');
+  await set('#place-form [name=layout]', 'once');
+  await set('#place-form [name=technique]', 'intarsia');
+  await wait(300);
+  assert.match(await text('#place-notes'), /en aller et retour/);
+  const first = Number(await page.eval('document.querySelector("#place-form [name=first]").value'));
+  await click('#place-ok');
+  assert.match(await text('#yarn-need'), /pelotes? de .+ \([\d,]+.* m.*\).*aller et retour/);
+  await click('#follow-toggle');
+  await set('#row-goto', String(first + 1));
+  await wait(100);
+  assert.match(await text('#follow'), /sur l'envers/);
+  assert.match(await text('#follow'), /de gauche à droite sur le diagramme.+2 m\. ens\. env\./);
+  await capture('suivi_intarsia_rond');
+  await click('#follow-toggle');
+});

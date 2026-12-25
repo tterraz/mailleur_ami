@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { floatsByYarn, yardage } from '../src/app/index.ts';
-import { layoutChart } from '../src/chart/index.ts';
+import { bobbinLengths, floatsByYarn, steps, yardage } from '../src/app/index.ts';
+import { chartGeometry, layoutChart, startsRight } from '../src/chart/index.ts';
 import { applyEdit } from '../src/edit/index.ts';
-import { FORMAT, VERSION, bobbins, knitPattern, parsePattern, rowStrands, strands } from '../src/model/index.ts';
-import type { Pattern } from '../src/model/index.ts';
+import { FORMAT, VERSION, busiest, knitPattern, parsePattern, rowStrands, strands, traceBobbins, workOrder } from '../src/model/index.ts';
+import type { Fabric, Item, Pattern, RowRecord } from '../src/model/index.ts';
 import { blank, placeAll, planMotif, techniqueNotes } from '../src/motif/index.ts';
 import type { Placing, Technique } from '../src/motif/index.ts';
 import { readText, writeText } from '../src/text/index.ts';
-import { bobbinNeeds, bobbinsOfRow } from '../src/web/yarn_text.ts';
+import { bobbinNeeds, bobbinsOfRow, joinOfRound } from '../src/web/yarn_text.ts';
 
 const all = (st: string) => ({ st, until: 0 });
 const swatch = (construction: 'flat' | 'round'): Pattern => ({ format: FORMAT, version: VERSION, title: 'Essai', yarns: { A: { name: 'écru', color: '#ffffff' } }, pieces: [{ name: 'Dos', construction, castOn: { n: 30 }, yarn: 'A',
@@ -29,8 +29,8 @@ test('pelotes d\'un rang : une par plage, sauf si le fil passe derriere trois ma
   assert.deepEqual(strands([...'aaabbbaaa']), ['a', 'b']);
   assert.deepEqual(strands([...'aaabbbbaaa']), ['a', 'b', 'a']);
   assert.deepEqual(strands(['a', undefined, 'a']), ['a']);
-  const { each, most, row } = bobbins([['a'], ['a', 'b', 'a'], ['a', 'b']]);
-  assert.deepEqual([[...each], most, row], [[['a', 2], ['b', 1]], 3, 1]);
+  assert.deepEqual(strands(['a', ...Array.from({ length: 9 }, () => undefined), 'a']), ['a']); // mailles en attente : le meme fil
+  assert.deepEqual(busiest([['a'], ['a', 'b', 'a'], ['a', 'b']]), { most: 3, row: 1 });
 });
 
 test('motif pose en intarsia : pelotes comptees, aucun fil derriere, moins de fil qu\'en jacquard', () => {
@@ -51,8 +51,74 @@ test('motif pose en intarsia : pelotes comptees, aucun fil derriere, moins de fi
   assert.deepEqual([bobbinNeeds([g], two.pattern), bobbinsOfRow(g, g.rows[4] as (typeof g.rows)[0], two.pattern)], [[], undefined]);
 });
 
-test('intarsia en rond : signale', () => {
-  assert.match(placed('round', 'intarsia').notes.join(' '), /se tricote à plat/);
+/** Piece en intarsia dessinee par ses couleurs, premier rang en bas : une lettre par maille, de droite a gauche. */
+function drawn(rows: readonly string[], construction: 'flat' | 'round' = 'flat'): Fabric {
+  const items = (line: string, st: string): Item[] => [...line].map((yarn) => ({ st, yarn }));
+  const p: Pattern = { format: FORMAT, version: VERSION, title: 'Essai', yarns: { A: { color: '#ffffff' }, B: { color: '#c03030' } }, pieces: [{ name: 'Dos', construction, intarsia: true, yarn: 'A',
+    castOn: { n: rows[0]!.length }, rows: rows.map((line, i) => ({ row: construction === 'round' || i % 2 === 0 ? items(line, 'k') : items([...line].reverse().join(''), 'p') })) }] };
+  const [f] = knitPattern(p);
+  assert.deepEqual(f?.diagnostics, []);
+  return f as Fabric;
+}
+const traced = (rows: readonly string[]): string[] => traceBobbins(drawn(rows), 'A').map((b) => `${b.yarn} ${b.stitches}/${b.passed} rangs ${b.from}-${b.to}`);
+
+test('chaque pelote est suivie de rang en rang', () => {
+  // un carre : le fond se separe en deux, une seule pelote continue au-dessus
+  assert.deepEqual(traced(['AAAAAAAAAA', 'AAABBBBAAA', 'AAABBBBAAA', 'AAAAAAAAAA']), ['A 36/0 rangs 0-4', 'B 8/0 rangs 2-3', 'A 6/0 rangs 2-3']);
+  // une diagonale reste la meme pelote ; un motif plus loin en demande une autre
+  assert.deepEqual(traced(['BBAAAAAAAA', 'ABBAAAAAAA', 'AABBAAAAAA', 'AAABBAAAAA']).filter((x) => x.startsWith('B')), ['B 8/0 rangs 1-4']);
+  assert.deepEqual(traced(['BBAAAAAABB', 'BBAAAAAABB']).filter((x) => x.startsWith('B')), ['B 4/0 rangs 1-2', 'B 4/0 rangs 1-2']);
+  // repris au meme endroit apres quatre rangs d'attente, pas apres cinq
+  const gap = (n: number): string[] => ['BBB', ...Array.from({ length: n }, () => 'AAA'), 'BBB'];
+  assert.equal(traced(gap(4)).filter((x) => x.startsWith('B')).length, 1);
+  assert.equal(traced(gap(5)).filter((x) => x.startsWith('B')).length, 2);
+  // trois mailles : le fil passe derriere
+  assert.deepEqual(traced(['BBAAABB']), ['A 10/0 rangs 0-1', 'B 4/3 rangs 1-1']);
+});
+
+test('longueur de chaque pelote : bouts compris, la plus longue d\'abord ; en clair', () => {
+  const gauge = { sts: 20, rows: 28 };
+  const { fabrics: [f], pattern } = placed('flat', 'intarsia');
+  const all = bobbinLengths(f as Fabric, gauge);
+  assert.deepEqual([...all].map(([yarn, list]) => [yarn, list.length]), [['A', 2], ['B', 1]]);
+  const [long, short] = all.get('A') as [number, number];
+  assert.ok(long > short && short > 0.3);
+  // ensemble : la longueur du fil, plus deux bouts de 15 cm par pelote
+  const whole = yardage([f as Fabric], gauge);
+  for (const [yarn, list] of all) assert.ok(Math.abs(list.reduce((a, b) => a + b, 0) - 0.3 * list.length - (whole.get(yarn) as number)) < 1e-9, yarn);
+  assert.match(bobbinNeeds([f as Fabric], pattern, gauge)[0] as string, /^Intarsia, Dos : 2 pelotes de écru \([\d,]+ et [\d,]+ m\), 1 pelote de .+ \(1,5 m\) ; /);
+});
+
+test('intarsia en rond : un tour sur deux au retour, relie au debut du tour', () => {
+  const { notes, fabrics: [f], pattern } = placed('round', 'intarsia');
+  assert.match(notes.join(' '), /en aller et retour/);
+  const round = f as Fabric;
+  assert.deepEqual(round.rows.filter((r) => r.back).map((r) => r.number), [6, 8]); // motif : tours 5 a 8
+  const at = (n: number): RowRecord => round.rows[n - 1] as RowRecord;
+  assert.deepEqual([4, 5, 6, 8, 9].map((n) => joinOfRound(round, at(n))?.includes('surjet')), [undefined, true, false, false, undefined]);
+  assert.deepEqual(workOrder(at(6)), [...at(6).nodes].reverse());
+  const list = steps(pattern, round, 0, 'fr');
+  assert.deepEqual([list[5]?.side, list[6]?.side], [undefined, 'WS']);
+  assert.match(list[6]?.lines[0]?.map((x) => x.text).join('') ?? '', /^10 m\. env\., 10 m\. env\. en B, 10 m\. env\.$/);
+  // sur le diagramme, son numero passe a gauche
+  const chart = layoutChart(round);
+  assert.deepEqual([5, 6].map((n) => startsRight(chart, chart.rows[n - 1]!)), [true, false]);
+  assert.equal(chartGeometry(chart, { cell: 10 }).left, 20);
+  assert.match(bobbinNeeds([round], pattern)[0] as string, /aller et retour/);
+  assert.match(writeText(pattern, 'fr'), /^Couleurs en intarsia : en rond, /m);
+  for (const lang of ['fr', 'en'] as const) assert.deepEqual([readText(writeText(pattern, lang), lang).diagnostics, readText(writeText(pattern, lang), lang).pattern?.pieces[0]?.intarsia], [[], true]);
+});
+
+test('intarsia en rond : les tours a l\'envers evitent les augmentations ; sinon, la piece se tricote a plat', () => {
+  const lines = (at: readonly number[]): Fabric => {
+    const p: Pattern = { format: FORMAT, version: VERSION, title: 'Essai', yarns: { A: { color: '#ffffff' }, B: { color: '#c03030' } }, pieces: [{ name: '', construction: 'round', intarsia: true, yarn: 'A', castOn: { n: 12 },
+      rows: [{ row: [all('k')] }, ...[1, 2, 3, 4].map((i) => ({ row: [...(at.includes(i) ? [{ st: 'm1l' }] : []), { st: 'k', n: 4 }, { st: 'k', n: 4, yarn: 'B' }, all('k')] }))] }] };
+    const [f] = knitPattern(p);
+    assert.deepEqual(f?.diagnostics, []);
+    return f as Fabric;
+  };
+  const back = (f: Fabric): number[] => f.rows.filter((r) => r.back).map((r) => r.number);
+  assert.deepEqual([back(lines([])), back(lines([1, 3])), back(lines([2, 4])), back(lines([1, 2]))], [[3, 5], [3, 5], [2, 4], []]);
 });
 
 test('intarsia : ecrit et relu dans les deux langues ; une pose en jacquard l\'enleve', () => {

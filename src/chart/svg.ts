@@ -1,9 +1,10 @@
 // Diagramme en SVG : grille vue de l'endroit, premier rang en bas ; a plat, numeros des rangs endroit a droite et des
-// rangs envers a gauche (cote ou l'on commence le rang) ; en rond, tous a droite. Couleur de fond = fil de la maille.
+// rangs envers a gauche (cote ou l'on commence le rang) ; en rond, a droite, sauf un tour d'intarsia au retour. Couleur de fond = fil de la maille.
 
 import type { Pattern } from '../model/pattern.ts';
 import { stitch } from '../model/stitches.ts';
 import type { Lang } from '../text/lexicon.ts';
+import { startsRight } from './layout.ts';
 import type { Chart } from './layout.ts';
 import { symbolSvg } from './symbols.ts';
 
@@ -84,7 +85,7 @@ export interface ChartGeometry {
 
 export function chartGeometry(chart: Chart, opts: SvgOptions = {}): ChartGeometry {
   const s = opts.cell ?? 20;
-  return { cell: s, left: chart.construction === 'flat' ? s * LABEL : s * 0.5, top: opts.title ? s * 1.6 : s * 0.5,
+  return { cell: s, left: chart.construction === 'flat' || chart.rows.some((r) => r.back) ? s * LABEL : s * 0.5, top: opts.title ? s * 1.6 : s * 0.5,
     columns: chart.width, rows: chart.rows.length };
 }
 
@@ -145,7 +146,6 @@ export function chartSvg(chart: Chart, opts: SvgOptions = {}): string {
   const { cell: s, left, top } = chartGeometry(chart, opts);
   const lang = opts.lang ?? 'fr';
   const rows = chart.rows;
-  const flat = chart.construction === 'flat';
   const labelW = s * LABEL;
   const gridW = chart.width * s;
   const gridH = rows.length * s;
@@ -179,7 +179,7 @@ export function chartSvg(chart: Chart, opts: SvgOptions = {}): string {
       }
     });
     // Numero du rang, du cote ou il commence
-    const rightSide = !flat || r.side === 'RS';
+    const rightSide = startsRight(chart, r);
     const lx = rightSide ? partX + partW + s * 0.25 : partX - s * 0.25;
     labels.push(`<text x="${lx}" y="${y + s * 0.72}" font-size="${s * 0.55}" text-anchor="${rightSide ? 'start' : 'end'}" `
       + `font-family="sans-serif">${r.number}</text>`);

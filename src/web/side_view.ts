@@ -114,7 +114,7 @@ export class SideView {
       dot.style.background = yarnColor(pattern.yarns, yarn);
       return h('p', { className: 'need' }, dot, h('span', { textContent: name }), h('b', { textContent: length }));
     };
-    this.hosts.yarn.replaceChildren(...list.map(line), ...bobbinNeeds(fabrics, pattern).map((textContent) => h('p', { className: 'card pick', textContent })), h('p', { className: 'hint', textContent: gauge
+    this.hosts.yarn.replaceChildren(...list.map(line), ...bobbinNeeds(fabrics, pattern, gauge).map((textContent) => h('p', { className: 'card pick', textContent })), h('p', { className: 'hint', textContent: gauge
       ? `${counted(work)}, fils flottants compris. Estimation d'après l'échantillon (${gauge.sts} m. et ${Math.round(gauge.rows * 10) / 10} rangs pour 10 cm), ${ROUGHLY} : si le patron annonce davantage, le suivre.`
       : `${counted(work)}. Échantillon inconnu : pas de longueur.` }));
   }

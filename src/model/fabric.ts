@@ -7,6 +7,7 @@
 // indices croissants, un rang envers vers les indices decroissants, a partir du curseur.
 
 import type { TwoYarns } from './double.ts';
+import { workBack } from './intarsia.ts';
 import { SourceError, Workshop, isEdge } from './assembly.ts';
 import type { Diagnostic } from './diagnostics.ts';
 import type { Path } from './path.ts';
@@ -75,6 +76,8 @@ export interface RowRecord {
   needle?: readonly number[];
   /** Marqueurs apres le rang : intervalles de l'aiguille (0 : avant la premiere boucle) ; absent sans marqueur. */
   marks?: readonly number[];
+  /** Tour d'intarsia tricote au retour, sur l'envers et a rebours (`workBack`) ; ses points restent ceux vus de l'endroit. */
+  back?: true;
 }
 
 export interface Fabric {
@@ -514,6 +517,7 @@ class Knitter {
     }
     this.fabric.live = this.needle;
     this.fabric.markers = this.markers;
+    workBack(this.fabric);
     return this.fabric;
   }
 }

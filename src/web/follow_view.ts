@@ -11,7 +11,7 @@ import { h } from './dom.ts';
 import { currentFabric } from './store.ts';
 import type { State, Store } from './store.ts';
 import { pairLines } from './double_text.ts';
-import { bobbinsOfRow } from './yarn_text.ts';
+import { bobbinsOfRow, joinOfRound } from './yarn_text.ts';
 
 const FOLLOWING = 'mailleur-ami.en-suivi';
 /** Reperes annonces a l'avance, en rangs. */
@@ -171,8 +171,7 @@ export class FollowView {
     const row = f.rows[step.row - 1];
     const pairs = row && pattern ? pairLines(f, row, pattern) : [];
     if (pairs.length > 0) return [h('div', { className: 'card pick pairs' }, ...pairs.map((textContent) => h('p', { textContent })))];
-    const textContent = row && pattern && bobbinsOfRow(f, row, pattern);
-    return textContent ? [h('p', { className: 'card pick', textContent })] : [];
+    return row && pattern ? [bobbinsOfRow(f, row, pattern), joinOfRound(f, row)].flatMap((textContent) => (textContent ? [h('p', { className: 'card pick', textContent })] : [])) : [];
   }
 
   private turn(t: Turn, word: string): string {

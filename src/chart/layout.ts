@@ -30,6 +30,8 @@ export interface ChartRow {
   repeat?: [number, number];
   /** Marqueurs : colonnes dont le bord gauche les porte (`width` : au bord droit). */
   marks?: number[];
+  /** Tour d'intarsia tricote au retour, de gauche a droite (`RowRecord.back`). */
+  back?: true;
 }
 
 export interface Chart {
@@ -43,6 +45,9 @@ export interface Chart {
   /** Cadres de repetition : cases x0..x1 (de gauche a droite) des rangs r0..r1 (indices dans `rows`). */
   frames: Frame[];
 }
+
+/** Le rang se lit de droite a gauche : a plat sur l'endroit, en rond sauf au retour. */
+export const startsRight = (chart: Chart, r: ChartRow): boolean => !r.back && (chart.construction === 'round' || r.side === 'RS');
 
 export interface Frame {
   x0: number;
@@ -265,7 +270,7 @@ export function layoutChart(f: Fabric): Chart {
     order.push(fresh++);
   }
   let needle: readonly number[] = f.start;
-  const rows: { number: number; side: Side; marks: Map<number, Mark>; pins: [number | undefined, number | undefined][] }[] = [];
+  const rows: { number: number; side: Side; marks: Map<number, Mark>; pins: [number | undefined, number | undefined][]; back?: true }[] = [];
   const symbols: string[] = [];
 
   for (const { r, nodes, after, more } of f.rows.flatMap((x) => parts(f, x))) {
@@ -364,14 +369,14 @@ export function layoutChart(f: Fabric): Chart {
       const y = f.loops[l]?.yarn;
       marks.set(c, y === undefined ? { idle: true } : { idle: true, yarn: y });
     }
-    if (!more) rows.push({ number: r.number, side: r.side, marks, pins: [] });
+    if (!more) rows.push({ number: r.number, side: r.side, marks, pins: [], ...(r.back ? { back: true } : {}) });
     const col = (i: number): number | undefined => colOf.get(after[i] ?? -1);
     rows[rows.length - 1]!.pins = (r.marks ?? []).map((g) => [col(g - 1), col(g)]);
     needle = after;
   }
 
   const width = order.length;
-  const chartRows: ChartRow[] = rows.map(({ number, side, marks }) => {
+  const chartRows: ChartRow[] = rows.map(({ number, side, marks, back }) => {
     const cells: Cell[] = [];
     for (let x = 0; x < width; x++) {
       const m = marks.get(order[width - 1 - x] as number);
@@ -400,7 +405,7 @@ export function layoutChart(f: Fabric): Chart {
         if (d?.kind === 'stitch') d.span = k;
       }
     }
-    const row: ChartRow = { number, side, cells };
+    const row: ChartRow = { number, side, cells, ...(back ? { back } : {}) };
     const rep = firstRepeat(f, cells);
     if (rep) row.repeat = rep;
     return row;
