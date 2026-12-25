@@ -143,8 +143,8 @@ d'échange si l'un convient, pas refaire un outil qui existe déjà en libre.
 - **T3 fait** (2026-12-20, `doc/DIAGRAMME.md`) : grille SVG vue de l'endroit, symboles du CYC, équivalents sur
   l'envers, colonnes par alignement optimal (plumes et éventail sans case vide, cases grises des diminutions et
   augmentations), cases en attente des rangs raccourcis, couleurs des fils, cadres de répétition sur toute la
-  hauteur du motif, numéros, légende FR/EN ; outil `src/cli/diagramme.ts` ; 99 tests. Restent : marqueurs
-  dessinés, PNG et PDF (application), diagramme d'un motif seul.
+  hauteur du motif, numéros, légende FR/EN ; outil `src/cli/diagramme.ts` ; 99 tests. Marqueurs dessinés et
+  numéros toujours visibles : 2026-12-25. Reste : diagramme d'un motif seul.
 - **Maquette de l'interface** (2026-12-20, `doc/maquette/index.html`, `apercu.png`, page statique) : en-tête
   (pièce, taille, langue, PDF, export), texte FR/EN/PDF à gauche, diagramme au centre (tricot entier, motif seul,
   rendu 2D dessous), palette, édition, sélection, contrôle et suivi (T7) à droite ; une seule sélection pour toutes

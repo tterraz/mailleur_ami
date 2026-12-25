@@ -119,4 +119,4 @@ Non essayé : Chrome, Safari, vraie tablette (défilement et toucher), impressio
 
 ## Pas encore
 
-Diagramme d'un motif seul, marqueurs sur le diagramme, numéros de rangs et de colonnes toujours visibles sur un grand diagramme.
+Diagramme d'un motif seul.

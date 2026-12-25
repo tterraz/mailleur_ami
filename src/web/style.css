@@ -75,9 +75,16 @@ body:not(.following) .choosing :is(.knitted, .canvas) { touch-action: none; }
 .volume[hidden], .knitted[hidden] { display: none; }
 .choice { position: absolute; border: 1.5px solid #1565c0; background: rgba(21, 101, 192, .12); pointer-events: none; }
 .knitted canvas { position: sticky; top: 0; left: 0; display: block; }
-.canvas { position: relative; width: max-content; cursor: cell; user-select: none; -webkit-user-select: none; }
+.canvas { position: relative; display: grid; width: max-content; cursor: cell; user-select: none; -webkit-user-select: none; }
 /* Redessine pendant qu'on pince : un doigt pose sur l'image perdrait la suite du geste */
 .canvas svg { display: block; pointer-events: none; }
+/* Numeros : dans la case du dessin, colles au bord de la vue (marge de `#chart` comprise) tant que leur place n'y est pas */
+.canvas > * { grid-area: 1 / 1; }
+.ruler { position: sticky; background: rgba(255, 255, 255, .92); }
+.ruler[hidden] { display: none; }
+.ruler.right { justify-self: end; right: -8px; padding-right: 8px; }
+.ruler.left { justify-self: start; left: -8px; padding-left: 8px; }
+.ruler.bottom { align-self: end; bottom: -8px; padding-bottom: 8px; }
 .overlay { position: absolute; inset: 0; pointer-events: none; }
 .overlay .sel { fill: rgba(21, 101, 192, .25); stroke: var(--pick); stroke-width: 2; }
 .overlay .same { fill: rgba(240, 176, 48, .3); }

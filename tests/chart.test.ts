@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openDocument } from '../src/app/index.ts';
-import { chartSvg, layoutChart } from '../src/chart/index.ts';
+import { backChart, chartSvg, layoutChart } from '../src/chart/index.ts';
 import type { Chart } from '../src/chart/index.ts';
 import { knitPattern } from '../src/model/index.ts';
-import type { Fabric } from '../src/model/index.ts';
+import type { Fabric, Pattern } from '../src/model/index.ts';
 import { readText } from '../src/text/index.ts';
 import { knit } from './outils.ts';
 
@@ -119,4 +119,31 @@ test('cadres : une suite de petits cadres decales n\'est pas dessinee', () => {
   assert.equal(chart([wide, thin, mid, wide, thin]).frames.length, 0);
   assert.equal(chart([wide, thin]).frames.length, 2, 'deux seulement : gardes');
   assert.deepEqual(chart([wide, wide, wide, wide, thin, mid]).frames.map((x) => [x.r0, x.r1]), [[0, 3], [4, 4], [5, 5]]);
+});
+
+// ----- Marqueurs -----
+
+test('marqueurs : un trait entre leurs mailles, qui suit les augmentations ; legende ; dos en miroir', () => {
+  const written = `# Essai
+
+Monter 8 m.
+Rang 1 (end.) : 3 m. end., placer 1 marqueur, m. end. jusqu'à la fin.
+Rang 2 (env.) : m. env. jusqu'à la fin.
+Rang 3 (end.) : m. end. jusqu'au marqueur, 1 augm. d., glisser le marqueur, m. end. jusqu'à la fin.
+Rang 4 (env.) : m. env. jusqu'au marqueur, enlever le marqueur, m. env. jusqu'à la fin.
+`;
+  const { pattern, diagnostics } = readText(written, 'fr');
+  assert.deepEqual(diagnostics, []);
+  const [f] = knitPattern(pattern as Pattern) as [Fabric];
+  assert.deepEqual(f.diagnostics, []);
+  assert.deepEqual(f.rows.map((r) => r.marks), [[3], [3], [4], undefined]);
+  const chart = layoutChart(f);
+  assert.equal(chart.width, 9);
+  // trois mailles a droite du marqueur, puis quatre : toujours cinq a sa gauche
+  assert.deepEqual(chart.rows.map((r) => r.marks), [[5], [5], [5], undefined]);
+  const svg = chartSvg(chart, { cell: 10 });
+  assert.equal(svg.match(/stroke="#0b7a75"/g)?.length, 2, 'un trait, un dans la legende');
+  assert.match(svg, />marqueur</);
+  assert.doesNotMatch(chartSvg(chart, { numbers: false, legend: false }), /<text/);
+  assert.deepEqual(backChart(chart).rows[0]?.marks, [4]);
 });

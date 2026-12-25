@@ -7,6 +7,9 @@ commande `src/cli/diagramme.ts`.
 
 - Grille **vue de l'endroit**, premier rang en bas. À plat, rangs endroit lus de droite à gauche (numéro à
   droite), rangs envers de gauche à droite (numéro à gauche) ; en rond, tous les numéros à droite.
+- **Marqueurs** : trait vert entre deux colonnes, continu d'un rang à l'autre (`ChartRow.marks`). Quand une augmentation laisse des
+  colonnes vides autour du marqueur, il garde la place du rang voisin.
+- **Numéros toujours visibles** dans l'application : ils restent au bord du cadre quand le diagramme défile (`src/web/rulers.ts`).
 - Sur un rang envers, chaque point est dessiné par son équivalent sur l'endroit (`wsEquivalent` : envers sur
   l'envers = endroit sur l'endroit, p2tog = k2tog…) ; la légende dit les deux (« maille endroit sur l'endroit,
   maille envers sur l'envers »).
@@ -66,5 +69,5 @@ rabattage, jacquard et mosaïque (fils), arrêt avant un rang en erreur, SVG (nu
 
 ## Pas encore
 
-Marqueurs dessinés (trait entre deux colonnes), diagramme d'un motif seul (une répétition au lieu du tricot
+Diagramme d'un motif seul (une répétition au lieu du tricot
 entier).

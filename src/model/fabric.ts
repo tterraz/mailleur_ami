@@ -73,6 +73,8 @@ export interface RowRecord {
   source: SourceRef;
   /** Boucles de l'aiguille apres le rang, dans l'ordre de l'aiguille ; absent si le calcul s'est arrete dans le rang. */
   needle?: readonly number[];
+  /** Marqueurs apres le rang : intervalles de l'aiguille (0 : avant la premiere boucle) ; absent sans marqueur. */
+  marks?: readonly number[];
 }
 
 export interface Fabric {
@@ -345,6 +347,7 @@ class Knitter {
       const rec: RowRecord = { number: this.rowNumber, side, nodes: this.rowNodes, count: this.needle.length,
         turned: r.turn === true, ...(r.hem ? { hem: true } : {}), ...(r.reversed ? { reversed: true } : {}), source };
       if (done) rec.needle = this.needle;
+      if (done && this.markers.length > 0) rec.marks = [...new Set(this.markers)].sort((a, b) => a - b);
       if (this.crossed) rec.crossed = this.crossed.nodes;
       this.fabric.rows.push(rec);
     };

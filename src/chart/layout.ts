@@ -28,6 +28,8 @@ export interface ChartRow {
   cells: Cell[];
   /** Cases (de gauche a droite, bornes comprises) du premier passage de la repetition de points du rang. */
   repeat?: [number, number];
+  /** Marqueurs : colonnes dont le bord gauche les porte (`width` : au bord droit). */
+  marks?: number[];
 }
 
 export interface Chart {
@@ -227,6 +229,31 @@ function parts(f: Fabric, r: RowRecord): { r: RowRecord; nodes: readonly number[
   return [{ r, nodes: near, after: half, more: false }, { r, nodes: far, after: r.needle, more: true }];
 }
 
+type Pin = readonly [right: number | undefined, left: number | undefined];
+
+/**
+ * Bord de colonne de chaque marqueur, rang par rang, d'apres les colonnes des deux mailles qu'il separe. Des colonnes vides entre elles
+ * laissent un choix : le marqueur reste alors sur son trait d'un rang a l'autre (du haut vers le bas, puis en remontant).
+ */
+function pinned(rows: readonly (readonly Pin[])[], seen: ReadonlyMap<number, number>): number[][] {
+  const spans = rows.map((pins) => pins.flatMap(([right, left]): [number, number][] => {
+    const [hi, lo] = [seen.get(right ?? -1), seen.get(left ?? -1)];
+    if (hi === undefined && lo === undefined) return [];
+    return [[lo === undefined ? hi! : lo + 1, hi ?? lo! + 1]];
+  }));
+  const out = spans.map((all) => all.map(([, hi]) => hi));
+  const follow = (i: number, j: number): void => {
+    out[i] = spans[i]!.map(([lo, hi], m) => {
+      const own = out[i]![m]!;
+      const near = (out[j] ?? []).reduce((a, b) => (Math.abs(b - own) < Math.abs(a - own) ? b : a), Infinity);
+      return near === Infinity ? own : Math.min(hi, Math.max(lo, near));
+    });
+  };
+  for (let i = rows.length - 2; i >= 0; i--) follow(i, i + 1);
+  for (let i = 1; i < rows.length; i++) follow(i, i - 1);
+  return out;
+}
+
 export function layoutChart(f: Fabric): Chart {
   let fresh = 0;
   /** Colonnes dans l'ordre de l'aiguille (indice 0 = premiere maille d'un rang endroit, a droite). */
@@ -238,7 +265,7 @@ export function layoutChart(f: Fabric): Chart {
     order.push(fresh++);
   }
   let needle: readonly number[] = f.start;
-  const rows: { number: number; side: Side; marks: Map<number, Mark> }[] = [];
+  const rows: { number: number; side: Side; marks: Map<number, Mark>; pins: [number | undefined, number | undefined][] }[] = [];
   const symbols: string[] = [];
 
   for (const { r, nodes, after, more } of f.rows.flatMap((x) => parts(f, x))) {
@@ -337,7 +364,9 @@ export function layoutChart(f: Fabric): Chart {
       const y = f.loops[l]?.yarn;
       marks.set(c, y === undefined ? { idle: true } : { idle: true, yarn: y });
     }
-    if (!more) rows.push({ number: r.number, side: r.side, marks });
+    if (!more) rows.push({ number: r.number, side: r.side, marks, pins: [] });
+    const col = (i: number): number | undefined => colOf.get(after[i] ?? -1);
+    rows[rows.length - 1]!.pins = (r.marks ?? []).map((g) => [col(g - 1), col(g)]);
     needle = after;
   }
 
@@ -375,6 +404,9 @@ export function layoutChart(f: Fabric): Chart {
     const rep = firstRepeat(f, cells);
     if (rep) row.repeat = rep;
     return row;
+  });
+  pinned(rows.map((r) => r.pins), new Map(order.map((c, i) => [c, width - 1 - i]))).forEach((at, i) => {
+    if (at.length > 0) chartRows[i]!.marks = at;
   });
   return { piece: f.piece, construction: f.construction, width, rows: chartRows, symbols, frames: frames(chartRows) };
 }

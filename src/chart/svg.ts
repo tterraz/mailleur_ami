@@ -14,6 +14,8 @@ export interface SvgOptions {
   /** Couleurs des fils du patron. */
   yarns?: Pattern['yarns'];
   legend?: boolean;
+  /** Numeros des rangs et des colonnes (oui par defaut) ; leur place reste vide sinon. */
+  numbers?: boolean;
   title?: string;
   /** Partie du diagramme a dessiner, avec ses numeros de rangs et de colonnes ; sans titre ni legende. */
   part?: ChartPart;
@@ -30,6 +32,10 @@ export interface ChartPart {
 const NONE = '#b3b3b3';
 const IDLE = '#efeae0';
 const GRID = '#7a7a7a';
+/** Marqueur : trait entre deux mailles, borde de blanc pour se voir sur une couleur. */
+const MARKER = '#0b7a75';
+const markerLine = (x: number, y0: number, y1: number, s: number): string => [['#fff', 0.3], [MARKER, 0.16]].map(([color, w]) =>
+  `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="${color}" stroke-width="${n2(s * (w as number))}"/>`).join('');
 /** Largeur des numeros de rangs, en cases. */
 const LABEL = 2;
 
@@ -47,8 +53,8 @@ function inkOn(fill: string): string {
 
 const WORDS = {
   fr: { rs: 'sur l\'endroit', ws: 'sur l\'envers', none: 'pas de maille', idle: 'maille en attente (rang raccourci)',
-    k: 'maille endroit', p: 'maille envers' },
-  en: { rs: 'on RS', ws: 'on WS', none: 'no stitch', idle: 'stitch on hold (short row)', k: 'knit', p: 'purl' },
+    k: 'maille endroit', p: 'maille envers', marker: 'marqueur' },
+  en: { rs: 'on RS', ws: 'on WS', none: 'no stitch', idle: 'stitch on hold (short row)', k: 'knit', p: 'purl', marker: 'marker' },
 };
 
 function stitchName(id: string, lang: Lang): string {
@@ -115,6 +121,7 @@ export function legendItems(chart: Chart, lang: Lang): LegendItem[] {
   const uses = (kind: 'none' | 'idle'): boolean => chart.rows.some((r) => r.cells.some((c) => c.kind === kind));
   if (uses('none')) items.push({ text: WORDS[lang].none, cells: 1, draw: (x, y, s) => box(x, y, s, 1, NONE) });
   if (uses('idle')) items.push({ text: WORDS[lang].idle, cells: 1, draw: (x, y, s) => box(x, y, s, 1, IDLE) });
+  if (chart.rows.some((r) => r.marks)) items.push({ text: WORDS[lang].marker, cells: 1, draw: (x, y, s) => box(x, y, s, 1, '#fff') + markerLine(x + s / 2, y, y + s, s) });
   return items;
 }
 
@@ -177,6 +184,7 @@ export function chartSvg(chart: Chart, opts: SvgOptions = {}): string {
     labels.push(`<text x="${lx}" y="${y + s * 0.72}" font-size="${s * 0.55}" text-anchor="${rightSide ? 'start' : 'end'}" `
       + `font-family="sans-serif">${r.number}</text>`);
   });
+  if (opts.numbers === false) labels.length = 0;
   if (!opts.part) out.push(...labels);
   // Grille : traits fins, plus marques toutes les 10 cases ; traits interieurs des torsades retires.
   const lines: string[] = [];
@@ -212,6 +220,17 @@ export function chartSvg(chart: Chart, opts: SvgOptions = {}): string {
       out.push(symbolSvg('yobo', left + (x + (r.side === 'RS' ? -0.5 : 0.5)) * s, y, s, s, '#000', '#fff'));
     });
   });
+  // Marqueurs : un trait par suite de rangs ou ils gardent leur place
+  const open = new Map<number, number>();
+  for (let i = r0; i <= r1 + 1; i++) {
+    const now = new Set(i <= r1 ? rows[i]?.marks : []);
+    for (const [x, from] of open) {
+      if (now.has(x)) continue;
+      if (x >= x0 && x <= x1 + 1) out.push(markerLine(left + x * s, top + (rows.length - i) * s, top + (rows.length - from) * s, s));
+      open.delete(x);
+    }
+    for (const x of now) if (!open.has(x)) open.set(x, i);
+  }
   // Cadres de repetition
   for (const fr of chart.frames) {
     const y = top + (rows.length - 1 - fr.r1) * s;
@@ -220,7 +239,7 @@ export function chartSvg(chart: Chart, opts: SvgOptions = {}): string {
   }
   if (opts.part) out.push('</svg>', ...labels);
   // Numeros des colonnes, de droite a gauche
-  for (let x = x0; x <= x1; x++) {
+  for (let x = x0; x <= x1 && opts.numbers !== false; x++) {
     const col = chart.width - x;
     if (chart.width > 30 && col % 5 !== 0 && col !== 1) continue;
     out.push(`<text x="${left + x * s + s / 2}" y="${partY + partH + s * 0.8}" font-size="${s * 0.5}" text-anchor="middle" `

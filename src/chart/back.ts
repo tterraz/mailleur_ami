@@ -14,7 +14,8 @@ export function backChart(c: Chart): Chart {
   const flip = ([a, b]: readonly [number, number]): [number, number] => [c.width - 1 - b, c.width - 1 - a];
   const cell = (x: Cell): Cell => (x.kind === 'stitch' ? { ...x, symbol: mirrored(x.symbol), part: x.span - 1 - x.part } : x);
   return { ...c, symbols: c.symbols.map(mirrored),
-    rows: c.rows.map((r): ChartRow => ({ ...r, side: r.side === 'RS' ? 'WS' : 'RS', cells: r.cells.map(cell).reverse(), ...(r.repeat ? { repeat: flip(r.repeat) } : {}) })),
+    rows: c.rows.map((r): ChartRow => ({ ...r, side: r.side === 'RS' ? 'WS' : 'RS', cells: r.cells.map(cell).reverse(), ...(r.repeat ? { repeat: flip(r.repeat) } : {}),
+      ...(r.marks ? { marks: r.marks.map((x) => c.width - x) } : {}) })),
     frames: c.frames.map((f) => {
       const [x0, x1] = flip([f.x0, f.x1]);
       return { ...f, x0, x1 };

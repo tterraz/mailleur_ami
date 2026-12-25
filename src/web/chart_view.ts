@@ -8,6 +8,7 @@ import type { Chart, ChartGeometry } from '../chart/index.ts';
 import type { Fabric } from '../model/index.ts';
 import { h, svgMarkup } from './dom.ts';
 import { pinch } from './pinch.ts';
+import { Rulers } from './rulers.ts';
 import { choosesByTouch, currentChart, currentFabric, seesBack, shownChart, shownYarns } from './store.ts';
 import type { State, Store } from './store.ts';
 
@@ -20,7 +21,8 @@ export class ChartView {
   private readonly status: (text: string) => void;
   private readonly drawing = h('div');
   private readonly overlay = h('div', { className: 'overlay' });
-  private readonly canvas = h('div', { className: 'canvas' }, this.drawing, this.overlay);
+  private readonly rulers = new Rulers();
+  private readonly canvas = h('div', { className: 'canvas' }, this.drawing, this.overlay, this.rulers.left, this.rulers.right, this.rulers.bottom);
   private geometry: ChartGeometry | undefined;
   /** Premiere case d'un rectangle, gardee pour l'etendre avec Maj. */
   private anchor: CellRef | undefined;
@@ -84,10 +86,12 @@ export class ChartView {
       const yarns = shownYarns(s);
       this.geometry = chart && chart.rows.length > 0 ? chartGeometry(chart, { cell: s.cell }) : undefined;
       if (chart && this.geometry) {
-        this.drawing.innerHTML = chartSvg(chart, { cell: s.cell, legend: false, ...(yarns ? { yarns } : {}) });
+        this.drawing.innerHTML = chartSvg(chart, { cell: s.cell, legend: false, numbers: false, ...(yarns ? { yarns } : {}) });
       } else {
         this.drawing.replaceChildren(h('p', { className: 'empty', textContent: 'Pas de diagramme : aucun rang lu.' }));
       }
+      const drawn = this.drawing.querySelector('svg');
+      this.rulers.show(this.geometry && chart, this.geometry, drawn?.width.baseVal.value, drawn?.height.baseVal.value);
       if (moved) this.home();
       else {
         const g = this.geometry;
@@ -166,16 +170,20 @@ export class ChartView {
     if (!g || !chart) return;
     const at = cellRuns(chart, sel.nodes).map(({ r, x1 }) => cellOrigin(g, x1, r));
     const box = this.host;
-    const seen = at.some(({ x, y }) => x >= box.scrollLeft && x + g.cell <= box.scrollLeft + box.clientWidth
-      && y >= box.scrollTop && y + g.cell <= box.scrollTop + box.clientHeight);
+    const { left, right, bottom } = this.rulers.covers;
+    const seen = at.some(({ x, y }) => x >= box.scrollLeft + left && x + g.cell <= box.scrollLeft + box.clientWidth - right
+      && y >= box.scrollTop && y + g.cell <= box.scrollTop + box.clientHeight - bottom);
     const first = at[0];
     if (seen || !first) return;
     box.scrollTo({ left: first.x - box.clientWidth / 2, top: first.y - box.clientHeight / 2 });
   }
 
   private at(e: MouseEvent): CellRef | undefined {
+    const g = this.geometry;
+    if (!g) return undefined;
     const box = this.canvas.getBoundingClientRect();
-    return this.geometry && cellAt(this.geometry, e.clientX - box.left, e.clientY - box.top);
+    const [x, y] = [e.clientX - box.left, e.clientY - box.top];
+    return cellAt(g, ...(this.rulers.aim(e, g, x, y) ?? [x, y] as const));
   }
 
   private down(e: PointerEvent): void {
