@@ -562,7 +562,6 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 - Des comptes justes ne prouvent pas que la lecture est fidèle : relire les remarques violettes.
 - Une erreur de comptes dans un rang compris (« 3 mailles non tricotées ») ne renvoie pas à sa phrase : la retrouver dans le
   patron écrit.
-- Le PDF n'est pas gardé quand on recharge la page ; le patron et les numéros de page le sont.
 
 ## Suite
 

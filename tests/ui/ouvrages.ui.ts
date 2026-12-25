@@ -1,0 +1,189 @@
+// « Mes ouvrages » : scenario joue dans l'ordre, sur la meme page.
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { openDocument, moveTo, saveWork } from '../../src/app/index.ts';
+import { JACKET } from '../pdf_maker.ts';
+import { capture, cell, click, count, drop, enter, key, page, pick, text } from './harness.ts';
+
+const shown = (id: string): Promise<boolean> => page.eval(`document.getElementById("${id}").open`);
+const titles = (): Promise<string[]> => page.eval('[...document.querySelectorAll(".work b")].map((x) => x.textContent)');
+const facts = (i: number): Promise<string> => page.eval(`document.querySelectorAll(".work span")[${i}].textContent`);
+const row = (title: string, button: string): Promise<null> => page.eval(`(() => {
+  const w = [...document.querySelectorAll('.work')].find((x) => x.querySelector('b').textContent.startsWith(${JSON.stringify(title)}));
+  [...w.querySelectorAll('button')].find((b) => b.textContent.startsWith(${JSON.stringify(button)})).click(); return null; })()`);
+/** Attend qu'une condition de la page soit vraie. */
+const until = async (condition: string): Promise<void> => {
+  for (let i = 0; i < 60; i++) {
+    if (await page.eval<boolean>(condition)) return;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  assert.fail(`attendu : ${condition}`);
+};
+const HAT = readFileSync(join(import.meta.dirname, '../patrons/justes/bonnet.json'), 'utf8');
+const done = async (times: number): Promise<void> => { for (let i = 0; i < times; i++) await click('#row-done'); };
+
+test('versions d\'avant : dernier patron et avancement repris', async () => {
+  const hat = openDocument('bonnet.json', HAT);
+  const scarf = openDocument('echarpe.txt', '# Echarpe\n\nMonter 8 m.\nRangs 1 à 6 : m. end. jusqu\'à la fin.\n');
+  const works = moveTo(moveTo({}, hat, 0, 3, 0, 1), scarf, 0, 5, 0, 2);
+  await page.eval(`(() => { localStorage.setItem('mailleur-ami.dernier', ${JSON.stringify(JSON.stringify(saveWork(hat, {}, 1).doc))});
+    localStorage.setItem('mailleur-ami.suivi', ${JSON.stringify(JSON.stringify(works))}); return null; })()`);
+  await page.reload();
+  assert.match(await text('#welcome-resume'), /Bonnet/);
+  await enter();
+  assert.equal(await page.eval('localStorage.getItem("mailleur-ami.dernier")'), null);
+  await click('#works');
+  assert.match(await facts(0), /^ouvert · 2 rangs sur/);
+  await click('#library-close');
+  // l'avancement d'un patron dont on n'avait pas garde le texte attend son fichier
+  await drop('echarpe.txt', scarf.source);
+  await click('#works');
+  assert.deepEqual([(await titles())[0], (await facts(0)).slice(0, 23)], ['Echarpe', 'ouvert · 4 rangs sur 6 ']);
+  await click('#library-close');
+});
+
+test('un autre patron ouvert : les modifications et le rang du premier restent, page rechargee', async () => {
+  await click('#works');
+  await row('Bonnet', 'Bonnet');
+  assert.equal(await shown('library'), false);
+  await page.eval('(document.activeElement.blur(), null)');
+  await page.press(await cell(3, 5));
+  await key('\uE017'); // Suppr : la maille choisie disparait, le patron est modifie
+  await click('#follow-toggle');
+  await done(2);
+  const rank = await text('#now .where');
+  await click('#follow-toggle');
+  const check = await text('#check');
+  await drop('echarpe.txt', '# Echarpe\n\nMonter 8 m.\nRangs 1 à 6 : m. end. jusqu\'à la fin.\n');
+  assert.match(await text('#status'), /déjà dans « Mes ouvrages »/);
+  await page.reload();
+  assert.match(await text('#welcome-resume'), /Echarpe/);
+  await click('#welcome-works');
+  await capture('ouvrages');
+  assert.match(await facts(1), /modifié/);
+  await row('Bonnet', 'Bonnet');
+  assert.deepEqual([await shown('library'), await shown('welcome')], [false, false]);
+  assert.equal(await text('#check'), check);
+  await click('#follow-toggle');
+  assert.equal(await text('#now .where'), rank);
+  await click('#follow-toggle');
+});
+
+test('PDF : garde avec l\'ouvrage', async () => {
+  await drop('small_jacket.pdf', JACKET);
+  await drop('echarpe.txt', '# Echarpe\n\nMonter 8 m.\nRangs 1 à 6 : m. end. jusqu\'à la fin.\n');
+  assert.equal(await count('#pdf iframe'), 0);
+  await page.reload();
+  await click('#welcome-works');
+  await row('small jacket', 'small jacket');
+  await until('document.querySelectorAll("#pdf iframe").length === 1');
+  await page.reload();
+  await until('document.querySelectorAll("#pdf iframe").length === 1');
+  await enter();
+  assert.equal(await text('#title'), 'small jacket');
+  assert.equal(await page.eval('fetch(document.querySelector("#pdf iframe").src.replace(/#.*/, "")).then((r) => r.text()).then((t) => t.startsWith("%PDF-"))'), true);
+});
+
+test('recommencer a neuf : patron d\'origine, l\'autre reste', async () => {
+  await click('#works');
+  await row('Bonnet', 'Recommencer');
+  await until('!document.getElementById("library").open');
+  await click('#works');
+  assert.deepEqual((await titles()).filter((t) => t.startsWith('Bonnet')).length, 2);
+  assert.doesNotMatch(await facts(0), /modifié|rangs? sur/);
+  await capture('ouvrages_neuf');
+  await click('#library-close');
+});
+
+test('deux projets vides : deux ouvrages, ranges une fois touches', async () => {
+  const blanks = async (): Promise<number> => (await titles()).filter((t) => t === 'Sans titre').length;
+  for (const n of [1, 2]) {
+    await page.reload();
+    await click('#welcome-blank');
+    await click('#works');
+    assert.equal(await blanks(), n - 1);
+    await click('#library-close');
+    await pick('Teinte du fil', '#aa5500');
+    await click('#works');
+    assert.equal(await blanks(), n);
+    await click('#library-close');
+  }
+});
+
+test('supprimer, retablir ; l\'ouvrage montre laisse un projet vide', async () => {
+  await click('#works');
+  const before = await titles();
+  await row('small jacket', 'Supprimer');
+  await until('!document.getElementById("library-restore").hidden');
+  assert.equal((await titles()).length, before.length - 1);
+  await click('#library-restore');
+  await until('document.getElementById("library-restore").hidden');
+  assert.deepEqual((await titles()).sort(), [...before].sort());
+  await row('Sans titre', 'Supprimer');
+  await until('!document.getElementById("library-restore").hidden');
+  assert.equal(await count('.work.on'), 0);
+  await page.reload();
+  await click('#welcome-works');
+  assert.equal((await titles()).length, before.length - 1);
+  await click('#library-close');
+  await enter();
+});
+
+test('tout exporter, supprimer, importer : tout revient, PDF compris', async () => {
+  await page.eval(`(() => { const f = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { if (!this.download) return f.call(this); window.sortie = fetch(this.href).then((r) => r.text()); }; return null; })()`);
+  await click('#works');
+  const before = (await titles()).sort();
+  await click('#library-export');
+  await until('!!window.sortie');
+  const file = await page.eval<string>('window.sortie');
+  for (let n = before.length; n > 0; n--) {
+    await page.eval('([...document.querySelectorAll(".work button")].find((b) => b.textContent === "Supprimer").click(), null)');
+    await until(`document.querySelectorAll('.work').length === ${n - 1}`);
+  }
+  await capture('ouvrages_aucun');
+  await drop('mailleur_ouvrages.json', file);
+  await until(`document.querySelectorAll('.work').length === ${before.length}`);
+  await until('/importés/.test(document.getElementById("library-note").textContent)');
+  assert.deepEqual((await titles()).sort(), before);
+  await row('small jacket', 'small jacket');
+  await until('document.querySelectorAll("#pdf iframe").length === 1');
+  await drop('mailleur_ouvrages.json', file);
+  assert.match(await text('#library-note'), /déjà à jour/);
+  await click('#library-close');
+});
+
+test('meme ouvrage dans un autre onglet : l\'avancement suit, et une modification se garde encore', async () => {
+  const source = '# Deux onglets\n\nMonter 8 m.\nRangs 1 à 6 : m. end. jusqu\'à la fin.\n';
+  await drop('onglets.txt', source);
+  const doc = openDocument('onglets.txt', source);
+  const news = saveWork(doc, moveTo({}, doc, 0, 4, 0, 1), Date.now() + 1000);
+  await page.eval(`(new BroadcastChannel('mailleur-ami').postMessage({ put: ${JSON.stringify(news)} }), null)`);
+  await click('#follow-toggle');
+  await until('/Rang 4sur/.test(document.querySelector("#now .where").textContent.replace(/\\s+/g, " "))');
+  await click('#follow-toggle');
+  await pick('Teinte du fil', '#aa5500');
+  await page.reload();
+  await enter();
+  assert.equal(await count('#chart rect[fill="#aa5500"]'), 48);
+  await click('#works');
+  assert.match(await facts(0), /3 rangs sur 6/);
+  await click('#library-close');
+});
+
+test('stockage plein : dit, et de nouveau garde ensuite', async () => {
+  await page.eval(`(() => { window.put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = () => { throw new DOMException('plein', 'QuotaExceededError'); }; return null; })()`);
+  await drop('neuf.txt', '# Neuf\n\nMonter 4 m.\nRang 1 : m. end. jusqu\'à la fin.\n');
+  assert.match(await text('#status'), /Ouvrages non gardés/);
+  await click('#works');
+  assert.match(await text('#library-note'), /refuse de garder/);
+  await click('#library-close');
+  await capture('ouvrages_refus');
+  await page.eval('(IDBObjectStore.prototype.put = window.put, null)');
+  await pick('Teinte du fil', '#aa5500');
+  await until('document.getElementById("status").textContent === ""');
+});

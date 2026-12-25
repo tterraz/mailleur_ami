@@ -94,26 +94,9 @@ export interface Progress {
 
 export type Works = Readonly<Record<string, Progress>>;
 
-/** Ouvrages retenus : au-dela, le plus ancien est oublie. */
-const KEPT = 40;
-
-let last: { source: string; hash: string } | undefined;
-/** Empreinte d'un texte (FNV-1a sur deux moities de 32 bits). */
-function hash(source: string): string {
-  if (last?.source === source) return last.hash;
-  let [a, b] = [0x811c9dc5, 0x01000193];
-  for (let i = 0; i < source.length; i++) {
-    const c = source.charCodeAt(i);
-    a = Math.imul(a ^ c, 0x01000193);
-    b = Math.imul(b ^ c, 0x5bd1e995) ^ (b >>> 15);
-  }
-  last = { source, hash: (a >>> 0).toString(36) + (b >>> 0).toString(36) };
-  return last.hash;
-}
-
 export function workKey(doc: PatternDocument): string {
   const ways = doc.ways.some((w) => w > 0) ? `-${doc.ways.map((w) => w ?? 0).join('')}` : '';
-  return `${hash(doc.source)}-${doc.size}-${doc.variant}${ways}`;
+  return `${doc.id}-${doc.size}-${doc.variant}${ways}`;
 }
 
 const fresh = (doc: PatternDocument, piece: number): PieceProgress => ({ done: 0, within: 0, rows: doc.fabrics[piece]?.rows.length ?? 0 });
@@ -133,8 +116,17 @@ export function marksOf(works: Works, doc: PatternDocument, piece: number): Mark
 function change(works: Works, doc: PatternDocument, when: number, f: (p: Progress) => Partial<Progress>): Works {
   const key = workKey(doc);
   const old = works[key] ?? { name: doc.pattern?.title || doc.name, when, pieces: {}, marks: [] };
-  const all = Object.entries({ ...works, [key]: { ...old, ...f(old), when } });
-  return Object.fromEntries(all.sort((a, b) => b[1].when - a[1].when).slice(0, KEPT));
+  return { ...works, [key]: { ...old, ...f(old), when } };
+}
+
+/** Avancement d'un seul ouvrage, dans toutes ses tailles. */
+export function worksOf(works: Works, id: string): Works {
+  return Object.fromEntries(Object.entries(works).filter(([key]) => key.startsWith(`${id}-`)));
+}
+
+/** Les autres ouvrages. */
+export function worksWithout(works: Works, id: string): Works {
+  return Object.fromEntries(Object.entries(works).filter(([key]) => !key.startsWith(`${id}-`)));
 }
 
 /** Place le suivi d'une piece apres `done` etapes, et `within` points du rang suivant. */

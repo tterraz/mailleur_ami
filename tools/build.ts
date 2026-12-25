@@ -20,7 +20,7 @@ function page(r: BuildResult): void {
 }
 
 const build = await context({
-  absWorkingDir: ROOT, entryPoints: ['src/web/main.ts', 'src/web/style.css'], outdir: 'dist', bundle: true, minify: true,
+  absWorkingDir: ROOT, entryPoints: ['src/web/main.ts', 'src/web/style.css'], outdir: 'dist', bundle: true, minify: true, format: 'esm',
   write: false, target: 'es2022', charset: 'utf8', logLevel: 'info',
   plugins: [{ name: 'page', setup: (b) => b.onEnd(page) }],
 });

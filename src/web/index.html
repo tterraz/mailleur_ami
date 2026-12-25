@@ -18,6 +18,7 @@
   <span id="ways"></span>
   <label title="Échantillon : convertit les longueurs du patron en rangs">Rangs pour 10 cm <input id="gauge" type="number" min="1" max="200" step="0.1"></label>
   <button id="follow-toggle" title="Tricoter rang par rang, avancement gardé">Suivre</button>
+  <button id="works" title="Les ouvrages gardés dans ce navigateur : patron, modifications et avancement">Ouvrages…</button>
   <button id="new">Nouveau…</button>
   <button id="open">Ouvrir…</button>
   <button id="jacquard" title="Dessiner un motif de couleurs, ou le tirer d'une image, et le poser sur une pièce">Jacquard…</button>
@@ -59,6 +60,13 @@
 <dialog id="welcome" aria-label="Accueil">
   <h1>Mailleur ami</h1>
   <div id="welcome-choices"></div>
+</dialog>
+<dialog id="library" aria-label="Mes ouvrages">
+  <h1>Mes ouvrages</h1>
+  <div id="library-list"></div>
+  <p id="library-note" class="hint" role="status"></p>
+  <div class="tools"><button id="library-restore" class="tool" hidden>Rétablir</button><button id="library-import" class="tool">Importer…</button>
+    <button id="library-export" class="tool">Tout exporter</button><button id="library-close">Fermer</button></div>
 </dialog>
 <dialog id="create">
   <form id="create-form" method="dialog">
@@ -159,6 +167,6 @@
   </form>
 </dialog>
 <div id="print"></div>
-<script>/*SCRIPT*/</script>
+<script type="module">/*SCRIPT*/</script>
 </body>
 </html>

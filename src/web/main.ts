@@ -1,7 +1,7 @@
 // Application : en-tete (patron, piece, taille, fichiers) et mise en place des vues.
 
-import { EMPTY, openDocument, reopen } from '../app/index.ts';
-import type { OpenOptions, PatternDocument } from '../app/index.ts';
+import { EMPTY, openDocument, openSaved, readLibrary, reopen, saveWork, sourceId, worksWithout } from '../app/index.ts';
+import type { OpenOptions, PackedWork, PatternDocument, PdfData, SavedWork } from '../app/index.ts';
 import { newPattern } from '../base/index.ts';
 import { writePattern } from '../model/index.ts';
 import { readMotifs } from '../motif/index.ts';
@@ -13,8 +13,11 @@ import { byId, h } from './dom.ts';
 import { Editor } from './editor.ts';
 import { MotifDialog } from './motif_dialog.ts';
 import { FabricView } from './fabric_view.ts';
-import { VOLUME_SIZE, exportFabricPng, exportFabricSvg, exportJson, exportPhrases, exportPng, exportSvg, exportText, exportVolumePng, recall, remember } from './files.ts';
-import { FollowView, recallWorks } from './follow_view.ts';
+import { VOLUME_SIZE, exportFabricPng, exportFabricSvg, exportJson, exportLibrary, exportPhrases, exportPng, exportSvg, exportText, exportVolumePng } from './files.ts';
+import { FollowView, wasFollowing } from './follow_view.ts';
+import { adoptLegacy, forgetLegacy } from './legacy.ts';
+import { Library } from './library.ts';
+import { LibraryDialog } from './library_dialog.ts';
 import { Panels } from './panels.ts';
 import { PdfView } from './pdf.ts';
 import { PhraseBook } from './phrase_book.ts';
@@ -22,7 +25,7 @@ import { PICTURE, fillPrint } from './print.ts';
 import { SideView } from './side_view.ts';
 import { Store, solid, solids, standOf } from './store.ts';
 import { KindMenu } from './kind_menu.ts';
-import type { State } from './store.ts';
+import type { PdfFile, State } from './store.ts';
 import { TextView } from './text_view.ts';
 import { ToolsView } from './tools_view.ts';
 import { TranslateDialog } from './translate.ts';
@@ -38,24 +41,32 @@ const CELL_FOLLOW = 30;
 const book = new PhraseBook();
 /** Projet vide : une grille de jersey, dont toutes les cases sont blanches. */
 const BLANK = { title: 'Sans titre', source: writePattern(newPattern('Sans titre', 20, 20, 'flat')) };
-const last = recall(book.all);
+/** Identifiant d'un ouvrage commence ici : deux projets vides ont la meme source. */
+const newId = (): string => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const blank = (): PatternDocument => openDocument(BLANK.title, BLANK.source, { id: newId() });
+const library = await Library.open();
+const earlier = await adoptLegacy(library, book.all);
+const [latest] = library.all;
+const last = latest && openSaved(latest.doc, book.all, latest.id);
 const store = new Store({
-  doc: last ?? openDocument(BLANK.title, BLANK.source),
+  doc: last ?? blank(),
   piece: 0, lang: 'fr', text: 'pattern', pdf: null, view: 'chart', volume: true, worn: true, choosing: false, cell: CELL_USUAL, scale: CELL_USUAL, selection: EMPTY, origin: 'panel',
-  ...recallWorks(),
+  works: { ...earlier, ...latest?.progress }, follow: wasFollowing(),
 });
 
 const status = byId('status');
 let hover = '';
 let message = '';
 function refreshStatus(): void {
-  status.textContent = hover || message;
+  status.textContent = hover || message || (library.kept ? '' : 'Ouvrages non gardés : ce navigateur refuse le stockage, ou il est plein. Les exporter avant de quitter la page.');
 }
 function say(text: string): void {
   message = text;
   hover = ''; // un message reste lisible jusqu'au prochain mouvement sur le diagramme
   refreshStatus();
 }
+
+library.onkept = () => say('');
 
 new TextView(store, byId('text-tabs'), byId('text'));
 new PdfView(store, byId('pdf'));
@@ -88,7 +99,7 @@ new ToolsView(store, editor, byId('tools'), { host: byId('jacquard-tools'), open
 const translator = new TranslateDialog(store, book, say);
 new SideView(store, { selection: byId('selection'), check: byId('check'), yarn: byId('yarn-need'), legend: byId('legend') }, (phrase) => translator.open(phrase));
 
-const follow = new FollowView(store, byId('follow'), say, refit);
+const follow = new FollowView(store, byId('follow'), refit);
 const followToggle = byId('follow-toggle');
 followToggle.onclick = () => store.set({ follow: !store.state.follow, view: 'chart', selection: EMPTY });
 store.subscribe((s, p) => {
@@ -106,10 +117,34 @@ window.addEventListener('resize', refit);
 
 // ----- Ouverture -----
 
-function open(name: string, source: string, opts: OpenOptions = {}, piece = 0): void {
-  const doc = openDocument(name, source, { phrases: book.all, ...opts });
-  store.open(doc, piece);
+/** Ouvrage commence dans l'application. */
+function start(doc: PatternDocument, works = store.state.works): void {
+  store.open(doc, 0, null, works);
+  fitChart();
   say('');
+}
+
+/** Rouvre un ouvrage ou il en etait ; `pdf` : deja lu, sinon celui qui est garde viendra. */
+function openWork(work: SavedWork, pdf: PdfFile | null = null): boolean {
+  const doc = openSaved(work.doc, book.all, work.id);
+  if (!doc) {
+    say(`« ${work.title} » : ouvrage illisible`);
+    return false;
+  }
+  store.open(doc, 0, pdf, { ...store.state.works, ...work.progress });
+  fitChart();
+  say('');
+  return true;
+}
+
+const KNOWN = 'déjà dans « Mes ouvrages », repris où il en était';
+/** Ouvre un fichier ; le meme fichier retrouve son ouvrage. Vrai s'il y etait deja. */
+function openSource(name: string, source: string, opts: OpenOptions = {}, pdf: PdfFile | null = null): boolean {
+  const known = library.get(sourceId(source));
+  if (known && openWork(known, pdf)) return true;
+  store.open(openDocument(name, source, { phrases: book.all, ...opts }), 0, pdf);
+  fitChart();
+  return false;
 }
 
 /** Toute la largeur si les cases restent lisibles, sans depasser la taille usuelle. */
@@ -119,16 +154,19 @@ function fitChart(): void {
   if (!following) chartView.home();
 }
 
+const pdfFile = ({ name, bytes }: PdfData): PdfFile => ({ name, url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), page: 1 });
+
 /** Lit le texte du PDF dans la page (rien n'est envoye) ; le PDF reste ouvert a cote du patron. */
 async function openPdf(file: File): Promise<void> {
   say(`${file.name} : lecture…`);
+  const bytes = async (): Promise<PdfData['bytes']> => new Uint8Array(await file.arrayBuffer());
   try {
-    const { text, pages } = await pdfText(new Uint8Array(await file.arrayBuffer()), file.name.replace(/\.pdf$/i, '').replace(/_/g, ' '));
-    const pdf = { name: file.name, url: URL.createObjectURL(new Blob([file], { type: 'application/pdf' })), page: 1 };
-    store.open(openDocument(file.name, text, { pages, phrases: book.all }), 0, pdf);
-    fitChart();
+    const { text, pages } = await pdfText(await bytes(), file.name.replace(/\.pdf$/i, '').replace(/_/g, ' '));
+    const known = openSource(file.name, text, { pages }, pdfFile({ name: file.name, bytes: await bytes() }));
+    const { id } = store.state.doc;
     const errors = store.state.doc.reading.filter((d) => d.severity === 'error').length;
-    say(`${file.name} : ${errors === 0 ? 'tout est lu' : `${errors} passage${errors > 1 ? 's' : ''} à traduire`} (volet Contrôle)`);
+    say(`${file.name} : ${errors === 0 ? 'tout est lu' : `${errors} passage${errors > 1 ? 's' : ''} à traduire`} (volet Contrôle)${known ? ` ; ${KNOWN}` : ''}`);
+    if (!await library.putPdf(id, { name: file.name, bytes: await bytes() }) && library.kept) say(`${file.name} : patron gardé, mais pas son PDF (stockage plein ou refusé)`);
   } catch (e) {
     say(`${file.name} : PDF illisible (${(e as Error).message})`);
   }
@@ -136,6 +174,7 @@ async function openPdf(file: File): Promise<void> {
 
 async function openFile(file: File): Promise<void> {
   welcome.close();
+  shelf.close();
   const head = await file.slice(0, 5).text();
   if (head === '%PDF-') {
     await openPdf(file);
@@ -154,8 +193,12 @@ async function openFile(file: File): Promise<void> {
     motifs.open(drawn);
     return;
   }
-  open(file.name, source);
-  fitChart();
+  const packed = readLibrary(source);
+  if (packed) {
+    await importWorks(packed.works, packed.phrases);
+    return;
+  }
+  say(openSource(file.name, source) ? `${file.name} : ${KNOWN}` : '');
 }
 
 const input = byId('file') as HTMLInputElement;
@@ -173,19 +216,85 @@ window.addEventListener('drop', (e) => {
 });
 
 const create = new CreateDialog((p) => {
-  open(p.title, writePattern(p));
-  fitChart();
+  start(openDocument(p.title, writePattern(p), { id: newId() }));
 });
 byId('new').onclick = () => create.open();
+
+// ----- Mes ouvrages -----
+
+/** Avancement qui n'est pas a ranger : recu d'un autre onglet, ou sans l'ouvrage supprime. */
+let settled: State['works'] | undefined;
+store.subscribe((s, p) => {
+  const other = s.doc.id !== p?.doc.id;
+  if (other && !s.pdf) void showPdf(s.doc.id);
+  if (!p || (s.doc === p.doc && (s.works === p.works || s.works === settled))) return;
+  // Un projet vide n'est range qu'une fois touche
+  if (other && s.doc.source === BLANK.source && !library.get(s.doc.id)) return;
+  void library.put(saveWork(s.doc, s.works, Date.now()));
+});
+library.onnews = (work) => {
+  if (work.id !== store.state.doc.id) return;
+  settled = { ...store.state.works, ...work.progress };
+  store.set({ works: settled });
+};
+
+/** PDF garde avec l'ouvrage montre. */
+async function showPdf(id: string): Promise<void> {
+  const pdf = await library.pdf(id);
+  if (pdf && store.state.doc.id === id && !store.state.pdf) store.set({ pdf: pdfFile(pdf) });
+}
+
+/** Ajoute les ouvrages d'un fichier ; de deux etats du meme, le plus recent reste. */
+async function importWorks(works: readonly PackedWork[], phrases: ReturnType<typeof readPhrases>): Promise<void> {
+  book.add(phrases ?? []);
+  const news = works.filter(({ work }) => (library.get(work.id)?.when ?? -1) < work.when);
+  for (const w of news) await library.unpack(w);
+  const shown = news.find(({ work }) => work.id === store.state.doc.id);
+  if (shown) openWork(shown.work);
+  const same = works.length - news.length;
+  shelf.open(`${news.length} ouvrage${news.length > 1 ? 's' : ''} importé${news.length > 1 ? 's' : ''}${same > 0 ? `, ${same} déjà à jour` : ''}.`);
+}
+
+const shelf = new LibraryDialog(library, {
+  open: (work) => {
+    if (work.id !== store.state.doc.id && !openWork(work)) return;
+    shelf.close();
+    welcome.close();
+  },
+  again: async (work) => {
+    const { edited: _, ...original } = work.doc;
+    const doc = openSaved(original, book.all, newId());
+    if (!doc) return;
+    const pdf = await library.pdf(work.id);
+    if (pdf) await library.putPdf(doc.id, pdf);
+    start(doc);
+    shelf.close();
+    welcome.close();
+  },
+  removed: ({ id }) => {
+    forgetLegacy(id);
+    settled = worksWithout(store.state.works, id);
+    if (id === store.state.doc.id) start(blank(), settled);
+    else store.set({ works: settled });
+  },
+  import: () => input.click(),
+  export: async () => {
+    const works: PackedWork[] = [];
+    for (const w of library.all) works.push(await library.pack(w));
+    exportLibrary(works, book.all);
+  },
+  current: () => store.state.doc.id,
+});
+byId('works').onclick = () => shelf.open();
 
 const resume: Choice[] = last ? [{ id: 'resume', title: 'Reprendre', hint: last.pattern?.title || last.name, run: () => undefined }] : [];
 const welcome = new Welcome([
   ...resume,
+  ...(library.all.length > 1 ? [{ id: 'works', title: 'Mes ouvrages…', hint: `${library.all.length} ouvrages gardés dans ce navigateur`, run: () => shelf.open(), stays: true }] : []),
   { id: 'new', title: 'Nouveau…', hint: 'Un ouvrage calculé d\'après une taille et un échantillon', run: () => create.open() },
   { id: 'open', title: 'Ouvrir un patron…', hint: 'Fichier PDF, texte ou JSON', run: () => input.click(), stays: true },
   { id: 'blank', title: 'Projet vide', hint: 'Une grille de 20 mailles et 20 rangs, à remplir', run: () => {
-    open(BLANK.title, BLANK.source);
-    fitChart();
+    start(blank());
   } },
 ]);
 if (!store.state.follow) welcome.open(); // une page rechargee en plein suivi y reste
@@ -260,7 +369,6 @@ function choices(select: HTMLSelectElement, labels: readonly string[], current: 
 
 store.subscribe((s: State, p) => {
   if (s.doc !== p?.doc) {
-    if (p) remember(s.doc);
     const title = s.doc.pattern?.title || s.doc.name;
     byId('title').textContent = title;
     byId('title').title = title;

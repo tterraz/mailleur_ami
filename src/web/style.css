@@ -112,6 +112,15 @@ dialog fieldset[hidden], dialog label[hidden] { display: none; }
 #welcome-choices { display: grid; gap: 10px; width: min(360px, 80vw); }
 #welcome-choices button { display: grid; gap: 3px; padding: 12px 14px; text-align: left; white-space: normal; }
 #welcome-choices span { font-size: 13px; opacity: 0.75; }
+#library { width: min(620px, 92vw); max-height: 92dvh; overflow: auto; }
+#library h1 { margin: 0 0 14px; font-size: 20px; }
+#library-list { display: grid; gap: 8px; }
+#library-note { margin: 12px 0; }
+.work { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+.work-open { flex: 1 1 260px; display: grid; gap: 3px; padding: 8px 12px; text-align: left; white-space: normal; }
+.work-open span { font-size: 13px; opacity: 0.75; }
+.work.on .work-open { outline: 2px solid var(--pick); }
+#library-close { margin-left: auto; }
 #create { max-height: 92dvh; overflow: auto; }
 #create menu { position: sticky; bottom: -20px; margin-bottom: -20px; padding: 10px 0 20px; background: #fff; }
 #create-form { width: min(760px, 80vw); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; }
@@ -195,7 +204,7 @@ dialog button { border: 1px solid var(--line); border-radius: 4px; background: #
 .figure { flex: none; line-height: 0; }
 
 /* Suivi : le diagramme et le rang en cours, en grand. */
-.following header :is(#new, #open, #jacquard, #export, #ways, label:has(#sizes, #variants, #gauge)) { display: none; }
+.following header :is(#works, #new, #open, #jacquard, #export, #ways, label:has(#sizes, #variants, #gauge)) { display: none; }
 .following :is(#side, #view-tabs) { display: none; }
 .following main { grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); }
 .following #written { display: none; }
@@ -252,7 +261,7 @@ body:not(.following) .tight #menu-toggle { display: block; }
   #title { order: -3; font-weight: 600; }
   #follow-toggle { order: -2; }
   #menu-toggle { display: block; order: -1; font-size: 18px; }
-  header:not(.open) :is(#new, #open, #jacquard, #export, #ways, label:has(#sizes, #variants, #gauge)) { display: none; }
+  header:not(.open) :is(#works, #new, #open, #jacquard, #export, #ways, label:has(#sizes, #variants, #gauge)) { display: none; }
   .following #menu-toggle { display: none; }
   header select { max-width: 60vw; }
   #export-menu { position: fixed; top: 56px; right: 10px; max-height: calc(100dvh - 64px); overflow: auto; }

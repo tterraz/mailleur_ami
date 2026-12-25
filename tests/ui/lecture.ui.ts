@@ -125,5 +125,6 @@ test('impression : texte et un diagramme par piece', async () => {
 });
 
 test('page rouverte : dernier patron retrouve', async () => {
-  assert.match(await page.eval<string>('localStorage.getItem("mailleur-ami.dernier")'), /Bonnet/);
+  await page.reload();
+  assert.match(await text('#welcome-resume'), /Bonnet/);
 });

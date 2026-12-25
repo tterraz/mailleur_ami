@@ -9,7 +9,7 @@ type Panel = 'text' | 'view' | 'side';
 /** Ecran etroit ou bas : meme condition que style.css. */
 const NARROW = window.matchMedia('(max-width: 900px), (max-height: 500px)');
 /** Reglages de l'en-tete a replier sous le bouton, le premier d'abord, quand la ligne deborde sur un grand ecran. */
-const FOLDABLE = ['#ways', 'label:has(#gauge)', 'label:has(#variants)', '#new', '#export', '#open'] as const;
+const FOLDABLE = ['#ways', 'label:has(#gauge)', 'label:has(#variants)', '#new', '#export', '#open', '#works'] as const;
 const VIEWS = { chart: 'Diagramme', fabric: 'Tricot' } as const;
 
 /** Onglets d'un ecran etroit : `away` marque les volets non choisis, que seul cet ecran cache. Rend de quoi en choisir un. */
@@ -114,7 +114,7 @@ export class Panels {
     document.addEventListener('click', (e) => {
       if (!header.contains(e.target as Node)) open(false);
     });
-    for (const id of ['new', 'open', 'jacquard', 'follow-toggle', 'export-menu']) byId(id).addEventListener('click', () => open(false));
+    for (const id of ['works', 'new', 'open', 'jacquard', 'follow-toggle', 'export-menu']) byId(id).addEventListener('click', () => open(false));
     window.addEventListener('resize', () => this.fitHeader());
   }
 }

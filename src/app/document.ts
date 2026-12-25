@@ -16,6 +16,8 @@ export type Wear = Stand | 'pieces';
 export const WEARS: readonly Wear[] = [...STANDS, 'pieces'];
 
 export interface PatternDocument {
+  /** Ouvrage dont c'est le patron, dans « Mes ouvrages » : empreinte de la source, sauf pour un ouvrage commence dans l'application. */
+  id: string;
   /** Nom du fichier, sans extension. */
   name: string;
   /** Texte du fichier ouvert. */
@@ -61,6 +63,8 @@ export interface PatternDocument {
 }
 
 export interface OpenOptions {
+  /** Absent : l'empreinte de la source, si bien qu'un fichier rouvert retrouve son ouvrage. */
+  id?: string;
   /** Rang de la taille retenue ; absent : la premiere, avec un avertissement. */
   size?: number;
   /** Rang de la grosseur de fil retenue. */
@@ -81,11 +85,25 @@ export interface OpenOptions {
   phrases?: readonly Phrase[];
 }
 
+let last: { source: string; id: string } | undefined;
+/** Empreinte d'une source (FNV-1a sur deux moities de 32 bits), sans tiret. */
+export function sourceId(source: string): string {
+  if (last?.source === source) return last.id;
+  let [a, b] = [0x811c9dc5, 0x01000193];
+  for (let i = 0; i < source.length; i++) {
+    const c = source.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193);
+    b = Math.imul(b ^ c, 0x5bd1e995) ^ (b >>> 15);
+  }
+  last = { source, id: (a >>> 0).toString(36) + (b >>> 0).toString(36) };
+  return last.id;
+}
+
 /** Lit un patron (JSON s'il commence par une accolade, texte sinon), le tricote et met en page ses diagrammes. */
 export function openDocument(fileName: string, source: string, opts: OpenOptions = {}): PatternDocument {
   const name = fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]*$/, '');
   const kind = /^\uFEFF?\s*\{/.test(source) ? 'json' : 'text';
-  const doc: PatternDocument = { name, source, kind, lang: opts.lang ?? 'fr', sizes: [], size: opts.size ?? 0, variants: [], variant: opts.variant ?? 0,
+  const doc: PatternDocument = { id: opts.id ?? sourceId(source), name, source, kind, lang: opts.lang ?? 'fr', sizes: [], size: opts.size ?? 0, variants: [], variant: opts.variant ?? 0,
     choices: [], ways: opts.ways ?? [], asked: [], lengths: opts.lengths ?? {}, fabrics: [], charts: [], reading: [], diagnostics: [], edited: false, ...(opts.pages ? { pages: opts.pages } : {}),
     ...(opts.rowsPer10 === undefined ? {} : { gauge: opts.rowsPer10 }), ...(opts.dyes ? { dyes: opts.dyes } : {}),
     ...(opts.wears ? { wears: opts.wears } : {}) };
@@ -122,7 +140,7 @@ export function openDocument(fileName: string, source: string, opts: OpenOptions
 
 /** Relit la source d'un patron en changeant sa taille, une facon de faire, une longueur, son echantillon ou les traductions ; ses modifications n'y sont plus. */
 export function reopen(doc: PatternDocument, change: OpenOptions): PatternDocument {
-  return { ...openDocument(doc.name, doc.source, { size: doc.size, variant: doc.variant, ways: doc.ways, lengths: doc.lengths, lang: doc.lang, ...(doc.pages ? { pages: doc.pages } : {}),
+  return { ...openDocument(doc.name, doc.source, { id: doc.id, size: doc.size, variant: doc.variant, ways: doc.ways, lengths: doc.lengths, lang: doc.lang, ...(doc.pages ? { pages: doc.pages } : {}),
     ...(doc.gauge === undefined ? {} : { rowsPer10: doc.gauge }), ...(doc.dyes ? { dyes: doc.dyes } : {}),
     ...(doc.wears ? { wears: doc.wears } : {}), ...change }), name: doc.name };
 }

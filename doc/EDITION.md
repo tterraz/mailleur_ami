@@ -40,8 +40,8 @@ touche que les mesures concernées : les autres corrections restent. L'aperçu d
 (par fil, pour la paire s'il en faut deux ; pas pour un rectangle) suivent chaque réglage ; un refus dit pourquoi et les
 cache. Code : `src/web/create_dialog.ts`, `src/web/preview.ts`, `src/app/yardage.ts`.
 
-Clic sur un **numéro de colonne** : colonne entière (Maj : jusqu'à une autre). Le patron modifié est gardé dans le
-navigateur ; l'exporter en JSON pour le conserver dans un fichier.
+Clic sur un **numéro de colonne** : colonne entière (Maj : jusqu'à une autre). Le patron modifié est gardé dans
+« Mes ouvrages » (`doc/APPLICATION.md`) ; l'exporter en JSON pour le conserver dans un fichier.
 
 ## Comment c'est fait
 

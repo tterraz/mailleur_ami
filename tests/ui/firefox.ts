@@ -75,14 +75,21 @@ export class Page {
       const context = tree.contexts[0]?.context as string;
       await send('browsingContext.setViewport', { context, viewport: { width, height } });
       await send('browsingContext.navigate', { context, url, wait: 'complete' });
-      return new Page(send, context, async () => {
+      const page = new Page(send, context, async () => {
         ws.close();
         await stop();
       });
+      await page.started();
+      return page;
     } catch (e) {
       await stop();
       throw e;
     }
+  }
+
+  /** La page relit d'abord les ouvrages gardes : elle est prete quand ses volets sont en place. */
+  private async started(): Promise<void> {
+    for (let i = 0; i < 100 && !(await this.eval<boolean>('!!document.body.dataset.panel')); i++) await new Promise((r) => setTimeout(r, 50));
   }
 
   /** Valeur (JSON) d'une expression evaluee dans la page. */
@@ -121,6 +128,7 @@ export class Page {
 
   async reload(): Promise<void> {
     await this.send('browsingContext.reload', { context: this.tab, wait: 'complete' });
+    await this.started();
   }
 
   async screenshot(file: string): Promise<void> {

@@ -7,12 +7,13 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
 
 ## Ce qu'elle fait
 
-- **Accueil** : à l'ouverture de la page, un menu propose de reprendre le dernier patron (s'il y en a un), d'en créer un
+- **Accueil** : à l'ouverture de la page, un menu propose de reprendre le dernier patron (s'il y en a un), de choisir parmi « Mes ouvrages » (à partir de deux), d'en créer un
   (« Nouveau… », `doc/BASES.md`), d'ouvrir un fichier, ou un projet vide (grille de jersey de 20 mailles et 20 rangs). Une page
   rechargée pendant un suivi y reste, sans menu.
 - **Ouvrir** un patron : bouton, ou fichier déposé sur la page. JSON natif ou texte (français ou
-  anglais, langue reconnue). Un PDF est lu dans la page, sans rien envoyer, et montré dans l'onglet PDF (`doc/PDF.md`). Le dernier patron ouvert est proposé au
-  lancement suivant (stockage du navigateur).
+  anglais, langue reconnue). Un PDF est lu dans la page, sans rien envoyer, et montré dans l'onglet PDF (`doc/PDF.md`).
+- **Mes ouvrages** (« Ouvrages… ») : tout patron ouvert ou créé y est rangé seul, avec sa taille, ses réglages, ses modifications, son
+  avancement et son PDF ; voir plus bas.
 - **Façons de faire** : quand le patron en propose une autre (variante cintrée, col châle…), une liste par choix dans l'en-tête, à
   côté de la taille (ou sous ☰ si la place manque) ; « texte principal » d'abord. Le patron est relu ; le choix reste dans une autre taille et au lancement suivant,
   et chaque choix a son propre suivi (`doc/PDF.md`, « Façons de faire au choix »).
@@ -26,8 +27,8 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
 - **Contrôle** : comptes de la pièce, erreurs et avertissements ; un clic montre l'endroit (ligne du texte d'origine,
   ou morceau du patron réécrit, souligné en rouge).
 - **Teintes des fils** : le crayon à côté d'un fil (`doc/EDITION.md`). Elles sont gardées à part des modifications (`dyes` de
-  `document.ts`) : elles restent dans une autre taille ou un autre échantillon, et au lancement suivant. Rouvrir le fichier d'un PDF les
-  oublie ; l'export JSON les garde.
+  `document.ts`) : elles restent dans une autre taille ou un autre échantillon, et au lancement suivant. L'export JSON
+  les garde.
 - **Fil** : longueur estimée de chaque couleur pour tout l'ouvrage ; **Jacquard…**, dans l'en-tête et
   dans sa rubrique des outils (`doc/MOTIFS.md`).
 - **Légende** : un clic sur un symbole choisit toutes ses mailles.
@@ -44,13 +45,32 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
 | clic dans le texte | toutes les mailles de ce morceau, répétitions comprises (point, `*…*`, rang, « Répéter les rangs… », pièce) |
 | Échap, clic à côté | rien |
 
+## Mes ouvrages
+
+- **Rangés tout seuls**, à chaque changement, dans le navigateur (IndexedDB `mailleur-ami` : `ouvrages`, et `pdf` à part, pour qu'un rang
+  fait ne récrive pas le PDF). Aucune limite de nombre, sinon la place que donne le navigateur. Un projet vide n'est rangé qu'une fois touché.
+- **Même fichier, même ouvrage** : l'identifiant d'un ouvrage est l'empreinte du texte de son fichier (`sourceId`). Rouvrir le fichier rend
+  donc l'ouvrage où il en était, modifications comprises, et c'est dit en bas de la page. « Nouveau… » et « Projet vide » ont un identifiant tiré au sort.
+- **Recommencer à neuf** : un autre exemplaire du patron d'origine, sans modifications ni avancement (deuxième tricot, ou retour au
+  fichier) ; le premier reste. **Supprimer** : « Rétablir » le rend tant que la fenêtre est ouverte.
+- **Tout exporter, Importer…** : un seul fichier JSON (ouvrages, PDF, traductions ; pas les motifs, `doc/MOTIFS.md`), à ouvrir sur un autre
+  appareil. Du même ouvrage des deux côtés, l'état le plus récent reste entier : pas de fusion.
+- **Stockage plein ou refusé** : dit en bas de la page tant que cela dure, et dans la fenêtre ; les ouvrages restent en mémoire, à exporter.
+- **Deux onglets** : chacun son ouvrage, sans gêne. Le même dans les deux : l'avancement suit, mais des modifications du patron, la dernière gagne.
+- Changer de taille relit la source : les modifications n'y sont plus (« Annuler » les rend, tant que la page est ouverte).
+- Versions d'avant le 2026-12-25 : le dernier patron est repris ; l'avancement des autres attend que leur fichier soit rouvert (`legacy.ts`).
+
+Code : `src/app/library.ts` (ce qu'on retient, fichier), `src/web/library.ts` (stockage), `library_dialog.ts` (fenêtre), « Mes ouvrages » de
+`main.ts`. La page lit les ouvrages avant de se construire : son script est un module. Tests : `tests/library.test.ts`, `tests/ui/ouvrages.ui.ts`.
+Mesuré dans Firefox : 41 ouvrages relus en 67 ms ; « Rang fait » sur Scarlet, 9 ms (28 au plus), deux autres scénarios tournant à côté.
+
 ## Téléphone et tablette debout
 
 Sous 900 px de large (ou 500 de haut), la page ne défile pas : un seul volet à la fois, choisi par la barre du bas (**Patron**,
 **Diagramme**, **Tricot**, **Outils**), pour qu'un doigt n'ait qu'un effet possible dans chacun. « Outils » s'ouvre sous la vue (à
 côté, téléphone couché), une rubrique à la fois ; le toucher de nouveau le referme. Taille, fil et fichiers : bouton ☰.
 
-Au-dessus de 900 px, l'en-tête tient sur une ligne : s'il déborde, façons de faire et longueurs au choix, échantillon, fil puis fichiers passent un à un sous ☰,
+Au-dessus de 900 px, l'en-tête tient sur une ligne : s'il déborde, façons de faire et longueurs au choix, échantillon, fil, fichiers puis ouvrages passent un à un sous ☰,
 juste assez (`fitHeader` de `panels.ts`, scénario `tests/ui/entete.ui.ts`) ; Pièce, Taille, Suivre et Jacquard restent.
 
 | Geste | Diagramme, tricot à plat | Tricot en volume | Grille d'un motif |
@@ -69,7 +89,7 @@ Scénarios : `tests/ui/telephone.ui.ts`, avec de vrais gestes tactiles (`Page.to
   mailles** d'une pièce ; passages texte → nœuds (`selectPath`), cases → nœuds (`selectCells`), nœuds → cases
   (`cellRuns`), nœuds → texte (`sourceKeys`), description en clair.
 - `src/web/` : page. `store.ts` : état unique et abonnement ; `text_view.ts`, `chart_view.ts`, `fabric_view.ts`, `side_view.ts`, `tools_view.ts` : une vue
-  chacune, qui ne parlent qu'à l'état ; `follow_view.ts` : suivi ; `files.ts` : exports, dernier patron ; `print.ts` : impression ; `welcome.ts` : menu
+  chacune, qui ne parlent qu'à l'état ; `follow_view.ts` : suivi ; `files.ts` : exports ; `print.ts` : impression ; `welcome.ts` : menu
   d'accueil ; `main.ts` : en-tête et mise en place. Types vérifiés à part (`src/web/tsconfig.json`, seul à
   connaître le DOM).
 - `src/text/write.ts`, `writeLines` : le texte en morceaux, chacun avec le chemin JSON de l'élément qu'il écrit ;

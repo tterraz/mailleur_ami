@@ -34,7 +34,7 @@ For a tall folded collar version, knit 14 rows.
 Bind off all sts.
 `;
 const ALWAYS = ['pieces', 'sizes', 'follow-toggle', 'jacquard'];
-const ALL = ['pieces', 'sizes', 'variants', 'ways', 'gauge', 'follow-toggle', 'new', 'open', 'jacquard', 'export'];
+const ALL = ['pieces', 'sizes', 'variants', 'ways', 'gauge', 'follow-toggle', 'works', 'new', 'open', 'jacquard', 'export'];
 
 interface Header {
   /** Commandes visibles ; `ways` : toutes ses listes. */
@@ -128,6 +128,6 @@ test('patron simple : tout reste visible, sans bouton', async () => {
     const { height, button, shown, beyond } = await header();
     await capture(`entete_simple_${width}`);
     assert.deepEqual([height < ONE_LINE, button, beyond], [true, false, []], `${width}`);
-    assert.deepEqual(['follow-toggle', 'new', 'open', 'jacquard', 'export'].filter((id) => !shown.includes(id)), [], `${width}`);
+    assert.deepEqual(['follow-toggle', 'works', 'new', 'open', 'jacquard', 'export'].filter((id) => !shown.includes(id)), [], `${width}`);
   }
 });

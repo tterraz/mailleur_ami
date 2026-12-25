@@ -135,13 +135,14 @@ export class Store {
 
   /** L'onglet du PDF n'a de sens que si le PDF est encore ouvert. */
   private back(s: Step): void {
-    this.set({ ...s, works: this.carried(s.doc), text: s.text === 'pdf' && !this.state.pdf ? 'pattern' : s.text, origin: 'panel' });
+    const pdf = s.doc.id === this.state.doc.id ? this.state.pdf : null;
+    this.set({ ...s, pdf, works: this.carried(s.doc), text: s.text === 'pdf' && !pdf ? 'pattern' : s.text, origin: 'panel' });
   }
 
-  /** Montre un autre patron, ou le meme relu (taille) en gardant la piece ; annulable, les modifications ne se perdent pas. */
-  open(doc: PatternDocument, piece = 0, pdf: PdfFile | null = null): void {
+  /** Montre un autre patron, ou le meme relu (taille) en gardant la piece ; annulable, les modifications ne se perdent pas.
+      `works` : avancement garde avec un ouvrage qu'on rouvre. */
+  open(doc: PatternDocument, piece = 0, pdf: PdfFile | null = null, works = this.carried(doc)): void {
     this.record();
-    const works = this.carried(doc);
     const { line: _, ...rest } = this.state;
     this.state = rest;
     this.set({ doc, works, pdf, piece: piece < doc.fabrics.length ? piece : 0, selection: EMPTY, text: doc.pattern ? 'pattern' : 'source',

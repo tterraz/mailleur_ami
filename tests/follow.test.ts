@@ -53,17 +53,9 @@ test('avancement : garde par patron et par taille, borne aux rangs de la piece',
   assert.deepEqual(readWorks('pas du json'), {});
 });
 
-test('ouvrages : les plus anciens sont oublies au-dela de quarante', () => {
-  let w: Works = {};
-  const docs = Array.from({ length: 42 }, (_, i) => doc(`Monter ${i + 2} m.\nRang 1 : m. end. jusqu'à la fin.`));
-  docs.forEach((d, i) => { w = moveTo(w, d, 0, 1, 0, i); });
-  assert.equal(Object.keys(w).length, 40);
-  assert.deepEqual(docs.map((d) => progressOf(w, d, 0).done).slice(0, 4), [0, 0, 1, 1]);
-});
-
 test('patron modifie : avancement et reperes suivent leurs rangs', () => {
   const base = doc('Monter 8 m.\nRangs 1 à 4 : m. end. jusqu\'à la fin.\nRangs 5 à 8 : m. env. jusqu\'à la fin.');
-  const edited = (body: string): PatternDocument => ({ ...doc(body), source: base.source });
+  const edited = (body: string): PatternDocument => ({ ...doc(body), id: base.id, source: base.source });
   const longer = edited('Monter 8 m.\nRangs 1 à 6 : m. end. jusqu\'à la fin.\nRangs 7 à 10 : m. env. jusqu\'à la fin.');
   let w = addMark(moveTo({}, base, 0, 6, 3, 1), base, { piece: 0, row: 7, text: 'fil B' }, 1);
   w = addMark(w, base, { piece: 0, row: 2, text: 'marqueur' }, 1);

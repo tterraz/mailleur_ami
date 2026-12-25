@@ -1,9 +1,9 @@
-// Fichiers : export du patron et du diagramme, dernier patron garde dans le navigateur.
+// Fichiers : export du patron, du diagramme et des ouvrages gardes.
 
-import { WEARS, openDocument, withPattern } from '../app/index.ts';
-import type { PatternDocument, Wear } from '../app/index.ts';
+import { writeLibrary } from '../app/index.ts';
+import type { PackedWork } from '../app/index.ts';
 import { chartSvg } from '../chart/index.ts';
-import { readPattern, writePattern } from '../model/index.ts';
+import { writePattern } from '../model/index.ts';
 import { writeMotifs } from '../motif/index.ts';
 import type { Motif } from '../motif/index.ts';
 import { fabricSvg, renderFabric } from '../render/index.ts';
@@ -12,7 +12,6 @@ import type { Phrase } from '../text/index.ts';
 import { h } from './dom.ts';
 import type { Solid, State } from './store.ts';
 
-const LAST = 'mailleur-ami.dernier';
 /** Agrandissement de l'image PNG. */
 const PNG_SCALE = 2;
 /** Tricot exporte : largeur d'une maille, et plus grand cote du dessin, en pixels. */
@@ -60,6 +59,10 @@ export function exportPhrases(phrases: readonly Phrase[]): void {
 
 export function exportMotifs(motifs: readonly Motif[]): void {
   download('mailleur_motifs.json', new Blob([writeMotifs(motifs)], { type: 'application/json' }));
+}
+
+export function exportLibrary(works: readonly PackedWork[], phrases: readonly Phrase[]): void {
+  download('mailleur_ouvrages.json', new Blob([writeLibrary(works, phrases)], { type: 'application/json' }));
 }
 
 export function exportSvg(s: State): void {
@@ -114,48 +117,4 @@ export async function exportFabricPng(s: State): Promise<void> {
 /** Ouvrage en volume, nomme d'apres le patron s'il en reunit toutes les pieces, sinon d'apres la piece montree. */
 export async function exportVolumePng(s: State, { pieces }: Solid, picture: HTMLCanvasElement): Promise<void> {
   await savePng(`${pieces.length === s.doc.fabrics.length ? s.doc.name : chartName(s)}_tricot`, picture);
-}
-
-/** Le stockage peut manquer (navigation privee) : le dernier patron est alors seulement oublie. */
-export function remember(doc: PatternDocument): void {
-  try {
-    localStorage.setItem(LAST, JSON.stringify({ name: doc.name, source: doc.source, size: doc.size, variant: doc.variant, ways: doc.ways, lengths: doc.lengths, lang: doc.lang,
-      ...(doc.pages ? { pages: doc.pages } : {}), ...(doc.gauge === undefined ? {} : { gauge: doc.gauge }), ...(doc.dyes ? { dyes: doc.dyes } : {}),
-      ...(doc.wears ? { wears: doc.wears } : {}),
-      ...(doc.edited && doc.pattern ? { edited: writePattern(doc.pattern) } : {}) }));
-  } catch { /* sans effet */ }
-}
-
-function readDyes(v: unknown): Record<string, string> {
-  if (typeof v !== 'object' || v === null) return {};
-  return Object.fromEntries(Object.entries(v).filter((e): e is [string, string] => typeof e[1] === 'string' && /^#[0-9a-f]{6}$/i.test(e[1])));
-}
-
-function readWears(v: unknown): Record<string, Wear> {
-  if (typeof v !== 'object' || v === null) return {};
-  return Object.fromEntries(Object.entries(v).filter((e): e is [string, Wear] => WEARS.includes(e[1] as Wear)));
-}
-
-function readLengths(v: unknown): Record<number, number> {
-  if (typeof v !== 'object' || v === null) return {};
-  return Object.fromEntries(Object.entries(v).filter((e): e is [string, number] => /^\d+$/.test(e[0]) && typeof e[1] === 'number' && e[1] > 0));
-}
-
-/** Dernier patron, avec ses modifications. */
-export function recall(phrases: readonly Phrase[]): PatternDocument | undefined {
-  try {
-    const v = JSON.parse(localStorage.getItem(LAST) ?? 'null') as Record<string, unknown> | null;
-    if (typeof v?.['name'] !== 'string' || typeof v['source'] !== 'string' || typeof v['size'] !== 'number') return undefined;
-    const lang = v['lang'] === 'fr' || v['lang'] === 'en' ? { lang: v['lang'] as 'fr' | 'en' } : {};
-    const doc = openDocument(`${v['name']}.txt`, v['source'], { size: v['size'], ...lang,
-      ...(typeof v['variant'] === 'number' ? { variant: v['variant'] } : {}),
-      ...(Array.isArray(v['ways']) ? { ways: v['ways'].map((w) => (typeof w === 'number' ? w : 0)) } : {}),
-      lengths: readLengths(v['lengths']),
-      ...(Array.isArray(v['pages']) ? { pages: v['pages'] as number[] } : {}),
-      ...(typeof v['gauge'] === 'number' ? { rowsPer10: v['gauge'] } : {}), dyes: readDyes(v['dyes']), wears: readWears(v['wears']), phrases });
-    const edited = typeof v['edited'] === 'string' ? readPattern(v['edited']).pattern : undefined;
-    return edited ? withPattern(doc, edited) : doc;
-  } catch {
-    return undefined;
-  }
 }

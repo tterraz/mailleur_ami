@@ -23,8 +23,8 @@ Bouton « Suivre » de l'en-tête. L'écran ne garde que le diagramme et le rang
 
 ## Ce qui est gardé
 
-Dans le navigateur (`mailleur-ami.suivi`), par patron (empreinte de son texte), taille et grosseur de fil : étapes faites de
-chaque pièce, place dans le rang, repères ; 40 ouvrages, le plus ancien est oublié. La page rouverte reprend au même rang.
+Avec l'ouvrage (`doc/APPLICATION.md`, « Mes ouvrages »), par taille, grosseur de fil et façon de faire : étapes faites de
+chaque pièce, place dans le rang, repères. La page rouverte reprend au même rang.
 Si le patron est modifié, avancement et repères suivent leurs rangs (`carry` : rangs communs au début et à la fin). Si une
 pièce n'a plus le même nombre de rangs qu'à la dernière note, c'est dit.
 
@@ -37,7 +37,7 @@ colonnes de l'original ; au-delà de 24 feuilles, une vue d'ensemble seulement, 
 ## Code
 
 - `src/app/follow.ts` : étapes d'une pièce, avancement, repères, sans affichage ; `rowSegments`, `startLines` de `src/text/write.ts`.
-- `src/web/follow_view.ts` : volet et stockage ; `chart_view.ts` : voile et cadre ; `store.ts` : `go`, `carried`.
+- `src/web/follow_view.ts` : volet ; `chart_view.ts` : voile et cadre ; `store.ts` : `go`, `carried`.
 - `src/chart/svg.ts` : `chartParts`, option `part`, `legendSvg`.
 
 Tests : `tests/follow.test.ts`, `tests/ui/suivi.ui.ts`. Durée d'un « Rang fait » dans Firefox : 4 à 7 ms (12 au plus) sur la
@@ -45,7 +45,7 @@ manche de DK847 et le Scarlet Cardigan.
 
 ## Limites
 
-- Avancement gardé dans un seul navigateur : pas de passage de l'ordinateur à la tablette. Avec un fichier ouvert directement, il
+- Avancement gardé dans un seul navigateur : de l'ordinateur à la tablette, « Tout exporter » puis « Importer… ». Avec un fichier ouvert directement, il
   peut dépendre de l'emplacement du fichier `mailleur_ami.html`.
 - Une pièce à tricoter deux fois (manches) : « Recommencer cette pièce » à la fin, sans compter les exemplaires.
 - Essayé dans Firefox sans affichage seulement : ni vraie tablette, ni Chrome, ni Safari, ni imprimante.

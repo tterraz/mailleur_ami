@@ -1,8 +1,8 @@
 // Suivi en tricotant : rang en cours en grand, boutons « Rang fait » et « Revenir », reperes. L'avancement est garde
-// dans le navigateur, par patron et par taille.
+// avec l'ouvrage (library.ts).
 
-import { addMark, marksOf, progressOf, readWorks, removeMark, steps } from '../app/index.ts';
-import type { Mark, Step, Turn, Works } from '../app/index.ts';
+import { addMark, marksOf, progressOf, removeMark, steps } from '../app/index.ts';
+import type { Mark, Step, Turn } from '../app/index.ts';
 import { pathKey } from '../model/index.ts';
 import type { Fabric } from '../model/index.ts';
 import { writeLines } from '../text/index.ts';
@@ -11,17 +11,16 @@ import { h } from './dom.ts';
 import { currentFabric } from './store.ts';
 import type { State, Store } from './store.ts';
 
-const WORKS = 'mailleur-ami.suivi';
 const FOLLOWING = 'mailleur-ami.en-suivi';
 /** Reperes annonces a l'avance, en rangs. */
 const AHEAD = 10;
 
-/** Suivi garde dans le navigateur ; vide si le stockage manque. */
-export function recallWorks(): { works: Works; follow: boolean } {
+/** La page a ete quittee en plein suivi. */
+export function wasFollowing(): boolean {
   try {
-    return { works: readWorks(localStorage.getItem(WORKS) ?? '{}'), follow: localStorage.getItem(FOLLOWING) === 'oui' };
+    return localStorage.getItem(FOLLOWING) === 'oui';
   } catch {
-    return { works: {}, follow: false };
+    return false;
   }
 }
 
@@ -31,7 +30,6 @@ const rank = (n: number): string => (n === 1 ? '1re' : `${n}e`);
 export class FollowView {
   private readonly store: Store;
   private readonly host: HTMLElement;
-  private readonly say: (text: string) => void;
   private readonly now = h('div', { id: 'now' });
   private readonly after = h('div', { id: 'after' });
   private readonly marks = h('div', { id: 'marks' });
@@ -44,10 +42,9 @@ export class FollowView {
   private lock: WakeLockSentinel | undefined;
 
   /** `resized` : la place du diagramme a change. */
-  constructor(store: Store, host: HTMLElement, say: (text: string) => void, resized: () => void) {
+  constructor(store: Store, host: HTMLElement, resized: () => void) {
     this.store = store;
     this.host = host;
-    this.say = say;
     this.goto.onchange = () => {
       // case vide ou hors de la piece : le rang en cours est remontre
       if (this.goto.value !== '' && this.goto.checkValidity()) this.store.go(Number(this.goto.value));
@@ -66,10 +63,6 @@ export class FollowView {
       h('p', { className: 'hint', textContent: 'Toucher une maille du rang en cours marque où on en est. Clavier : ↑, espace ou page suivante = rang fait ; ↓ = revenir.' }));
     store.subscribe((s, p) => this.update(s, p));
     document.addEventListener('visibilitychange', () => void this.awake());
-    // meme ouvrage suivi dans un autre onglet
-    window.addEventListener('storage', (e) => {
-      if (e.key === WORKS) store.set({ works: readWorks(e.newValue ?? '{}') });
-    });
   }
 
   /** Avance ou recule d'un rang ; on revient d'abord au debut d'un rang commence. */
@@ -87,10 +80,8 @@ export class FollowView {
   }
 
   private update(s: State, p: State | undefined): void {
-    if (s.works !== p?.works || s.follow !== p.follow) {
-      if (p) this.save(s);
-    }
     if (s.follow !== p?.follow) {
+      if (p) this.keep(s.follow);
       document.body.classList.toggle('following', s.follow);
       this.host.hidden = !s.follow;
       void this.awake();
@@ -99,13 +90,10 @@ export class FollowView {
     if (!p?.follow || s.doc !== p.doc || s.piece !== p.piece || s.lang !== p.lang || s.works !== p.works || s.selection !== p.selection) this.draw(s);
   }
 
-  private save(s: State): void {
+  private keep(follow: boolean): void {
     try {
-      localStorage.setItem(WORKS, JSON.stringify(s.works));
-      localStorage.setItem(FOLLOWING, s.follow ? 'oui' : 'non');
-    } catch {
-      this.say('Avancement non gardé : ce navigateur refuse le stockage.');
-    }
+      localStorage.setItem(FOLLOWING, follow ? 'oui' : 'non');
+    } catch { /* la page rouverte montrera l'accueil */ }
   }
 
   /** Ecran garde allume pendant le suivi, si le navigateur le permet ; le verrou tombe quand la page est cachee. */
