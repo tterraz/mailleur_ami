@@ -213,6 +213,14 @@ graphique ou sur tablette.
 - **Grand col** : la hauteur d'une maille au-dessus de l'encolure est sa distance à la couture, non un écart vertical : dépliée, une bande longue et
   étroite se courbe, et des bordures de 11 rangs passaient pour de grands cols. Au départ, `fair` déplace chaque colonne d'un bloc : tirée vers
   la maille du bord, elle partait froissée ; dressé, le col se redéployait, plié il restait en accordéon, à la moitié de sa hauteur.
+- **Moufle** (`palmIn`) : la main du mannequin prend la longueur qui met la naissance du pouce au trou laissé pour lui (0,7 à 1,15 fois la main
+  ordinaire). Avec une main ordinaire, le trou tombait trop loin vers les doigts et la moufle se creusait sous le pouce : 10 à 28 liaisons en creux
+  avant, 2 à 9 après, comme les mitaines, qui gardent la main ordinaire.
+- **Bord replié** (`brim.ts`) : `hem` rabat l'ourlet à l'intérieur ; `reversed` relève le revers par-dessus la suite, colonnes en miroir puisqu'on repart
+  dans l'autre sens. Le calcul reste celui du tricot déplié ; seul le dessin couche chaque maille sur celle qu'elle recouvre. Il faut autant de mailles sur
+  tous ces rangs, sinon rien n'est replié.
+- **Tricot double** (`twofold.ts`) : une seconde épaisseur, image de la première dans un miroir placé entre les deux, dans l'autre fil. « Dos » montre l'ouvrage retourné
+  comme un gant. Dans un pli très serré, quelques brins du dos peuvent percer.
 - **Col tricoté avec l'empiècement** (`collarOf` : les tours sans changement de nombre de mailles, au bout de l'encolure) : c'est l'encolure qui se pose au
   cou, et le col monte de là. Accroché par son bord libre, un col roulé de 20 cm faisait partir tout le pull 18 cm trop bas, les bras hors des
   manches. Étirement le plus grand, homme M : 22 → 1,1 (deux raglans et empiècement rond). Le pli se compte en tours, non en distance à

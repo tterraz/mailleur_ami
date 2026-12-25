@@ -83,6 +83,9 @@ test('bord replie, ouvrage retourne, marqueurs a intervalles egaux et diminution
   assert.deepEqual([...new Set(counts(d, 'Cap'))], [60, 52, 44, 36, 28, 20, 10]);
   assert.equal(codes(d, 'folded').length, 1);
   assert.equal(codes(d, 'turned-over').length, 1);
+  // 12 rangs, le tour du pli, puis l'ouvrage retourne aussitot
+  const rows = d.fabrics[0]?.rows ?? [];
+  assert.deepEqual([rows.findIndex((r) => r.hem), rows.findIndex((r) => r.reversed)], [12, 12]);
 });
 
 // ----- Gilet de haut en bas -----

@@ -756,6 +756,21 @@ export class Reader {
     this.addRows((en ? m[3] : m[2]) as string, undefined, [], n, undefined, undefined, body);
   }
 
+  /** Dernier rang tricote, sorti de la plage de rangs identiques dont il fait partie. */
+  lastAlone(): Row | undefined {
+    const { spans } = this.current();
+    const last = spans[spans.length - 1];
+    if (!last) return undefined;
+    if (!isRepeat(last.block)) return last.block;
+    const { repeat, times } = last.block;
+    const only = repeat[0];
+    if (repeat.length !== 1 || !only || isRepeat(only)) return undefined;
+    const row = structuredClone(only);
+    const { lastLabel, ...before } = last;
+    spans.splice(-1, 1, ...(times > 1 ? [{ ...before, block: times > 2 ? { repeat, times: times - 1 } : only }] : []), { block: row, ...(lastLabel === undefined ? {} : { lastLabel }) });
+    return row;
+  }
+
   static unfolded(blocks: readonly RowBlock[]): number {
     return blocks.reduce((s, b) => s + (isRepeat(b) ? b.times * Reader.unfolded(b.repeat) : 1), 0);
   }
@@ -872,6 +887,12 @@ export class Reader {
     }
     if (fr ? /^couleurs\s+en\s+intarsia\.?$/i.test(s) : /^colou?rs\s+worked\s+in\s+intarsia\.?$/i.test(s)) {
       this.current().piece.intarsia = true;
+      return true;
+    }
+    const on = (fr ? /^bord\s+replié\s*:/i : /^folded\s+hem\s*:/i).test(s) ? 'hem' : (fr ? /^ouvrage\s+retourné\s*:/i : /^work\s+turned\s+inside\s+out\s*:/i).test(s) ? 'reversed' : undefined;
+    const row = on && this.lastAlone();
+    if (on && row) {
+      row[on] = true;
       return true;
     }
     const double = (fr ? /^tricot\s+double\s+avec\s+([A-Za-z0-9]+)\s*(?::.*|\.)?$/i : /^double\s+knitting\s+with\s+([A-Za-z0-9]+)\s*(?::.*|\.)?$/i).exec(s);

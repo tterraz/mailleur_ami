@@ -28,7 +28,7 @@ const WORDS = {
     count: (n: number) => `(${n} ${n === 1 ? 'st' : 'sts'})`, range: (a: number, b: number) => `${a}-${b}`,
     repRows: (w: string, a: number, b: number, k: number) =>
       `Rep ${w.toLowerCase()} ${a}-${b} ${k === 1 ? 'once more' : `${k} more times`}.`,
-    boAll: 'BO all sts.',
+    boAll: 'BO all sts.', hem: 'Folded hem: each st of this round is worked together with a cast-on st.', reversed: 'Work turned inside out: the other side is now the right side.',
     castOn: (n: number) => `CO ${n} ${n === 1 ? 'st' : 'sts'}`, join: ' and join in the round', cord: ', as i-cord',
     start: (round: boolean, cord: boolean) => (cord ? 'Start as i-cord: ' : round ? 'Start in the round: ' : 'Start: '), beside: 'Beside: ', between: '; ',
     cut: 'Steek cut at start of round.', intarsia: 'Colours worked in intarsia.',
@@ -40,7 +40,7 @@ const WORDS = {
     in: 'en', times: (t: number) => `${t} fois`, turn: 'tourner', colon: ' :',
     count: (n: number) => `(${n} m.)`, range: (a: number, b: number) => `${a} à ${b}`,
     repRows: (w: string, a: number, b: number, k: number) => `Répéter les ${w.toLowerCase()} ${a} à ${b} encore ${k === 1 ? 'une' : k} fois.`,
-    boAll: 'Rabattre toutes les m.',
+    boAll: 'Rabattre toutes les m.', hem: 'Bord replié : chaque m. de ce tour se tricote avec une m. du montage.', reversed: 'Ouvrage retourné : l\'autre face devient l\'endroit.',
     castOn: (n: number) => `Monter ${n} m.`, join: ' et fermer en rond', cord: ', en i-cord',
     start: (round: boolean, cord: boolean) => (cord ? 'Départ en i-cord : ' : round ? 'Départ en rond : ' : 'Départ : '), beside: 'À côté : ', between: ' ; ',
     cut: 'Tricot coupé au début du tour.', intarsia: 'Couleurs en intarsia.',
@@ -133,6 +133,12 @@ class PieceWriter {
     return r.turn ? [...out, { text: `, ${WORDS[this.lang].turn}`, path }] : out;
   }
 
+  /** Ce qui se fait pendant ou apres un rang, en phrases a la suite. */
+  after(r: Row, path: Path): Segment[] {
+    const w = WORDS[this.lang];
+    return [...(r.hem ? [{ text: w.hem, path }] : []), ...(r.reversed ? [{ text: w.reversed, path }] : [])];
+  }
+
   head(word: string, num: string, r: Row, first: boolean): string {
     const w = WORDS[this.lang];
     let side = r.side;
@@ -166,11 +172,12 @@ class PieceWriter {
       if (!isRepeat(b)) {
         if (isBindOffAll(b)) this.lines.push([{ text: w.boAll, path: [...path, 'row', 0] }]);
         else this.line(round ? w.rnd : w.row, String(this.next), b, this.next === 1, path);
+        this.lines.push(...this.after(b, path).map((x) => [x]));
         this.next++;
         return;
       }
       const only = b.repeat[0];
-      if (b.repeat.length === 1 && only !== undefined && !isRepeat(only) && b.times > 1) {
+      if (b.repeat.length === 1 && only !== undefined && !isRepeat(only) && !only.hem && !only.reversed && b.times > 1) {
         const a = this.next;
         const z = a + b.times - 1;
         const r = { ...only };
@@ -225,7 +232,8 @@ export function rowSegments(p: Pattern, path: Path, lang: Lang): Segment[] {
   if (!row || !piece) return [];
   if (isBindOffAll(row)) return [{ text: WORDS[lang].boAll, path: [...path, 'row', 0] }];
   const yarn = row.yarn === undefined ? [] : [{ text: `${WORDS[lang].in} ${row.yarn}${WORDS[lang].colon} `, path }];
-  return [...yarn, ...new PieceWriter(lang, piece, path.slice(0, 2), {}).body(row, path)];
+  const writer = new PieceWriter(lang, piece, path.slice(0, 2), {});
+  return [...yarn, ...writer.body(row, path), ...writer.after(row, path).map((s) => ({ ...s, text: `. ${s.text.replace(/\.$/, '')}` }))];
 }
 
 /** Lignes du depart d'une piece : montage ou mailles reprises, bord pris a cote, fil principal. */

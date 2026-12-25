@@ -4,6 +4,7 @@
 
 import { facing, stitchesPer10 } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
+import { turnUp } from './brim.ts';
 import { Settling, centred, stack, upright } from './inflate.ts';
 import { LumpedSettling } from './lumps.ts';
 import type { Ground, Shape, Tube } from './inflate.ts';
@@ -1632,21 +1633,25 @@ export class Dressing {
     const shape = this.settling.shape();
     const { under, lap } = this.outfit;
     const lapped = lap && overlap(shape, lap);
+    const { meshes, offset } = this.outfit;
+    const slice = (i: number): Shape => {
+      const [a, b] = [3 * offset[i]!, 3 * (offset[i]! + meshes[i]!.points.length)];
+      return { at: shape.at.subarray(a, b), u: shape.u.subarray(a, b), v: shape.v.subarray(a, b) };
+    };
     centred(shape);
     if (this.flat) lie(shape);
+    const apart = this.fabrics.map((f, i) => turnUp(f, meshes[i]!, slice(i)));
+    if (apart.some((x) => x)) centred(shape);
     for (let i = 0; i < shape.at.length / 3; i++) {
       const d = (under?.[i] ?? 0) + (lapped?.[i] ?? 0);
       if (d === 0) continue;
       const n = cross(...([shape.u, shape.v].map((m) => [...m.subarray(3 * i, 3 * i + 3)]) as [V, V]));
       for (let k = 0; k < 3; k++) shape.at[3 * i + k]! -= d * n[k]!;
     }
-    const { meshes, offset } = this.outfit;
     this.meet(shape);
     const whole = this.fabrics.length > 1;
     const volumes = this.fabrics.map((f, i) => {
-      const mesh = meshes[i] as Mesh;
-      const [a, b] = [3 * offset[i]!, 3 * (offset[i]! + mesh.points.length)];
-      const one = drawVolume(f, mesh, { at: shape.at.subarray(a, b), u: shape.u.subarray(a, b), v: shape.v.subarray(a, b) }, whole, whole ? this.onward[i] : undefined);
+      const one = drawVolume(f, meshes[i]!, slice(i), whole, whole ? this.onward[i] : undefined, apart[i]);
       return f.double ? twofold(one, f.double) : one;
     });
     if (!whole) return volumes[0]!;

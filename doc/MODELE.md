@@ -52,7 +52,9 @@ Un patron est un fichier JSON :
   `firstSide` (à plat : côté du premier rang, endroit par défaut), `yarn` (fil par défaut), `rows`.
 - **Rang** `{"row": [...]}` : `side` annoncé (`RS` endroit, `WS` envers ; comparé au calcul), `turn` (rang
   raccourci : on tourne avant la fin), `count` (mailles annoncées en fin de rang ; comparées au calcul),
-  `yarn`, `note`.
+  `yarn`, `note`. En rond seulement : `hem` (bord replié : chaque maille du tour se tricote avec une maille du montage, donc autant de mailles,
+  erreur `hem-count`) et `reversed` (l'ouvrage est retourné après ce tour) ; ils ne changent ni les comptes ni le diagramme, la 3D les suit
+  (`src/render/brim.ts`).
 - **Répétition de rangs** `{"repeat": [...], "times": n}` (« rangs 3 à 10 : répéter 4 fois »), imbricable.
 - **Point** `{"st": "k", "n": 3}` (3 fois) ou `{"st": "k", "until": 2}` (jusqu'à 2 mailles de la fin du rang ;
   `until: 0` = jusqu'à la fin), `yarn` (jacquard). Avec `"before": "gap"`, `until` compte depuis le trou du

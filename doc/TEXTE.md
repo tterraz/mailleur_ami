@@ -45,6 +45,8 @@ Rep rows 1-4 2 more times.
 | fil d'un point | `1 m. end. en B` | `k1 in B` |
 | rang raccourci | `…, tourner.` | `…, turn.` |
 | tout rabattre | `Rabattre toutes les m.` | `BO all sts.` |
+| bord replié, sur la ligne après le tour | `Bord replié : chaque m. de ce tour se tricote avec une m. du montage.` | `Folded hem: each st of this round is worked together with a cast-on st.` |
+| ouvrage retourné, de même | `Ouvrage retourné : l'autre face devient l'endroit.` | `Work turned inside out: the other side is now the right side.` |
 
 Les numéros de rangs sont ceux de la première fois ; après « répéter… encore n fois », la numérotation
 reprend au rang suivant les répétitions. Les notes de rang (`note`) ne sont pas écrites.

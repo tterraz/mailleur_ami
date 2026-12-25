@@ -358,10 +358,16 @@ numéros de ligne :
 
 **Manches et bords écrits point par point** (`prose_apart.ts`), en français et en anglais :
 - **manches** laissées par un rang ordinaire (« k to marker, place 8 sts on a holder, CO 4 sts… ») : reprises avec **toutes** les mailles
-  relevées sous le bras ; « Sleeves (both alike) » : la seconde est copiée ;
-- **bord replié** tricoté avec le montage (violet `folded`) et **ouvrage retourné** (violet `turned-over`) : le dessin les montre
-  dépliés, du même côté ;
+  relevées sous le bras ; « Sleeves (both alike) » : la seconde est copiée. Le marqueur du bout de chaque manche est retiré avec elle, sinon la seconde
+  se prend juste après la première. Un nouveau début du tour sous le bras garde son marqueur, mais l'outil continue depuis celui du montage : la
+  moitié du dos fait un rang de moins qu'en suivant le patron (violet `round-start`) ;
+- **bord replié** tricoté avec le montage (violet `folded`) et **ouvrage retourné** (violet `turned-over`) : gardés dans le patron
+  (`hem`, `reversed`, `MODELE.md`). Le diagramme les montre dépliés, du même côté ; la 3D replie le bord et relève le revers ;
 - **marqueurs à intervalles égaux** (« every 15th stitch, a total of 4 markers ») : posés au tour d'avant.
+
+**Encolures relevées** (`prose_neck.ts`, en anglais), reliées au bord si le compte tombe juste, sinon pièce à part :
+- pull en rond : le col repart de tout le montage, et devient une pièce en rond ;
+- gilet de haut en bas : mailles montées des devants, bords des rangs d'avant l'encolure fermée, montage, dans l'ordre où on les relève.
 
 **Bandes de boutonnage en travers** (`prose_front.ts`, en anglais) : les mailles relevées le long du devant attendent à côté (`beside`), le
 bout de chaque rang endroit en prend une. Les boutonnières, que le patron laisse au choix, sont réparties par l'outil (violet

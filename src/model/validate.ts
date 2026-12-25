@@ -131,10 +131,10 @@ function checkBlock(c: Checker, v: unknown, path: Path): void {
   const o = c.object(v, path, 'rang');
   if (!o) return;
   if ('row' in o) {
-    c.keys(o, path, ['row', 'side', 'turn', 'count', 'yarn', 'note']);
+    c.keys(o, path, ['row', 'side', 'turn', 'count', 'yarn', 'hem', 'reversed', 'note']);
     checkItems(c, o['row'], [...path, 'row']);
     c.oneOf(o, 'side', path, ['RS', 'WS']);
-    c.boolean(o, 'turn', path);
+    for (const key of ['turn', 'hem', 'reversed']) c.boolean(o, key, path);
     c.integer(o, 'count', path, 0, false);
     c.yarn(o, path);
     c.string(o, 'note', path, false);

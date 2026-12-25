@@ -65,6 +65,9 @@ export interface RowRecord {
   /** Mailles sur l'aiguille a la fin du rang. */
   count: number;
   turned: boolean;
+  /** Tour tricote avec le montage ; ouvrage retourne apres lui. */
+  hem?: true;
+  reversed?: true;
   /** Rang raccourci en rond qui passe le debut du tour : nombre de points faits avant lui. */
   crossed?: number;
   source: SourceRef;
@@ -327,6 +330,9 @@ class Knitter {
       this.report('warning', 'side', `le patron annonce un rang ${SIDE_FR[r.side]}, le calcul donne `
         + `l'${SIDE_FR[side]}`, [...path, 'side']);
     }
+    if ((r.hem || r.reversed) && this.piece.construction !== 'round') this.report('error', 'hem-flat', 'bord replié ou ouvrage retourné : seulement pour une pièce en rond', path);
+    const cast = this.fabric.castOn.length;
+    if (r.hem && cast !== this.needle.length) this.report('error', 'hem-count', `bord replié : ${this.needle.length} mailles sur l'aiguille pour ${cast} au montage`, path);
     const start = this.cursor;
     this.pos = this.start = start;
     this.crossed = undefined;
@@ -337,7 +343,7 @@ class Knitter {
     const source = { path, iter };
     const record = (done = true): void => {
       const rec: RowRecord = { number: this.rowNumber, side, nodes: this.rowNodes, count: this.needle.length,
-        turned: r.turn === true, source };
+        turned: r.turn === true, ...(r.hem ? { hem: true } : {}), ...(r.reversed ? { reversed: true } : {}), source };
       if (done) rec.needle = this.needle;
       if (this.crossed) rec.crossed = this.crossed.nodes;
       this.fabric.rows.push(rec);

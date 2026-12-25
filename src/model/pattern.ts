@@ -93,6 +93,10 @@ export interface Row {
   /** Nombre de mailles annonce en fin de rang, compare au calcul. */
   count?: number;
   yarn?: string;
+  /** Bord replie : chaque maille de ce tour se tricote avec une maille du montage. */
+  hem?: boolean;
+  /** Apres ce tour, l'ouvrage est retourne : l'autre face devient l'endroit. */
+  reversed?: boolean;
   note?: string;
 }
 

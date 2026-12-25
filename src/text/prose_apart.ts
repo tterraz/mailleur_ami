@@ -106,18 +106,20 @@ export abstract class ProseApart extends ProseTopDown {
   private fold(s: string): boolean {
     const d = this.current();
     if (!APART[this.lang].folded.test(s) || d.piece.construction !== 'round') return false;
-    this.add([{ row: [{ st: 'k', until: 0 }] }]);
+    this.add([{ row: [{ st: 'k', until: 0 }], hem: true }]);
     this.folding = true;
     const n = d.piece.castOn?.n;
     const live = this.live();
     if (n !== undefined && live !== undefined && n !== live) this.report('error', 'count-check', `bord replié : ${live} mailles sur l'aiguille pour ${n} au montage`);
-    this.report('warning', 'folded', `bord replié : au rang ${this.unfoldedRows(d)}, chaque maille se tricote avec une maille du montage ; le dessin montre le tricot déplié`);
+    this.report('warning', 'folded', `bord replié : au rang ${this.unfoldedRows(d)}, chaque maille se tricote avec une maille du montage ; le diagramme montre le tricot déplié`);
     return true;
   }
 
   private turnedOver(s: string): boolean {
     if (!APART[this.lang].turned.test(s) || this.current().piece.construction !== 'round') return false;
-    this.report('warning', 'turned-over', 'ouvrage retourné ici : l\'autre face devient l\'endroit ; le dessin montre tout du même côté');
+    const row = this.lastAlone();
+    if (row) row.reversed = true;
+    this.report('warning', 'turned-over', 'ouvrage retourné ici : l\'autre face devient l\'endroit ; le diagramme montre tout du même côté');
     return true;
   }
 

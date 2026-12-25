@@ -10,7 +10,7 @@ import type { Mesh, Stand, Volume } from '../src/render/index.ts';
 import { ground } from '../src/render/dress.ts';
 import type { Outfit } from '../src/render/dress.ts';
 import type { Shape } from '../src/render/inflate.ts';
-import { readText } from '../src/text/index.ts';
+import { readText, writeText } from '../src/text/index.ts';
 import { load } from './outils.ts';
 
 type V = [number, number, number];
@@ -958,4 +958,49 @@ test('piece a plat, rang a trous : le tricot garde sa largeur, chaque maille au-
   // d'un bord a l'autre, le tour moins une maille, trous compris ; les deux bords a la meme distance du milieu
   rows.forEach((a, i) => close(a[0]! - a.at(-1)!, 2 * Math.PI * (1 - 1 / (i < 3 ? 50 : 52)), 0.05, `largeur du rang ${i}`));
   rows.slice(3).forEach((a, i) => close(a[0]!, -a.at(-1)!, 0.2, `milieu du rang ${i + 3}`));
+});
+
+test('bord replie et ouvrage retourne : relus, releves par-dessus la suite, colonnes face a face', () => {
+  const written = `# Bonnet
+
+Monter 40 m. et fermer en rond.
+Tours 1 à 12 : m. end. jusqu'à la fin.
+Tour 13 : m. end. jusqu'à la fin.
+Bord replié : chaque m. de ce tour se tricote avec une m. du montage.
+Tours 14 à 16 : m. end. jusqu'à la fin.
+Ouvrage retourné : l'autre face devient l'endroit.
+Tours 17 à 34 : m. end. jusqu'à la fin.
+Tours 35 à 36 : *2 m. ens. end., rép. de * à * jusqu'à la fin.
+`;
+  const { pattern, diagnostics } = readText(written, 'fr');
+  assert.deepEqual(diagnostics, []);
+  const p = pattern as Pattern;
+  for (const lang of ['fr', 'en'] as const) assert.deepEqual(readText(writeText(p, lang), lang).pattern?.pieces, p.pieces);
+  const { fabrics } = assemble(p);
+  const [f] = fabrics as [Fabric];
+  assert.deepEqual(f.diagnostics, []);
+  assert.deepEqual([f.rows[12]?.hem, f.rows[15]?.reversed], [true, true]);
+  const job = new Dressing(p, fabrics, 'head');
+  while (!job.done) job.step();
+  const volume = job.draw();
+  const { ofLoop } = job['outfit'].meshes[0]!;
+  const place = (row: number, column: number): V => {
+    const i = ofLoop[(row === 0 ? f.castOn : f.rows[row - 1]?.needle ?? [])[column] as number] as number;
+    return [6, 7, 8].map((k) => (volume.corners[12 * i + k]! + volume.corners[12 * i + 3 + k]!) / 2) as V;
+  };
+  const span = (a: V, b: V): number => Math.hypot(...minus(a, b));
+  for (const c of [0, 7, 22, 39]) {
+    assert.ok(span(place(10, c), place(22, 39 - c)) < 2.2, `revers, colonne ${c}`);
+    assert.ok(span(place(0, c), place(13, c)) < 1.6, `montage, colonne ${c}`);
+    assert.ok(span(place(16, c), place(17, 39 - c)) < 1.6, `pli du bas, colonne ${c}`);
+  }
+  const height = (r: number): number => place(r, 5)[1];
+  assert.ok(height(6) > height(16) + 5 && height(30) > height(6), 'le revers monte, la couronne depasse');
+});
+
+test('bord replie : autant de mailles qu\'au montage, et en rond', () => {
+  const codes = (text: string): string[] => assemble(readText(text, 'fr').pattern as Pattern).fabrics.flatMap((f) => f.diagnostics.map((d) => d.code));
+  const hem = 'Bord replié : chaque m. de ce tour se tricote avec une m. du montage.';
+  assert.deepEqual(codes(`Monter 6 m. et fermer en rond.\nTour 1 : 2 m. ens. end., 4 m. end.\nTour 2 : m. end. jusqu'à la fin.\n${hem}\n`), ['hem-count']);
+  assert.deepEqual(codes(`Monter 6 m.\nRang 1 : m. end. jusqu'à la fin.\n${hem}\n`), ['hem-flat']);
 });

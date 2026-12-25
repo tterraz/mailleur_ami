@@ -67,9 +67,11 @@ type V = [number, number, number];
 
 /**
  * `onward` : boucles que prend une autre piece, et l'aspect de la maille qui les y prend (1 : endroit, -1 : envers).
+ * `apart` : points dont le pied ne se relie pas a la maille d'en dessous, rabattue de l'autre cote (`brim.ts`).
  * `joined` : les pieces sont reunies ; une maille reprise d'une autre piece n'est dessinee qu'avec elle.
  */
-export function drawVolume(f: Fabric, mesh: Mesh, shape: Shape, joined = false, onward: ReadonlyMap<number, 1 | -1> = new Map()): Volume {
+export function drawVolume(f: Fabric, mesh: Mesh, shape: Shape, joined = false, onward: ReadonlyMap<number, 1 | -1> = new Map(),
+  apart: ReadonlySet<number> = new Set()): Volume {
   const { points, ofLoop } = mesh;
   const { taker, dropped, over, next, roots, hollow } = weave(f, mesh);
   const beside = new Set(f.beside);
@@ -98,7 +100,7 @@ export function drawVolume(f: Fabric, mesh: Mesh, shape: Shape, joined = false, 
   });
   const base = points.map((p, i): V => {
     const { from: below, shift } = roots(p);
-    if (below.length === 0) return from(where[i]!, i, 0, -0.7, 0);
+    if (below.length === 0 || apart.has(i)) return from(where[i]!, i, 0, -0.7, 0);
     return from(mean(...below.map((q) => where[q]!)), i, shift, 0, 0);
   });
   const seat = points.map((_, i): V => {
