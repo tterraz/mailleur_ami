@@ -9,9 +9,11 @@ import type { PdfItem, PdfPage } from './layout.ts';
 import type { Box } from './bitmap.ts';
 import { nameColours, readColoured } from './coloured.ts';
 import { readDrawn } from './drawn.ts';
-import type { DrawnChart } from './drawn.ts';
+import type { DrawnChart, DrawnItem } from './drawn.ts';
 import { pageImages } from './images.ts';
-import { detectLanguage, itemsText } from '../text/index.ts';
+import { SymbolNames, detectLanguage, itemsText } from '../text/index.ts';
+import type { Lang } from '../text/index.ts';
+import type { Item } from '../model/index.ts';
 
 (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker;
 
@@ -73,6 +75,16 @@ export async function pdfPages(data: Uint8Array, charts?: PageChart[]): Promise<
   return out;
 }
 
+/** Points d'un rang, symboles non reconnus compris. */
+export function drawnText(items: readonly DrawnItem[], names: SymbolNames, lang: Lang): string {
+  return items.map((x) => {
+    if ('sign' in x) return names.token(x);
+    if (!('rep' in x) || !x.rep.some((i) => 'sign' in i)) return itemsText([x as Item], lang);
+    const stand: Item[] = [{ st: 'k', n: 99 }]; // tient la place du motif
+    return itemsText([{ rep: stand, until: x.until as number }], lang).replace(itemsText(stand, lang), () => drawnText(x.rep, names, lang));
+  }).join(', ');
+}
+
 /** Texte d'un PDF, pret pour `readProse`. `name` : titre du patron. */
 export async function pdfText(data: Uint8Array, name: string): Promise<PdfText> {
   const lines = [`# ${name}`];
@@ -86,16 +98,20 @@ export async function pdfText(data: Uint8Array, name: string): Promise<PdfText> 
   // diagrammes dessines, a la suite : rangs ecrits comme ceux d'un patron
   const lang = detectLanguage(lines.join('\n'));
   const colours = nameColours(charts);
+  const names = new SymbolNames();
+  const rows = charts.map((c) => c.rows.map((r) => drawnText(r.items, names, lang)));
   charts.forEach((c, i) => {
     const add = (s: string): void => {
       lines.push('', s);
       pages.push(0, c.page);
     };
     if (i === 0 && colours.length > 0) add(`${lang === 'en' ? '### Chart colours:' : '### Couleurs des diagrammes :'} ${colours.map((x) => `${x.name} ${x.colour}`).join(', ')}`);
+    const symbols = i === 0 ? names.line(lang) : undefined;
+    if (symbols !== undefined) add(symbols);
     add(lang === 'en' ? `### Drawn chart: ${c.title ?? `chart ${i + 1}`}` : `### Diagramme dessiné : ${c.title ?? `diagramme ${i + 1}`}`);
     c.rows.forEach((r, k) => {
       const side = lang === 'en' ? r.side : r.side === 'RS' ? 'end.' : 'env.';
-      const text = r.items.map((x) => (typeof x === 'number' ? `[? ${x}]` : itemsText([x], lang))).join(', ');
+      const text = rows[i]?.[k] ?? '';
       add(lang === 'en' ? `Row ${k + 1} (${side}): ${text}` : `Rang ${k + 1} (${side}) : ${text}`);
     });
   });

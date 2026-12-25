@@ -1,5 +1,6 @@
 // Symbole d'une case, reconnu a sa forme : traits compares a des modeles.
 
+import { GRAIN, writeSign } from '../text/symbols.ts';
 import type { Bitmap, Box } from './bitmap.ts';
 
 export type Shape = 'blank' | 'dark' | 'shaded' | 'dot' | 'ring' | 'slash' | 'backslash' | 'vee' | 'arrow' | 'arc' | 'dash' | 'bar'
@@ -25,6 +26,9 @@ const MODELS: Partial<Record<Shape, Point[]>> = {
 
 /** Ecart moyen admis entre l'encre et le modele, en part du cadre. */
 const CLOSE = 0.075;
+
+/** Part d'encre qui noircit un point d'un dessin. */
+const INKED = 0.12;
 
 /** Encre d'une case : pixels qui tranchent sur son fond. */
 function ink(b: Bitmap, r: Box): { points: Point[]; paper: number } {
@@ -80,6 +84,18 @@ function crossing(points: readonly Point[], w: number, h: number): Shape {
   });
   if (slopes.length === 0 || slopes.length > 2) return 'unknown';
   return slopes.every((s) => s < -0.03) ? 'cross-right' : slopes.every((s) => s > 0.03) ? 'cross-left' : 'unknown';
+}
+
+/** Dessin d'une case, reduit a quelques points, pour reconnaitre le meme symbole ailleurs. */
+export function signOf(b: Bitmap, r: Box, cells: number): string {
+  const { points, paper } = ink(b, r);
+  const [kx, ky] = [(GRAIN * cells) / (r.x1 - r.x0), GRAIN / (r.y1 - r.y0)];
+  const weight = new Map<number, number>();
+  for (const [x, y] of points) {
+    const i = Math.floor(y * ky) * GRAIN * cells + Math.floor(x * kx);
+    weight.set(i, (weight.get(i) ?? 0) + kx * ky);
+  }
+  return writeSign(paper < 235, cells, new Set([...weight].flatMap(([i, w]) => (w > INKED ? [i] : []))));
 }
 
 /** Forme dessinee dans une case ; `cells` : cases reunies. */

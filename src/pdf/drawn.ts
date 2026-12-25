@@ -3,12 +3,14 @@
 
 import { stitch } from '../model/index.ts';
 import type { Item, Side } from '../model/index.ts';
+import { sameSign } from '../text/symbols.ts';
 import { share } from './bitmap.ts';
 import type { Bitmap, Box } from './bitmap.ts';
 import { divided, findGrid, inside } from './grid.ts';
 import type { Grid } from './grid.ts';
-import { shapeOf } from './glyph.ts';
+import { shapeOf, signOf } from './glyph.ts';
 import type { Shape } from './glyph.ts';
+import type { Unknown } from '../text/symbols.ts';
 
 /** Point dessine, vu de l'endroit ; `n` cases. */
 interface Cell {
@@ -16,12 +18,17 @@ interface Cell {
   cells: number;
   /** Colonne de gauche. */
   at: number;
+  /** Dessin, s'il n'a pas de sens habituel. */
+  sign: string;
 }
+
+/** Point ou symbole non reconnu, ou motif repete qui en contient. */
+export type DrawnItem = Item | Unknown | { rep: (Item | Unknown)[]; until: number };
 
 export interface DrawnRow {
   side: Side;
-  /** Points dans l'ordre ou on les tricote ; un nombre : autant de cases non reconnues. */
-  items: (Item | number)[];
+  /** Points dans l'ordre ou on les tricote. */
+  items: DrawnItem[];
 }
 
 export interface DrawnChart {
@@ -40,6 +47,9 @@ const stitchOf = (c: Cell): string | undefined => {
   const id = `c${half}/${half}${c.shape === 'cross-right' ? 'R' : 'L'}C`;
   return Number.isInteger(half) ? [id, id.slice(1)].find((x) => stitch(x) !== undefined) : undefined;
 };
+
+/** Vrai si le point garde un sens sur l'envers ; sinon son dessin sert a demander lequel. */
+const wsKnown = (c: Cell): boolean => stitch(stitchOf(c) ?? '')?.wsEquivalent !== undefined;
 
 /** Cases de la legende : petits cadres isoles sous la grille, de la taille d'une case. */
 function legend(b: Bitmap, g: Grid): Box[] {
@@ -115,10 +125,10 @@ function frames(b: Bitmap, g: Grid, r: number): number[] {
   });
 }
 
-const count = (items: readonly (Item | number)[], what: 'consumes' | 'makes'): number | undefined => {
+const count = (items: readonly (Item | Unknown)[], what: 'consumes' | 'makes'): number | undefined => {
   let sum = 0;
   for (const i of items) {
-    if (typeof i === 'number' || !('st' in i)) return undefined;
+    if (!('st' in i)) return undefined;
     const d = stitch(i.st);
     if (!d) return undefined;
     sum += (i.n ?? 1) * (what === 'consumes' ? d.consumes : d.outputs.length);
@@ -127,8 +137,8 @@ const count = (items: readonly (Item | number)[], what: 'consumes' | 'makes'): n
 };
 
 /** Points d'une suite de cases ; `shaded` : une case grise n'est pas une maille. */
-function itemsOf(cells: readonly Cell[], side: Side, worked: boolean, shaded: boolean): (Item | number)[] {
-  const out: (Item | number)[] = [];
+function itemsOf(cells: readonly Cell[], side: Side, worked: boolean, shaded: boolean): (Item | Unknown)[] {
+  const out: (Item | Unknown)[] = [];
   for (const c of side === 'RS' ? [...cells].reverse() : cells) {
     if (c.shape === 'dark' || (shaded && c.shape === 'shaded')) continue;
     const seen = stitchOf(c);
@@ -136,12 +146,12 @@ function itemsOf(cells: readonly Cell[], side: Side, worked: boolean, shaded: bo
     const st = seen !== undefined && side === 'WS' && !worked ? stitch(seen)?.wsEquivalent : seen;
     const last = out[out.length - 1];
     if (st === undefined) {
-      if (typeof last === 'number') out[out.length - 1] = last + c.cells;
-      else out.push(c.cells);
+      if (last && 'sign' in last && last.cells === c.cells && sameSign(last.sign, c.sign)) last.times++;
+      else out.push({ sign: c.sign, cells: c.cells, times: 1, ws: side === 'WS' && !worked });
       continue;
     }
     const n = c.shape === 'ring' ? c.cells : 1;
-    if (typeof last === 'object' && 'st' in last && last.st === st) last.n = (last.n ?? 1) + n;
+    if (last && 'st' in last && last.st === st) last.n = (last.n ?? 1) + n;
     else out.push(n === 1 ? { st } : { st, n });
   }
   return out;
@@ -158,7 +168,10 @@ export function readDrawn(b: Bitmap): DrawnChart | undefined {
     for (let c = 0; c < columns; c++) {
       const at = c;
       while (c < columns - 1 && !divided(b, g, r, c)) c++;
-      cells.push({ shape: shapeOf(b, inside(g, r, at, c), c - at + 1), cells: c - at + 1, at });
+      const [box, n] = [inside(g, r, at, c), c - at + 1];
+      const cell: Cell = { shape: shapeOf(b, box, n), cells: n, at, sign: '' };
+      if (cell.shape === 'shaded' || stitchOf(cell) === undefined || !wsKnown(cell)) cell.sign = signOf(b, box, n);
+      cells.push(cell);
     }
     return cells;
   });
@@ -176,7 +189,7 @@ export function readDrawn(b: Bitmap): DrawnChart | undefined {
   const shaded = counts.every((c, k) => k === 0 || (c.used !== undefined && c.used === counts[k - 1]?.made));
   return { columns, rows: rows.map((cells, k) => {
     const side = sides[k] as Side;
-    const row = (part: readonly Cell[]): (Item | number)[] => itemsOf(part, side, worked, shaded);
+    const row = (part: readonly Cell[]): (Item | Unknown)[] => itemsOf(part, side, worked, shaded);
     const lines = frames(b, g, height - 1 - k);
     const [from, to] = lines as [number, number];
     // motif repete, entre deux traits de couleur
@@ -188,10 +201,10 @@ export function readDrawn(b: Bitmap): DrawnChart | undefined {
     const [before, after] = side === 'RS' ? [right, left] : [left, right];
     const until = count(after, 'consumes');
     // rang uni : le motif n'y change rien
-    const plain = new Set([...before, ...middle, ...after].map((i) => (typeof i === 'object' && 'st' in i ? i.st : '')));
+    const plain = new Set([...before, ...middle, ...after].map((i) => ('st' in i ? i.st : '')));
     const [only] = plain;
     if (plain.size === 1 && only) return { side, items: [{ st: only, until: 0 }] };
-    if (until === undefined || middle.length === 0 || middle.some((i) => typeof i === 'number')) return { side, items: row(cells) };
-    return { side, items: [...before, { rep: middle as Item[], until }, ...after] };
+    if (until === undefined || middle.length === 0) return { side, items: row(cells) };
+    return { side, items: [...before, { rep: middle, until }, ...after] };
   }) };
 }

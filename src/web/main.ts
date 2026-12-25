@@ -28,6 +28,7 @@ import { Store, solid, solids, standOf } from './store.ts';
 import { KindMenu } from './kind_menu.ts';
 import type { PdfFile, State } from './store.ts';
 import { TextView } from './text_view.ts';
+import { SymbolsDialog } from './symbols_dialog.ts';
 import { ToolsView } from './tools_view.ts';
 import { TranslateDialog } from './translate.ts';
 import { VolumeView } from './volume_view.ts';
@@ -105,7 +106,8 @@ new ToolsView(store, editor, byId('tools'), { host: byId('jacquard-tools'), open
   if (refused !== undefined) say(refused);
 } }, () => sheet.open());
 const translator = new TranslateDialog(store, book, say, show);
-new SideView(store, { selection: byId('selection'), check: byId('check'), yarn: byId('yarn-need'), legend: byId('legend') }, (phrase) => translator.open(phrase));
+const symbols = new SymbolsDialog(store, book, (doc, message) => translator.show(doc, message));
+new SideView(store, { selection: byId('selection'), check: byId('check'), yarn: byId('yarn-need'), legend: byId('legend') }, (phrase) => translator.open(phrase), () => symbols.open());
 
 const follow = new FollowView(store, byId('follow'), refit);
 const followToggle = byId('follow-toggle');

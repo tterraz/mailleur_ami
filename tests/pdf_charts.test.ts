@@ -18,7 +18,7 @@ import { makePdf } from './pdf_maker.ts';
 /** Rangs lus, de bas en haut ; « ?2 » : deux cases non reconnues. */
 const drawn = (p: ChartPicture): string[] | undefined => {
   const { width, height, rgb } = drawChart(p);
-  return readDrawn(bitmap(width, height, rgb, 3))?.rows.map((r) => `${r.side} ${r.items.map((i) => (typeof i === 'number' ? `?${i}` : itemsText([i], 'en'))).join(', ')}`);
+  return readDrawn(bitmap(width, height, rgb, 3))?.rows.map((r) => `${r.side} ${r.items.map((i) => ('sign' in i ? `?${i.cells * i.times}` : itemsText([i as Item], 'en'))).join(', ')}`);
 };
 const errors = (d: PatternDocument): string[] => d.diagnostics.filter((x) => x.severity === 'error').map((x) => x.message);
 

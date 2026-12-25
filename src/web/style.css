@@ -157,7 +157,7 @@ dialog fieldset[hidden], dialog label[hidden] { display: none; }
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 0; }
 dialog button { border: 1px solid var(--line); border-radius: 4px; background: #faf8f4; padding: 4px 12px; }
 #gauge, #ways input { width: 4.5em; }
-#create-ok, #translate-ok { background: var(--dark); color: #fff; }
+#create-ok, #translate-ok, #sheet-ok, #symbols-ok { background: var(--dark); color: #fff; }
 .hint { margin: 0; color: var(--soft); font-size: 12.5px; }
 .need { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; }
 .need b { margin-left: auto; white-space: nowrap; }
@@ -172,6 +172,10 @@ dialog button { border: 1px solid var(--line); border-radius: 4px; background: #
 .phrases summary { background: none; color: inherit; padding: 0; }
 .phrases div { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .phrases .note { margin: 2px 0 0; font-family: ui-monospace, monospace; white-space: pre-wrap; color: var(--soft); }
+#symbols form { width: min(560px, 80vw); }
+#symbols-list { display: grid; gap: 8px; max-height: 60vh; overflow: auto; }
+#symbols-list label { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+#symbols-list select { flex: 1 1 200px; min-width: 0; }
 #translate form { width: min(560px, 80vw); }
 #translate label { display: block; }
 #translate textarea { font: 13px/1.5 ui-monospace, monospace; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; resize: vertical; }

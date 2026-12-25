@@ -94,7 +94,14 @@ Un diagramme collé en image dans le PDF est lu, dans la page, sans service ext�
 - `drawn.ts` : rangs de bas en haut ; endroit si le numéro est à droite, envers s'il est à gauche ; motif entre deux traits de
   couleur. **La légende n'est pas lue**, sauf un point : une ligne à côté de la case vide (« Knit ») veut dire le même geste sur
   les deux faces, deux lignes (« RS: Knit », « WS: Purl ») un geste inversé sur l'envers. Case grise : pas de maille si tous les
-  rangs s'enchaînent alors, sinon non reconnue. Un symbole non reconnu s'écrit « [? 4] » (quatre cases) : rang à traduire.
+  rangs s'enchaînent alors, sinon non reconnue.
+
+**Symboles inconnus** (`src/text/symbols.ts`) : chacun reçoit un nom, écrit dans les rangs (« [? S1] », « [? S1 WS x3] » : trois fois, sur
+l'envers), et son dessin, réduit à 12 points par case, est écrit une fois (« ### Symboles des diagrammes : S1 w0c3… »). Le bouton
+« Symboles… » du volet Contrôle montre ces dessins et demande leur sens : un point vu de l'endroit, ou « pas de maille ». Le sens est
+retenu avec les traductions (même fichier d'export, phrase « [? w0c3…] ») et vaut pour les autres patrons : deux dessins sont le même
+symbole si leurs points se recouvrent à deux points près (`sameSign`). Il s'applique à la lecture, sans changer le texte tiré du PDF. Sans
+sens, ou si le point n'a pas d'équivalent sur l'envers, le rang se lit « [? 1] » (une case) et reste à traduire.
 
 Le diagramme est ajouté à la fin du texte (« ### Drawn chart: … », un rang par ligne) et se cite comme un diagramme écrit.
 Si le patron donne aussi le texte, les deux sont rapprochés par leurs rangs, quels que soient leurs titres (`drawn_rows.ts`) :
@@ -106,7 +113,7 @@ vive. Les teintes, communes à tous les diagrammes du patron, s'appellent C1, C2
 en jersey. À la lecture, chaque teinte est rapprochée d'un fil par la couleur que nomme la liste du matériel (« Dark Blue (B) ») :
 remarque violette à relire, et le fil prend la couleur du dessin. Sans fil ressemblant, la teinte garde son nom.
 
-Tests : `tests/pdf_charts.test.ts`, `tests/prose_yoke.test.ts` (jacquard), sur des diagrammes dessinés par `tests/chart_maker.ts`.
+Tests : `tests/pdf_charts.test.ts`, `tests/symbols.test.ts`, `tests/ui/symboles.ui.ts`, `tests/prose_yoke.test.ts` (jacquard), sur des diagrammes dessinés par `tests/chart_maker.ts`.
 
 ## Lecture (`src/text/prose.ts`)
 
@@ -557,8 +564,9 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 
 ## Limites
 
-- PDF numérisé ou en image : refusé (« aucun texte »). Diagrammes en image lus
-  si leurs symboles sont dans la liste de « Diagrammes en image » ; en tracés ou en police : non lus.
+- PDF numérisé ou en image : refusé (« aucun texte »). Diagrammes en image lus si 80 % de leurs cases au moins ont un symbole de la liste
+  de « Diagrammes en image » (sinon, rien ne les distingue d'une photo à carreaux) ; en tracés ou en police : non lus.
+- Symboles inconnus : essayés sur des diagrammes dessinés par les tests ; un seul des vrais PDF en contient (A421, des cases grises).
 - Des comptes justes ne prouvent pas que la lecture est fidèle : relire les remarques violettes.
 - Une erreur de comptes dans un rang compris (« 3 mailles non tricotées ») ne renvoie pas à sa phrase : la retrouver dans le
   patron écrit.
@@ -567,5 +575,4 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 
 1. Autres patrons jamais vus : tous ceux essayés sont lus. Gilet ouvert des autres patrons (seuls ceux de marques françaises
    sont assemblés).
-2. Diagrammes en tracés ou en police de tricot (aucun dans les PDF essayés) ; symboles donnés par l'utilisateur pour ceux que
-   l'outil ne connaît pas.
+2. Diagrammes en tracés ou en police de tricot (aucun dans les PDF essayés).

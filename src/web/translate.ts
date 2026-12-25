@@ -60,6 +60,7 @@ export class TranslateDialog {
       return;
     }
     const kept = this.book.keep(phrases);
+    this.dialog.close();
     this.show(doc, `${text === '' ? 'Phrase laissée de côté' : 'Traduction retenue'}${
       kept ? '' : ' pour cette page seulement (le navigateur ne garde rien) : l\'exporter'}`);
   }
@@ -68,13 +69,13 @@ export class TranslateDialog {
     const { lang } = this.store.state.doc;
     const known = findPhrase(this.book.all, lang, this.phrase);
     if (known) this.book.forget(known.phrase);
+    this.dialog.close();
     this.show(reopen(this.store.state.doc, { phrases: this.book.all }), 'Traduction oubliée');
   }
 
   /** Montre le patron relu sans quitter l'onglet ni la piece. */
-  private show(doc: PatternDocument, message: string): void {
+  show(doc: PatternDocument, message: string): void {
     const { text, lang } = this.store.state;
-    this.dialog.close();
     const apart = this.reread(doc);
     this.store.set({ lang, text: text === 'pattern' && !doc.pattern ? 'source' : text });
     const errors = doc.reading.filter((d) => d.severity === 'error').length;

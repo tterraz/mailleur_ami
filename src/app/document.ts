@@ -8,7 +8,7 @@ import { assemble, readPattern } from '../model/index.ts';
 import type { Assembly, Diagnostic, Fabric, Pattern } from '../model/index.ts';
 import { STANDS } from '../render/index.ts';
 import type { Stand } from '../render/index.ts';
-import { colourNote, detectLanguage, readProse, readText } from '../text/index.ts';
+import { colourNote, detectLanguage, readProse, readText, withSymbols } from '../text/index.ts';
 import type { AskedLength, Choice, Lang, Phrase, Skipped, Translated } from '../text/index.ts';
 
 /** Type d'ouvrage choisi par l'utilisateur ; `pieces` : montre piece par piece. */
@@ -115,7 +115,7 @@ export function openDocument(fileName: string, source: string, opts: OpenOptions
     doc.lang = opts.lang ?? detectLanguage(source);
     // L'outil ecrit toujours « # Titre » : un texte sans titre vient d'ailleurs, il est lu comme un patron publie.
     const read = opts.pages || !/^#\s/m.test(source) ? readProse : readText;
-    const r = read(source, doc.lang, { ...(opts.size === undefined ? {} : { size: opts.size }),
+    const r = read(withSymbols(source, opts.phrases ?? [], doc.lang), doc.lang, { ...(opts.size === undefined ? {} : { size: opts.size }),
       ...(opts.variant === undefined ? {} : { variant: opts.variant }), ...(opts.ways ? { ways: opts.ways } : {}), ...(opts.lengths ? { lengths: opts.lengths } : {}),
       ...(opts.rowsPer10 === undefined ? {} : { rowsPer10: opts.rowsPer10 }),
       ...(opts.phrases ? { phrases: opts.phrases } : {}) });

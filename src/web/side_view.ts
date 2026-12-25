@@ -5,6 +5,7 @@ import { legendItems } from '../chart/index.ts';
 import { formatDiagnostic } from '../model/index.ts';
 import type { Diagnostic } from '../model/index.ts';
 import { yarnColor } from '../render/index.ts';
+import { chartSymbols } from '../text/index.ts';
 import { h, svgMarkup } from './dom.ts';
 import { currentChart, currentFabric } from './store.ts';
 import type { State, Store } from './store.ts';
@@ -31,8 +32,11 @@ export class SideView {
   private readonly hosts: SideHosts;
   private readonly translate: (phrase: string) => void;
 
-  /** `translate` : ouvre la fenetre de traduction d'une phrase. */
-  constructor(store: Store, hosts: SideHosts, translate: (phrase: string) => void) {
+  private readonly symbols: () => void;
+
+  /** `translate`, `symbols` : ouvrent la fenetre de traduction d'une phrase, celle des symboles d'un diagramme. */
+  constructor(store: Store, hosts: SideHosts, translate: (phrase: string) => void, symbols: () => void) {
+    this.symbols = symbols;
     this.translate = translate;
     this.store = store;
     this.hosts = hosts;
@@ -72,6 +76,11 @@ export class SideView {
       out.push(h('p', { className: `card ${own ? 'bad' : 'good'}`, textContent: `${rows}${width} : ${verdict}` }));
     } else if (errors > 0) {
       out.push(h('p', { className: 'card bad', textContent: 'Patron illisible' }));
+    }
+    const drawn = chartSymbols(s.doc.source).length;
+    if (drawn > 0) {
+      out.push(h('div', { className: 'card diag guess' }, h('span', { textContent: `${drawn} symbole${drawn > 1 ? 's' : ''} de diagramme que l'outil ne connaît pas de lui-même` }),
+        h('button', { className: 'act', textContent: 'Symboles…', onclick: () => this.symbols() })));
     }
     const ordered = [...diagnostics].sort((a, b) => Number(a.severity === 'warning') - Number(b.severity === 'warning'));
     out.push(...ordered.slice(0, SHOWN).map((d) => {

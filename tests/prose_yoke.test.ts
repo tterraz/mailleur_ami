@@ -7,6 +7,7 @@ import { openDocument } from '../src/app/index.ts';
 import type { PatternDocument } from '../src/app/index.ts';
 import { bitmap } from '../src/pdf/bitmap.ts';
 import { nameColours, readColoured } from '../src/pdf/coloured.ts';
+import type { Item } from '../src/model/index.ts';
 import { readDrawn } from '../src/pdf/drawn.ts';
 import type { Row } from '../src/model/index.ts';
 import { itemsText } from '../src/text/index.ts';
@@ -50,7 +51,7 @@ test('jacquard en image : une couleur par case, teintes nommees pour tout le pat
   assert.equal(named.length, 3);
   assert.deepEqual(named.map((x) => x.name), ['C1', 'C2', 'C3']);
   // de bas en haut, l'endroit de droite a gauche
-  const read = (c: typeof one): string[] => c.rows.map((r) => `${r.side} ${r.items.map((i) => (typeof i === 'number' ? '?' : itemsText([i], 'en'))).join(', ')}`);
+  const read = (c: typeof one): string[] => c.rows.map((r) => `${r.side} ${r.items.map((i) => ('sign' in i ? '?' : itemsText([i as Item], 'en'))).join(', ')}`);
   assert.equal(read(one)[1]?.replace(/^\w+ /, '').split(', ').length, 2);
   assert.equal(read(two)[2]?.split(', ').length, 4);
 });
