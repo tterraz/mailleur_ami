@@ -8,7 +8,7 @@ import type { Chart, ChartGeometry } from '../chart/index.ts';
 import type { Fabric } from '../model/index.ts';
 import { h, svgMarkup } from './dom.ts';
 import { pinch } from './pinch.ts';
-import { currentChart, currentFabric } from './store.ts';
+import { choosesByTouch, currentChart, currentFabric } from './store.ts';
 import type { State, Store } from './store.ts';
 
 const CELL_MIN = 6;
@@ -41,9 +41,9 @@ export class ChartView {
     this.canvas.addEventListener('pointerup', () => (this.drag = undefined));
     this.canvas.addEventListener('pointercancel', () => (this.drag = undefined));
     this.canvas.addEventListener('pointerleave', () => status(''));
-    // Au doigt, glisser fait defiler : seul le toucher bref choisit.
+    // Au doigt, glisser fait defiler, sauf avec « Selectionner » : seul le toucher bref choisit.
     this.canvas.addEventListener('click', (e) => {
-      if ((e as PointerEvent).pointerType === 'touch') this.pick(e, undefined);
+      if ((e as PointerEvent).pointerType === 'touch' && !choosesByTouch(store.state)) this.pick(e, undefined);
     });
     host.addEventListener('wheel', (e) => {
       if (!e.ctrlKey) return;
@@ -179,7 +179,8 @@ export class ChartView {
   }
 
   private down(e: PointerEvent): void {
-    if (e.button !== 0 || e.pointerType === 'touch') return;
+    if (e.pointerType === 'touch' && !e.isPrimary) this.drag = undefined; // un second doigt : on pince
+    if (e.button !== 0 || (e.pointerType === 'touch' && (!e.isPrimary || !choosesByTouch(this.store.state)))) return;
     e.preventDefault();
     const cell = this.pick(e, this.anchor);
     if (!cell) return;
@@ -228,7 +229,7 @@ export class ChartView {
     if (!chart || !f || !cell) return;
     const one = selectCells(chart, cell, cell);
     this.status(cell.x >= 0 && cell.x < chart.width && cell.r >= 0 ? describe(f, chart, one, s.lang) : '');
-    if (!this.drag || (!this.drag.moved && cell.x === this.drag.from.x && cell.r === this.drag.from.r)) return;
+    if (!this.drag || !e.isPrimary || (!this.drag.moved && cell.x === this.drag.from.x && cell.r === this.drag.from.r)) return;
     this.drag.moved = true;
     const box = selectCells(chart, this.drag.from, cell);
     const base = this.drag.base;

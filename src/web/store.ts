@@ -37,7 +37,7 @@ export interface State {
   volume: boolean;
   /** Ouvrage assemble tel qu'il se porte, si le patron s'y prete ; sinon etale au sol. */
   worn: boolean;
-  /** Tricot dessine : glisser choisit les mailles d'un rectangle, au doigt aussi. */
+  /** Glisser choisit les mailles d'un rectangle, au doigt aussi (`choosesByTouch`) ; en volume, a la souris de meme. */
   choosing: boolean;
   /** Cote d'une case du diagramme, en pixels. */
   cell: number;
@@ -155,6 +155,9 @@ export class Store {
       lang: doc.lang });
   }
 }
+
+/** Un doigt qui glisse choisit au lieu de faire defiler ; en suivi, il defile toujours. */
+export const choosesByTouch = (s: State): boolean => s.choosing && !s.follow;
 
 export function currentFabric(s: State): Fabric | undefined {
   return s.doc.fabrics[s.piece];

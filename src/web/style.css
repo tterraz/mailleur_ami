@@ -68,7 +68,10 @@ main:has(#pdf:not([hidden])) { grid-template-columns: minmax(300px, 1fr) minmax(
 .knitted { position: relative; min-width: 100%; min-height: 100%; cursor: cell; user-select: none; -webkit-user-select: none; }
 .volume { position: absolute; inset: 0; display: block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .choosing .volume { cursor: crosshair; }
-.choosing .knitted { touch-action: none; }
+body:not(.following) .choosing :is(.knitted, .canvas) { touch-action: none; }
+/* A la souris, glisser choisit deja */
+#chart-tools .by-touch { display: none; }
+@media (any-pointer: coarse), (max-width: 900px), (max-height: 500px) { body:not(.following) #chart-tools .by-touch { display: revert; } }
 .volume[hidden], .knitted[hidden] { display: none; }
 .choice { position: absolute; border: 1.5px solid #1565c0; background: rgba(21, 101, 192, .12); pointer-events: none; }
 .knitted canvas { position: sticky; top: 0; left: 0; display: block; }

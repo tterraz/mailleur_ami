@@ -81,6 +81,32 @@ test('diagramme : un doigt le deplace, deux l\'agrandissent', async () => {
   await click('#chart-tools button', 'Recadrer');
 });
 
+test('diagramme, Selectionner : un doigt choisit un rectangle, deux agrandissent sans choisir', async () => {
+  const chosen = (): Promise<string> => page.eval('document.getElementById("selection").textContent');
+  const scroll = (): Promise<number[]> => page.eval('((c) => [c.scrollLeft, c.scrollTop])(document.getElementById("chart"))');
+  const width = (): Promise<number> => page.eval('document.querySelector("#chart svg").getBoundingClientRect().width');
+  await click('#chart-tools button', 'Sélectionner');
+  assert.equal(await page.eval('getComputedStyle(document.querySelector("#chart .canvas")).touchAction'), 'none');
+  // un peu a droite du milieu de l'ecran, a mi-hauteur du dessin : sur une case
+  const { x } = await middle();
+  const y = await page.eval<number>('((b) => b.y + b.height / 2)(document.querySelector("#chart svg").getBoundingClientRect())');
+  const side = await page.eval<number>(`parseFloat(document.querySelector('#chart .canvas rect[height]:not([width="100%"])').getAttribute('height'))`);
+  const before = await scroll();
+  await page.touch([{ x, y }, { x: x - side, y: y + side }, { x: x - 2 * side, y: y + 2 * side }]);
+  assert.deepEqual(await scroll(), before);
+  assert.match(await chosen(), /Tours \d+ à \d+, 9 points/);
+  await capture('telephone_rectangle');
+  const [one, old] = [await page.eval<number>('document.querySelectorAll("#chart .sel").length'), await width()];
+  assert.equal(one, 3);
+  await page.touch([{ x: x - 30, y }, { x: x - 60, y }], [{ x: x + 30, y }, { x: x + 60, y }]);
+  await wait(100);
+  assert.ok(await width() > 1.5 * old);
+  assert.ok(await page.eval<number>('document.querySelectorAll("#chart .sel").length') <= 1, 'pincer ne trace pas de rectangle');
+  await click('#chart-tools button', 'Recadrer');
+  await click('#chart-tools button', 'Sélectionner');
+  assert.equal(await page.eval('getComputedStyle(document.querySelector("#chart .canvas")).touchAction'), 'auto');
+});
+
 test('tricot en volume : un doigt le tourne, la page ne bouge pas', async () => {
   await panel('Tricot');
   await wait(1500);

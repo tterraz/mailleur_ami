@@ -68,4 +68,4 @@ et en anglais, mêmes mailles prises par le rang modifié, tricot inchangé par 
 - « Répéter sur le rang » est refusé sur un rang à marqueurs.
 - Le nombre de mailles du montage, les titres et les notes ne se modifient pas directement ; pas de nouvelle pièce.
 - Rien ne recrée une répétition après « Détacher », sauf « Répéter sur le rang » et annuler.
-- Édition au doigt : un toucher choisit une maille, pas de rectangle (non essayé sur une vraie tablette).
+- Édition au doigt (toucher, ou « Sélectionner » et glisser) : non essayée sur un vrai appareil.

@@ -9,7 +9,7 @@ import { BACKING, Relaxation, THICKNESS, backing, buildMesh, drawYarn, groups, m
 import type { Drawing, Point, Strand } from '../render/index.ts';
 import { h } from './dom.ts';
 import { pinch } from './pinch.ts';
-import { currentChart, currentFabric, solid } from './store.ts';
+import { choosesByTouch, currentChart, currentFabric, solid } from './store.ts';
 import type { State, Store } from './store.ts';
 
 const SCALE_MIN = 1.5;
@@ -91,7 +91,7 @@ export class FabricView {
     this.sheet.addEventListener('pointercancel', () => this.up());
     this.sheet.addEventListener('pointerleave', () => status(''));
     this.sheet.addEventListener('click', (e) => {
-      if ((e as PointerEvent).pointerType === 'touch' && !this.store.state.choosing) this.pick(e);
+      if ((e as PointerEvent).pointerType === 'touch' && !choosesByTouch(this.store.state)) this.pick(e);
     });
     pinch(host, () => store.state.scale, (scale) => {
       if (!this.sheet.hidden) this.scaleTo(scale);
@@ -398,7 +398,8 @@ export class FabricView {
   private readonly worked = (node: number): boolean => (currentFabric(this.store.state)?.nodes[node]?.row ?? 0) > 0;
 
   private down(e: PointerEvent): void {
-    if (e.button !== 0 || (e.pointerType === 'touch' && !this.store.state.choosing)) return;
+    if (e.pointerType === 'touch' && !e.isPrimary) this.drag = undefined; // un second doigt : on pince
+    if (e.button !== 0 || (e.pointerType === 'touch' && (!e.isPrimary || !choosesByTouch(this.store.state)))) return;
     e.preventDefault();
     const p = this.pick(e);
     if (!p) return;
@@ -425,8 +426,8 @@ export class FabricView {
     const d = this.picture?.drawing;
     const [chart, f, p] = [currentChart(s), currentFabric(s), this.at(e)];
     if (!d || !chart || !f || !p) return;
-    if (!this.drag) {
-      if (this.pending) return;
+    if (!this.drag || !e.isPrimary) {
+      if (this.pending || !e.isPrimary) return;
       const node = spotAt(d, p, this.worked);
       this.status(node === undefined ? '' : describe(f, chart, { nodes: new Set([node]) }, s.lang));
       return;

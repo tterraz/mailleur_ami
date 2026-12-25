@@ -38,7 +38,7 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
 | Geste | Effet |
 |---|---|
 | clic sur une case | cette maille (une torsade entière) |
-| glisser (souris, stylet) | rectangle de cases ; au doigt, glisser fait défiler, pincer agrandit |
+| glisser (souris, stylet) | rectangle de cases ; au doigt, glisser fait défiler, sauf avec « Sélectionner » (rectangle ; deux doigts déplacent et agrandissent) |
 | Maj + clic | rectangle depuis la dernière case cliquée |
 | Ctrl + clic | ajouter, ou retirer si déjà choisi |
 | clic sur le numéro d'un rang ou d'une colonne | rang ou colonne entière (Maj : jusqu'à un autre) |
@@ -79,7 +79,7 @@ juste assez (`fitHeader` de `panels.ts`, scénario `tests/ui/entete.ui.ts`) ; Pi
 
 | Geste | Diagramme, tricot à plat | Tricot en volume | Grille d'un motif |
 |---|---|---|---|
-| un doigt | faire défiler | tourner | dessiner |
+| un doigt | faire défiler ; avec « Sélectionner », choisir un rectangle | tourner | dessiner |
 | deux doigts | déplacer, agrandir | déplacer, agrandir | déplacer, agrandir |
 
 Code : `panels.ts` (volets), `pinch.ts` (deux doigts), fin de `style.css`. L'élément touché doit rester dans la page pendant un geste,

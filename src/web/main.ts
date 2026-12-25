@@ -81,13 +81,19 @@ const knitted = (): FabricView | VolumeView => (solid(store.state) ? volumeView 
 const tool = (textContent: string, title: string, onclick: () => void): HTMLButtonElement => h('button', { className: 'tab', textContent, title, onclick });
 const worn = tool('Porté', 'L\'ouvrage tel qu\'il se porte, ou étalé à plat sur le sol', () => store.set({ worn: !store.state.worn }));
 const choosing = tool('Sélectionner', 'Glisser choisit les mailles d\'un rectangle ; en 3D, Maj + glisser fait alors tourner', () => store.set({ choosing: !store.state.choosing }));
+const byTouch = tool('Sélectionner', 'Glisser le doigt choisit un rectangle de cases ; deux doigts déplacent et agrandissent', () => store.set({ choosing: !store.state.choosing }));
+byTouch.classList.add('by-touch');
+byId('chart-tools').append(byTouch);
 byId('fabric-tools').append(tool('−', 'Réduire', () => knitted().zoom(1 / 1.3)), tool('+', 'Agrandir', () => knitted().zoom(1.3)),
   tool('Recadrer', 'Voir toute la pièce', () => knitted().fit()), choosing, worn, new KindMenu(store).select);
 store.subscribe((s) => {
   worn.hidden = !s.volume || !standOf(s);
   worn.classList.toggle('on', s.worn);
-  choosing.classList.toggle('on', s.choosing);
-  byId('fabric').classList.toggle('choosing', s.choosing);
+  for (const b of [choosing, byTouch]) {
+    b.classList.toggle('on', s.choosing);
+    b.setAttribute('aria-pressed', String(s.choosing));
+  }
+  byId('views').classList.toggle('choosing', s.choosing);
 });
 const editor = new Editor(store, say);
 const motifs = new MotifDialog(store, (plans, m, notes) => editor.place(plans, m, notes));
