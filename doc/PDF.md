@@ -38,8 +38,8 @@ l'onglet Original le texte extrait. Dans « Contrôle » :
 - **« phrases sans instruction reconnue »** : ce que l'outil a laissé de côté ; à parcourir, une consigne a pu y rester.
 
 Un clic montre la page du PDF. « Rangs pour 10 cm », dans l'en-tête, remplace l'échantillon du patron et refait les
-conversions. Changer la taille ou l'échantillon relit le patron : les modifications faites à la main sont perdues (Annuler
-les retrouve).
+conversions. Changer la taille ou l'échantillon relit le patron ; s'il était modifié, la relecture est un nouvel ouvrage et le modifié
+reste (`doc/APPLICATION.md`, « Mes ouvrages »).
 
 ## Traduire une phrase
 
@@ -55,7 +55,7 @@ lit l'outil (`doc/TEXTE.md`, exemples dans la fenêtre), **dans la langue du pat
   peut pas suivre : traduire la phrase de nouveau dans cette taille. Les nombres d'une abréviation (`k2tog`) ne changent pas.
 - Elles sont gardées dans le navigateur, à part des patrons. « Exporter → Traductions (JSON) » en fait un fichier ; le
   rouvrir les ajoute, sans remplacer celles déjà données.
-- Traduire relit le patron : les modifications faites à la souris sont perdues (Annuler les retrouve). Traduire d'abord,
+- Traduire relit le patron : s'il était modifié, la relecture est un nouvel ouvrage, sans les modifications. Traduire d'abord,
   modifier ensuite. Annuler ne retire pas la traduction de la mémoire : « Oublier la traduction » le fait.
 
 Exemple, pour « jusqu'à 34 cm, en même temps diminuer tous les 15 tours, 7 fois » (cette tournure-là est maintenant lue sans

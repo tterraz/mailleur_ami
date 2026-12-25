@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addMark, dyeYarn, moveTo, nameOf, nextCopy, openDocument, openSaved, parts, progressOf, readLibrary, reopen, saveWork, wearAs, withPattern, workKey, worksOf, worksWithout, writeLibrary } from '../src/app/index.ts';
+import { addMark, dyeYarn, moveTo, nameOf, nextCopy, openDocument, openSaved, progressOf, readLibrary, reopen, reread, saveWork, wearAs, withPattern, workKey, worksOf, worksWithout, writeLibrary } from '../src/app/index.ts';
 import type { PatternDocument, SavedWork, Works } from '../src/app/index.ts';
 import { writePattern } from '../src/model/index.ts';
 import { fixtures, text } from './outils.ts';
@@ -58,15 +58,21 @@ test('nom donne, piece montree et exemplaires', () => {
   assert.equal(nameOf(saveWork(d, works, 4)), 'T');
 });
 
-test('autre taille : un autre ouvrage si celui-ci est modifie ou commence', () => {
+test('patron relu : un ouvrage modifie ou commence n\'est pas remplace', () => {
   const [s, m] = [open(0), open(1)];
   assert.ok(s.pattern);
   const edited = withPattern(s, s.pattern);
-  assert.equal(parts({}, s, m), false, 'rien de fait : la taille change');
-  assert.equal(parts({}, edited, m), true);
-  assert.equal(parts(moveTo({}, s, 0, 2, 0, 1), s, m), true);
-  assert.equal(parts(moveTo(moveTo({}, s, 0, 2, 0, 1), m, 0, 1, 0, 1), s, m), false, 'deja commence dans l\'autre taille, avant les ouvrages');
-  assert.equal(parts(moveTo({}, s, 0, 2, 0, 1), edited, reopen(edited, { rowsPer10: 30 })), false, 'meme taille');
+  const other = (works: Works, d: PatternDocument, next: PatternDocument): string => reread(works, d, next, 'autre', 9).doc.id;
+  assert.equal(other({}, s, m), s.id, 'rien de fait : la taille change');
+  assert.equal(other({}, edited, m), 'autre');
+  const works = moveTo({}, s, 0, 2, 0, 1);
+  assert.equal(other(works, s, m), 'autre');
+  assert.equal(other(moveTo(works, m, 0, 1, 0, 1), s, m), s.id, 'deja commence dans l\'autre taille, avant les ouvrages');
+  const denser = reopen(edited, { rowsPer10: 30 });
+  assert.equal(other(works, s, reopen(s, { rowsPer10: 30 })), s.id, 'meme taille : seules les modifications se perdraient');
+  const r = reread(works, edited, denser, 'autre', 9);
+  assert.deepEqual([r.apart, r.doc.edited, progressOf(r.works, r.doc, 0).done, progressOf(r.works, edited, 0).done], [true, false, 2, 2], 'l\'avancement suit');
+  assert.equal(progressOf(reread(works, s, m, 'autre', 9).works, m, 0).done, 0);
 });
 
 test('avancement par ouvrage : toutes ses tailles, sans les autres', () => {

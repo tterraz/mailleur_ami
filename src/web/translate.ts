@@ -14,16 +14,19 @@ export class TranslateDialog {
   private readonly store: Store;
   private readonly book: PhraseBook;
   private readonly say: (text: string) => void;
+  private readonly reread: (doc: PatternDocument) => boolean;
   private readonly dialog = byId('translate') as HTMLDialogElement;
   private readonly text = byId('translate-text') as HTMLTextAreaElement;
   private readonly problems = byId('translate-problems');
   private readonly forgetButton = byId('translate-forget');
   private phrase = '';
 
-  constructor(store: Store, book: PhraseBook, say: (text: string) => void) {
+  /** `reread` montre le patron relu ; vrai s'il devient un autre ouvrage. */
+  constructor(store: Store, book: PhraseBook, say: (text: string) => void, reread: (doc: PatternDocument) => boolean) {
     this.store = store;
     this.book = book;
     this.say = say;
+    this.reread = reread;
     (byId('translate-form') as HTMLFormElement).onsubmit = (e) => {
       e.preventDefault(); // la fenetre reste ouverte tant que la traduction n'est pas comprise
       this.accept(this.text.value.trim());
@@ -70,12 +73,12 @@ export class TranslateDialog {
 
   /** Montre le patron relu sans quitter l'onglet ni la piece. */
   private show(doc: PatternDocument, message: string): void {
-    const { doc: before, piece, pdf, text, lang } = this.store.state;
+    const { text, lang } = this.store.state;
     this.dialog.close();
-    this.store.open(doc, piece, pdf);
+    const apart = this.reread(doc);
     this.store.set({ lang, text: text === 'pattern' && !doc.pattern ? 'source' : text });
     const errors = doc.reading.filter((d) => d.severity === 'error').length;
     this.say(`${message} ; ${errors === 0 ? 'plus rien à traduire' : `encore ${errors} passage${errors > 1 ? 's' : ''} à traduire`}${
-      before.edited ? '. Le patron a été relu sans tes modifications : Annuler les retrouve' : ''}`);
+      apart ? '. Relu dans un nouvel ouvrage : le précédent reste dans « Mes ouvrages », avec tes modifications' : ''}`);
   }
 }

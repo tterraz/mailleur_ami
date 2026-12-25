@@ -7,7 +7,7 @@ import { readPhrases, writePhrases } from '../text/index.ts';
 import type { Phrase } from '../text/index.ts';
 import { WEARS, openDocument, withPattern } from './document.ts';
 import type { PatternDocument, Wear } from './document.ts';
-import { copiesOf, progressOf, readWorks, started, workKey, worksOf } from './follow.ts';
+import { carry, copiesOf, progressOf, readWorks, started, workKey, worksOf } from './follow.ts';
 import type { Works } from './follow.ts';
 
 export interface SavedWork {
@@ -69,9 +69,24 @@ export function saveWork(doc: PatternDocument, works: Works, when: number, { pie
     doc: saved(doc), progress: worksOf(works, doc.id) };
 }
 
-/** Le patron relu dans une autre taille, un autre fil ou une autre facon (`next`) est un autre ouvrage : celui-ci est modifie, ou commence. */
-export function parts(works: Works, doc: PatternDocument, next: PatternDocument): boolean {
-  return workKey(doc) !== workKey(next) && (doc.edited || (started(works, doc) && !started(works, next)));
+export interface Reread {
+  doc: PatternDocument;
+  works: Works;
+  /** L'ouvrage d'avant reste tel quel, a cote de celui-ci. */
+  apart: boolean;
+}
+
+/**
+ * Suite d'un patron relu (`next`) avec une autre taille, un autre echantillon, une traduction… La relecture perd les modifications, et une autre
+ * taille, un autre fil ou une autre facon ont leur propre avancement : un ouvrage modifie, ou commence, n'est pas remplace ; `next` en devient
+ * un autre, `id`. A la meme taille, l'avancement l'y suit.
+ */
+export function reread(works: Works, doc: PatternDocument, next: PatternDocument, id: string, when: number): Reread {
+  const same = workKey(doc) === workKey(next);
+  if (!doc.edited && (same || !started(works, doc) || started(works, next))) return { doc: next, works: carry(works, doc, next, when), apart: false };
+  const [from, to] = [{ ...doc, id }, { ...next, id }];
+  const progress = works[workKey(doc)];
+  return { doc: to, works: same && progress ? carry({ ...works, [workKey(to)]: progress }, from, to, when) : works, apart: true };
 }
 
 /** Entrees d'un objet relu dont la cle et la valeur conviennent. */

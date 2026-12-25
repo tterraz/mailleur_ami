@@ -155,6 +155,22 @@ test('autre taille d\'un ouvrage commence : un nouvel ouvrage ; l\'ancien se rou
   await click('#follow-toggle');
 });
 
+test('echantillon change apres une modification : un nouvel ouvrage, le modifie reste', async () => {
+  await drop('hem.txt', 'Gauge: 20 sts = 10 cm\n### Hem\nCast on 9 sts.\nWork 10 cm in stockinette.\nBind off.\n');
+  await page.press(await cell(3, 5));
+  await page.eval('(document.querySelectorAll("#tools .st")[1].click(), null)'); // maille envers
+  const all = async (): Promise<string[]> => {
+    await click('#works');
+    const facts = await page.eval<string[]>('[...document.querySelectorAll(".work")].filter((w) => w.querySelector("b").textContent === "hem").map((w) => w.querySelector("span").textContent)');
+    await click('#library-close');
+    return facts.map((f) => (/modifié/.test(f) ? 'modifié' : 'neuf'));
+  };
+  assert.deepEqual(await all(), ['modifié']);
+  await page.eval('(() => { const g = document.getElementById("gauge"); g.value = "40"; g.dispatchEvent(new Event("change")); return null; })()');
+  assert.match(await text('#status'), /Nouvel ouvrage/);
+  assert.deepEqual(await all(), ['neuf', 'modifié']);
+});
+
 test('deux projets vides : deux ouvrages, ranges une fois touches', async () => {
   const blanks = async (): Promise<number> => (await titles()).filter((t) => t === 'Sans titre').length;
   for (const n of [1, 2]) {

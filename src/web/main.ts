@@ -1,6 +1,6 @@
 // Application : en-tete (patron, piece, taille, fichiers) et mise en place des vues.
 
-import { EMPTY, nameOf, openDocument, openSaved, parts, readLibrary, reopen, saveWork, worksWithout } from '../app/index.ts';
+import { EMPTY, nameOf, openDocument, openSaved, readLibrary, reopen, reread, saveWork, worksWithout } from '../app/index.ts';
 import type { OpenOptions, PackedWork, PatternDocument, PdfData, SavedWork } from '../app/index.ts';
 import { newPattern } from '../base/index.ts';
 import { writePattern } from '../model/index.ts';
@@ -96,7 +96,7 @@ new ToolsView(store, editor, byId('tools'), { host: byId('jacquard-tools'), open
   const refused = motifs.take();
   if (refused !== undefined) say(refused);
 } });
-const translator = new TranslateDialog(store, book, say);
+const translator = new TranslateDialog(store, book, say, show);
 new SideView(store, { selection: byId('selection'), check: byId('check'), yarn: byId('yarn-need'), legend: byId('legend') }, (phrase) => translator.open(phrase));
 
 const follow = new FollowView(store, byId('follow'), refit);
@@ -184,7 +184,7 @@ async function openFile(file: File): Promise<void> {
   const phrases = readPhrases(source);
   if (phrases) {
     const added = book.add(phrases);
-    if (added > 0 && store.state.doc.skipped) reread({});
+    if (added > 0 && store.state.doc.skipped) change({});
     say(`${file.name} : ${added} traduction${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''} sur ${phrases.length}`);
     return;
   }
@@ -324,29 +324,31 @@ const sizes = byId('sizes') as HTMLSelectElement;
 const variants = byId('variants') as HTMLSelectElement;
 const ways = byId('ways');
 const gauge = byId('gauge') as HTMLInputElement;
-/** Relit le meme patron dans une autre taille, un autre fil ou avec un autre echantillon ; un ouvrage modifie ou commence reste, a cote. */
-function reread(change: OpenOptions): void {
-  const { doc, piece, pdf, works } = store.state;
-  const next = reopen(doc, { phrases: book.all, ...change });
-  const apart = parts(works, doc, next);
-  if (apart) {
-    next.id = newId();
-    void library.copyPdf(doc.id, next.id);
-  }
-  store.open(next, piece, pdf);
+/** Montre le meme patron, relu autrement ; vrai s'il devient un autre ouvrage, a cote de celui d'avant (`reread`). */
+function show(next: PatternDocument): boolean {
+  const { doc: before, piece, pdf, works } = store.state;
+  const r = reread(works, before, next, newId(), Date.now());
+  if (r.apart) void library.copyPdf(before.id, r.doc.id);
+  store.open(r.doc, piece, pdf, r.works);
+  return r.apart;
+}
+
+/** Relit le meme patron dans une autre taille, un autre fil ou avec un autre echantillon. */
+function change(opts: OpenOptions): void {
+  const apart = show(reopen(store.state.doc, { phrases: book.all, ...opts }));
   say(apart ? 'Nouvel ouvrage : le précédent reste dans « Mes ouvrages », avec ses modifications et son avancement' : '');
 }
-sizes.onchange = () => reread({ size: Number(sizes.value) });
-variants.onchange = () => reread({ variant: Number(variants.value) });
+sizes.onchange = () => change({ size: Number(sizes.value) });
+variants.onchange = () => change({ variant: Number(variants.value) });
 gauge.onchange = () => {
-  if (gauge.value !== '' && gauge.checkValidity()) reread({ rowsPer10: Number(gauge.value) });
+  if (gauge.value !== '' && gauge.checkValidity()) change({ rowsPer10: Number(gauge.value) });
 };
 
 /** Une liste par choix que laisse le patron : le texte principal, ou une autre facon de faire. */
 function wayLists({ choices: list, ways: taken }: PatternDocument): HTMLElement[] {
   return list.map(({ part, ways: names }, i) => {
     const select = h('select', { onchange: () =>
-      reread({ ways: list.map((_, k) => (k === i ? Number(select.value) : taken[k] ?? 0)) }) });
+      change({ ways: list.map((_, k) => (k === i ? Number(select.value) : taken[k] ?? 0)) }) });
     choices(select, ['texte principal', ...names], taken[i] ?? 0);
     select.title = `Le patron propose une autre façon de faire. Choix : ${select.title}`;
     return h('label', { textContent: `${part || 'Façon'} ` }, select);
@@ -359,7 +361,7 @@ function lengthFields({ asked, lengths }: PatternDocument): HTMLElement[] {
     const input = h('input', { type: 'number', min: '1', max: '200', step: '0.5', value: cm === undefined ? '' : String(cm), onchange: () => {
       if (!input.checkValidity()) return;
       const { [line]: _, ...others } = lengths;
-      reread({ lengths: input.value === '' ? others : { ...others, [line]: Number(input.value) } });
+      change({ lengths: input.value === '' ? others : { ...others, [line]: Number(input.value) } });
     } });
     return h('label', { title: `Longueur que le patron laisse au choix (ligne ${line})${cm === undefined ? ' : à donner' : ''}` }, `${label} `, input, ' cm');
   });
