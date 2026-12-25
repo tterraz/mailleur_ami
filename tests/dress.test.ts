@@ -607,6 +607,35 @@ test('grand col : rabattu sur lui-meme jusqu\'a l\'encolure ; etale au sol, depl
   assert.ok(flat.every(({ gap }) => gap > 35), 'col plie au sol');
 });
 
+test('col roule tricote avec l\'empiecement : rabattu, l\'encolure au cou et les emmanchures aux bras, comme avec un col ras du cou', () => {
+  for (const id of ['raglan', 'raglan-up', 'round-yoke']) {
+    const base = BASES.find((x) => x.id === id)!;
+    const { values } = base.sizes.find((x) => x.name === 'Enfant 2 ans')!;
+    /** Haut des manches et haut du pull, depuis le bas ; etirement le plus grand. */
+    const worn = (collar: number): { sleeve: number; longest: number; high: number } => {
+      const p = basePattern(base, { ...values, collar }, { sts: 13, rows: 18 }, {}, PLAIN);
+      const { volume, fabrics } = solid(p, 'torso');
+      const meshes = fabrics.map((f) => buildMesh(f, true));
+      const first = meshes.map((_, i) => meshes.slice(0, i).reduce((n, m) => n + m.points.length, 0));
+      const at = (i: number, q: number): V => place(volume, first[i]! + q);
+      const arm = fabrics.findIndex((f) => f.piece.startsWith('Manche'));
+      const heights = meshes.flatMap((m, i) => m.points.map((_, q) => at(i, q)[1]));
+      return {
+        sleeve: Math.max(...meshes[arm]!.points.map((_, q) => at(arm, q)[1])) - Math.min(...heights),
+        longest: Math.max(...meshes.flatMap((m, i) => m.links.map((l) => far(at(i, l.a), at(i, l.b)) - Math.hypot(l.dx, l.dy)))),
+        high: Math.max(...heights) - Math.min(...heights),
+      };
+    };
+    const [low, tall] = [worn(2), worn(20)];
+    close(tall.sleeve, low.sleeve, 4, `${id}, haut des manches`);
+    // Le fil qui saute les mailles en attente sous le bras compte dans les deux
+    assert.ok(tall.longest < low.longest + 1, `${id} : maille etiree de ${tall.longest}, ${low.longest} avec un col bas`);
+    // 20 cm font 26 largeurs de maille ; rabattu, le col en montre la moitie
+    const more = tall.high - low.high;
+    assert.ok(more > 5 && more < 15, `${id} : col plus haut de ${more}`);
+  }
+});
+
 test('col chale : rabattu dans la nuque, a plat aux deux bouts', () => {
   // Rangs raccourcis, une maille de plus a chaque fois de chaque cote, puis quelques rangs entiers
   const short = Array.from({ length: 33 }, (_, i) => ({ row: [{ st: i % 2 === 0 ? 'p' : 'k', n: 16 + i }], turn: true }));

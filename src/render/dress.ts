@@ -62,6 +62,10 @@ const CAPE = 0.7;
 const ADULT = 92;
 /** Un col se rabat sur lui-meme a partir de cette hauteur, en cm ; plus bas, il reste dresse. */
 const FOLDED = 12;
+/** Un col tricote avec l'empiecement a au plus cette part des mailles du tour le plus large : sinon, c'est tout un tube. */
+const COLLAR = 0.8;
+/** Haut du col au-dessus du milieu du cou, au moins, en cm. */
+const ABOVE = 2;
 /** Tour de manche, en part de celui du bras : un bras plus gros ouvrirait les mailles du dessous de bras. */
 const SLEEVE = 1.03;
 /** Au plus tant de centimetres entre le buste et le bras, au bas de l'emmanchure. */
@@ -322,6 +326,18 @@ interface Part {
   /** Piece en rond, ou ouverte devant mais portee comme un tube. */
   tube?: Tube;
   placed: boolean;
+}
+
+/** Col a rabattre, en largeurs de maille ; points de sa piece. */
+interface Collar {
+  own: number[];
+  /** Ceux de l'encolure. */
+  seam: number[];
+  /** Place le long du tour, et distance a l'encolure. */
+  x: Float64Array;
+  far: Float64Array;
+  /** Mailles par tour, si le col est en rond. */
+  round?: number;
 }
 
 /** Mailles dont le tricot depasse l'aiguille, a partir desquelles un rang est coupe en son milieu. */
@@ -805,36 +821,37 @@ class Fitting {
    * Grand col deja en place, reuni a l'encolure par ses mailles `seam` : sa moitie libre se rabat dehors sur l'autre, dont chaque maille tient la
    * sienne, et se dessine dessus. Un col chale, plus etroit aux deux bouts qui se croisent, n'y est pas plie : le pli monte de la vers la nuque.
    */
-  fold(part: Part, { x, y }: { x: Float64Array; y: Float64Array }, seam: readonly number[]): void {
+  fold(part: Part, { own, seam, x, far, round }: Collar): void {
     const { offset, f } = part;
     const [side, height] = middle(seam.map((i) => this.where(offset + i)));
     const { armpit, shoulderLeft } = this.body.at;
     if (!this.folds || /capuche|hood/i.test(f.piece) || height < armpit * this.k || Math.abs(side) > 0.4 * shoulderLeft[0] * this.k) return;
-    /** Distance de chaque maille a l'encolure, et mailles de chaque colonne. */
-    const far = y.map((h, i) => seam.reduce((m, j) => Math.min(m, Math.hypot(x[j]! - x[i]!, y[j]! - h)), Infinity));
+    const apart = (i: number, j: number): number => (round === undefined ? x[i]! - x[j]! : x[i]! - x[j]! - round * Math.round((x[i]! - x[j]!) / round));
+    const column = (at: number): number => (round === undefined ? Math.round(at) : ((Math.round(at) % round) + round) % round);
     const columns = new Map<number, number[]>();
-    x.forEach((at, i) => {
-      const own = columns.get(Math.round(at));
-      if (own) own.push(i);
-      else columns.set(Math.round(at), [i]);
-    });
-    const around = (c: number): number[] => [c - 1, c, c + 1].flatMap((q) => columns.get(q) ?? []);
+    for (const i of own) {
+      const c = column(x[i]!);
+      const same = columns.get(c);
+      if (same) same.push(i);
+      else columns.set(c, [i]);
+    }
+    const around = (c: number): number[] => [c - 1, c, c + 1].flatMap((q) => columns.get(column(q)) ?? []);
     const wide = new Map([...columns.keys()].map((c) => [c, around(c).reduce((m, i) => Math.max(m, far[i]!), 0)]));
     const [high, ...ends] = [Math.max(...wide.values()), wide.get(Math.min(...wide.keys()))!, wide.get(Math.max(...wide.keys()))!];
     if (high < FOLDED * this.k) return;
     const low = Math.max(...ends) < high / 2 ? Math.max(...ends) : 0;
     const crease = (c: number): number => wide.get(c)! - (high / 2) * Math.max(0, (wide.get(c)! - low) / (high - low));
-    x.forEach((at, i) => {
-      const c = Math.round(at);
+    for (const i of own) {
+      const c = column(x[i]!);
       const over = far[i]! - crease(c);
-      if (over <= 0) return;
-      const off = (j: number): number => Math.hypot(x[j]! - at, far[j]! - (crease(c) - over));
-      const j = around(c).filter((q) => far[q]! <= crease(Math.round(x[q]!))).reduce((a, b) => (off(b) < off(a) ? b : a));
+      if (over <= 0) continue;
+      const off = (j: number): number => Math.hypot(apart(j, i), far[j]! - (crease(c) - over));
+      const j = around(c).filter((q) => far[q]! <= crease(column(x[q]!))).reduce((a, b) => (off(b) < off(a) ? b : a));
       for (const m of [this.shape.at, this.shape.u, this.shape.v]) m.copyWithin(3 * (offset + i), 3 * (offset + j), 3 * (offset + j) + 3);
       for (let q = 3 * (offset + i); q < 3 * (offset + i) + 3; q++) this.shape.v[q]! *= -1;
       this.ties.push([offset + j, offset + i]);
       this.under[offset + i] = UNDER * Math.min(1, over / 2); // retournee, elle s'enfonce vers le dehors
-    });
+    }
   }
 
   /** Pose une piece a plat contre ses voisines deja en place : le long d'un bord, sinon d'un seul bloc. */
@@ -854,7 +871,7 @@ class Fitting {
       const rim = pairs.filter(([i]) => row(i) === own);
       if (rim.length <= 10 || new Set(rim.map(([i]) => i)).size <= 0.6 * n) continue;
       this.edge(part, sheet, rim, way);
-      this.fold(part, sheet, rim.map(([i]) => i - offset));
+      this.fold(part, apartCollar(sheet, rim.map(([i]) => i - offset)));
       return;
     }
     const local = (i: number): V => [sheet.x[i - offset]!, sheet.y[i - offset]!, 0];
@@ -878,6 +895,39 @@ class Fitting {
     });
     part.placed = true;
   }
+}
+
+/**
+ * Col tricote en rond avec l'empiecement : les tours sans changement de nombre de mailles entre l'encolure et le bord libre (`down` : par la,
+ * l'empiecement commence). `tall` : sa hauteur ; `row` : son dernier rang vers l'encolure.
+ */
+function collarOf({ f, mesh, tube }: Part, down: boolean): Collar & { tall: number; row: number } | undefined {
+  const { first, last, most } = rings(f);
+  const n = down ? first : last;
+  const rows = f.rows.filter((r) => r.count > 0);
+  if (!down) rows.reverse();
+  const end = rows.findIndex((r) => r.count !== n || r.turned);
+  if (!tube || f.construction !== 'round' || end < 1 || n > COLLAR * most) return undefined;
+  const row = rows[end - 1]!.number;
+  const levels = new Map<number, number[]>();
+  mesh.points.forEach((pt, i) => {
+    const own = f.nodes[pt.node]?.row ?? 0;
+    if (down ? own > row : own < row) return;
+    const level = levels.get(own);
+    if (level) level.push(i);
+    else levels.set(own, [i]);
+  });
+  const seam = levels.get(row) ?? [];
+  // D'un tour a l'autre, et non maille a maille : les rangs raccourcis du dos penchent l'encolure
+  const high = (is: readonly number[]): number => is.reduce((sum, i) => sum + tube.height[i]!, 0) / is.length;
+  const far = new Float64Array(mesh.points.length);
+  for (const level of levels.values()) for (const i of level) far[i] = Math.abs(high(level) - high(seam));
+  return { own: [...levels.values()].flat(), seam, x: tube.angle.map((a) => (a * n) / (2 * Math.PI)), far, round: n, tall: far.reduce((a, b) => Math.max(a, b), 0), row };
+}
+
+/** Col tricote a part, deplie : la distance a l'encolure est celle de la maille `seam` la plus proche. */
+function apartCollar({ x, y }: { x: Float64Array; y: Float64Array }, seam: number[]): Collar {
+  return { own: [...x.keys()], seam, x, far: y.map((h, i) => seam.reduce((m, j) => Math.min(m, Math.hypot(x[j]! - x[i]!, y[j]! - h)), Infinity)) };
 }
 
 /** Deux vecteurs unitaires perpendiculaires proches de (a, b). */
@@ -1018,7 +1068,7 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
         fit.follow(q, spine, -1, PART.torso | PART.head);
         const seam = fit.tied(q, (o) => o.placed).map(([i]) => i - q.offset);
         fit.fair(q);
-        fit.fold(q, { x: q.tube.angle.map((a, i) => a * q.tube!.radius[i]!), y: q.tube.height }, seam);
+        fit.fold(q, apartCollar({ x: q.tube.angle.map((a, i) => a * q.tube!.radius[i]!), y: q.tube.height }, seam));
         continue;
       }
       if (tall(q) < BORDER * rings(q.f).most) continue; // bordure d'emmanchure : elle suivra le bord
@@ -1060,13 +1110,17 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const body = fit.body = mannequin(wearer(bust, sleeves, k), cape ? 0.2 : undefined);
     const spine = line([0, 0, 1], body.at.neck, [0, 0, 0]);
     const down = rings(yoke.f).first <= rings(yoke.f).last || yoke.f.live.length === 0 && split < Infinity;
-    const start = -2 * k;
+    // L'encolure se pose au cou, et le col monte de la : accroche par son bord, un grand col tirerait les emmanchures sous les bras
+    const collared = early ? undefined : collarOf(yoke, down);
+    const start = -Math.max(ABOVE * k, collared?.tall ?? 0);
     const deep = (0.82 * bust * 1.07 * k) / (2 * Math.PI);
     const back = behind(yoke, sleeves);
     const upper = PART.torso | PART.head | PART.armLeft | PART.armRight | (cape ? PART.handLeft | PART.handRight | PART.legLeft | PART.legRight : 0);
     /** Le bas passe les hanches : sans les jambes, il se refermerait sous le torse. */
     const lower = PART.torso | PART.legLeft | PART.legRight;
     const over = sleeved(yoke);
+    /** Dernier rang au-dessus de l'aisselle, le col non compris. */
+    const held = down && collared ? collared.row + ARMPIT * (split - collared.row) : ARMPIT * split;
     if (early) {
       fit.slip(early, spine, start, 1, 0, upper, deep);
       fit.follow(yoke, spine, 1, upper, deep, undefined, over);
@@ -1074,8 +1128,9 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     yoke.mesh.points.forEach((pt, i) => {
       const { row = 0, st = '' } = yoke.f.nodes[pt.node] ?? {};
       // Le bras sort au bas de l'emmanchure : les mailles montees dessous et leurs voisines ne passent pas par-dessus lui, la manche si
-      if (row > split || (row === split && st === 'co') || row > ARMPIT * split && !over.has(i)) fit.meets[yoke.offset + i] = lower;
+      if (row > split || (row === split && st === 'co') || row > held && !over.has(i)) fit.meets[yoke.offset + i] = lower;
     });
+    if (collared) fit.fold(yoke, collared);
     if (below) fit.follow(below, spine, 1, lower, deep);
     for (const s of sleeves) {
       const left = centre(s, (o) => o === yoke)[0] > 0;

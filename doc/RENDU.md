@@ -144,10 +144,10 @@ cliquer une de ses mailles choisit celle de la première, et le patron n'est pas
 Poncho en deux panneaux (`draped`, 4898) : réunis aux deux épaules seulement, sans manches, aussi larges en haut qu'en bas ; les bras restent
 dessous, les côtés ouverts. Les attaches ne sont pas dessinées.
 
-Grand col (`fold`, plus de `FOLDED` = 12 cm, tricoté à part) : sa moitié libre est rabattue dehors, chaque maille tenue par celle qu'elle couvre et
+Grand col (`fold`, plus de `FOLDED` = 12 cm) : sa moitié libre est rabattue dehors, chaque maille tenue par celle qu'elle couvre et
 dessinée au-dessus, comme un fond de poche (poncho 4898, col châle de Léopold). Un col châle est plus étroit aux deux bouts, qui se croisent :
 ils restent à plat, et le pli monte de là jusqu'à la moitié du col dans la nuque. Une capuche, d'après son nom, reste dressée ; étalé au sol,
-le col est déplié. Un col tricoté à la suite de l'empiècement, dans la même pièce, n'est pas rabattu.
+le col est déplié. Le col roulé des pulls sans couture et du poncho, tricoté en rond dans la même pièce que l'empiècement, se rabat aussi (`collarOf`).
 
 Un col ou une bordure dont la fin n'est pas lue n'empêche pas de montrer l'ouvrage (`readable`) : il est dessiné jusqu'où il est lu (rang non
 compris, ou faute du patron que rien ne permet de corriger).
@@ -213,6 +213,10 @@ graphique ou sur tablette.
 - **Grand col** : la hauteur d'une maille au-dessus de l'encolure est sa distance à la couture, non un écart vertical : dépliée, une bande longue et
   étroite se courbe, et des bordures de 11 rangs passaient pour de grands cols. Au départ, `fair` déplace chaque colonne d'un bloc : tirée vers
   la maille du bord, elle partait froissée ; dressé, le col se redéployait, plié il restait en accordéon, à la moitié de sa hauteur.
+- **Col tricoté avec l'empiècement** (`collarOf` : les tours sans changement de nombre de mailles, au bout de l'encolure) : c'est l'encolure qui se pose au
+  cou, et le col monte de là. Accroché par son bord libre, un col roulé de 20 cm faisait partir tout le pull 18 cm trop bas, les bras hors des
+  manches. Étirement le plus grand, homme M : 22 → 1,1 (deux raglans et empiècement rond). Le pli se compte en tours, non en distance à
+  l'encolure : les rangs raccourcis du dos la penchent, et le haut du col faisait des dents.
 - **Creux** : l'étirement ne les montre pas. Compter les liaisons où les normales de deux mailles voisines se rapprochent de plus de 15°.
 - **Talon rapporté** (chaussette depuis la pointe) : le fil de récupération retiré, les mailles du dessous et du dessus ne se tiennent plus (`opened`) ;
   laissées liées, le talon ne pouvait pas prendre sa poche. Il se place d'après ces mailles, non d'après leur rang, qui fait tout le tour.
