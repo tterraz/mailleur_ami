@@ -35,6 +35,8 @@ export interface DrawnChart {
   columns: number;
   /** De bas en haut. */
   rows: DrawnRow[];
+  /** Fils nommes par la legende. */
+  names?: { colour: string; name: string }[];
 }
 
 const POINT: Partial<Record<Shape, string>> = {

@@ -85,6 +85,7 @@ canonique (une valeur courte par ligne, 120 colonnes) : relire puis réécrire u
 - **Début du tour passé** : en rond, un rang raccourci (`turn`) qui arrive au début du tour continue de l'autre côté (dos d'un
   empiècement rehaussé). L'aiguille commence toujours au début du tour : les mailles faites sont à ses deux bouts, et `crossed`
   donne le nombre de points faits avant le passage. Le tour suivant s'arrête au début du tour. Un rang sans `turn` ne passe pas.
+  « Jusqu'au marqueur » et « jusqu'au trou » voient aussi ceux de l'autre côté du début du tour.
 - **Montage** : la dernière maille montée est la première tricotée.
 
 Résultat (`Fabric`) : boucles (`Loop` : point qui l'a produite, boucles parentes, nature, fil ; une maille

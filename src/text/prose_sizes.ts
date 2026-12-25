@@ -148,8 +148,9 @@ export function countedSizes(text: string): number | undefined {
   text = text.replace(SPREAD, ' ');
   const alternate = new RegExp(String.raw`(?<![\d.,(])${NUM}(?:\s*\(\s*${NUM}\s*\)\s*${NUM})+(?:\s*\(\s*${NUM}\s*\))?`, 'g');
   for (const m of text.matchAll(alternate)) add((m[0].match(new RegExp(NUM, 'g')) as string[]).length);
-  const listed = new RegExp(String.raw`(?<![\d.,])${NUM}\s*[([]\s*(${NUM}(?:\s*[,;–-]\s*${NUM})+)\s*[)\]]`, 'g');
-  for (const m of text.matchAll(listed)) add(1 + (m[1] as string).split(/[,;–-]\s*(?=\d)/).length);
+  // « 40 (44, 48) », et « 38 (40, 42)(44, 46) » en plusieurs groupes
+  const listed = new RegExp(String.raw`(?<![\d.,])${NUM}((?:\s*[([]\s*${NUM}(?:\s*[,;–-]\s*${NUM})+\s*[)\]])+)`, 'g');
+  for (const m of text.matchAll(listed)) add(1 + (m[1] as string).split(/[)\]]\s*(?=[([])|[,;–-]\s*(?=\d)/).length);
   const [best] = [...seen].sort((a, b) => b[1] - a[1]);
   return best && best[1] >= 3 ? best[0] : undefined;
 }
@@ -169,6 +170,15 @@ export function pickInGroups(s: string, n: number, i: number): string {
   });
 }
 
+/** Tailles d'une liste « S, M and L » : leur place dans `labels` ; undefined si l'une n'y est pas. */
+export function sizesNamed(list: string, labels: readonly string[]): number[] | undefined {
+  const wanted = list.replace(/\s*[()]\s*/g, ', ').split(/\s*,\s*(?:(?:and|et|&)\s+)?|\s+(?:and|et|&)\s+/).map((x) => x.trim().toLowerCase()).filter((x) => x !== '');
+  let sizes = wanted.map((w) => labels.findIndex((l) => l.toLowerCase() === w));
+  // « SIZES 1, 3 & 5 ONLY: » : leur rang dans la liste
+  if (sizes.every((x) => x < 0) && wanted.every((w) => /^\d+$/.test(w) && Number(w) >= 1 && Number(w) <= labels.length)) sizes = wanted.map((w) => Number(w) - 1);
+  return sizes.length > 0 && !sizes.includes(-1) ? sizes : undefined;
+}
+
 /**
  * Tailles d'un passage reserve (« Sizes L, XL and 2XL only: », « Pour les tailles L et XL seulement : ») parmi
  * `labels` ; undefined si la phrase n'en reserve pas.
@@ -176,11 +186,8 @@ export function pickInGroups(s: string, n: number, i: number): string {
 export function onlySizes(s: string, labels: readonly string[]): { sizes: number[]; rest: string } | undefined {
   const m = /^(?:for\s+|pour\s+)?(?:the\s+|les?\s+|la\s+)?(?:sizes?|tailles?)\s+([^:.]+?)\s+(?:only|seulement|uniquement)\s*:?\s*(.*)$/i.exec(s);
   if (!m) return undefined;
-  const wanted = (m[1] as string).replace(/\s*[()]\s*/g, ', ').split(/\s*,\s*(?:(?:and|et|&)\s+)?|\s+(?:and|et|&)\s+/).map((x) => x.trim().toLowerCase()).filter((x) => x !== '');
-  let sizes = wanted.map((w) => labels.findIndex((l) => l.toLowerCase() === w));
-  // « SIZES 1, 3 & 5 ONLY: » : leur rang dans la liste
-  if (sizes.every((x) => x < 0) && wanted.every((w) => /^\d+$/.test(w) && Number(w) >= 1 && Number(w) <= labels.length)) sizes = wanted.map((w) => Number(w) - 1);
-  if (sizes.length > 0 && !sizes.includes(-1)) return { sizes, rest: m[2] as string };
+  const sizes = sizesNamed(m[1] as string, labels);
+  if (sizes) return { sizes, rest: m[2] as string };
   return /^sizes?\b|^tailles?\b/i.test(s) && /:\s*$/.test(s) && labels.length > 1 ? { sizes: [], rest: '' } : undefined;
 }
 

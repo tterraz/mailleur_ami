@@ -43,7 +43,7 @@ const HOLD = 9000;
 
 export abstract class ProsePanel extends ProseShape {
   protected lines: readonly string[] = [];
-  private readonly panels: Panel[] = [];
+  protected readonly panels: Panel[] = [];
   /** Lignes qui definissent un panneau ou un croisement. */
   private readonly defines = new Set<number>();
   private readonly defined: { line: number; phrase: string }[] = [];
@@ -85,7 +85,10 @@ export abstract class ProsePanel extends ProseShape {
       }
       const colours = q.colours.exec(raw)?.[1];
       if (colours !== undefined) {
-        for (const x of colours.matchAll(/(C\d+)\s+(#[0-9a-f]{6})/gi)) this.shades.set(x[1] as string, x[2] as string);
+        for (const x of colours.matchAll(/(C\d+)\s+(#[0-9a-f]{6})(?:\s+\(([^)]+)\))?/gi)) {
+          this.shades.set(x[1] as string, x[2] as string);
+          if (x[3] !== undefined && /^[A-Z]{1,3}\d?$/.test(x[3])) this.legend.set(x[1] as string, x[3]);
+        }
         this.defines.add(line);
         return;
       }
@@ -180,6 +183,8 @@ export abstract class ProsePanel extends ProseShape {
 
   /** Teintes des jacquards dessines, par nom : « C1 » → « #a09f92 ». */
   protected readonly shades = new Map<string, string>();
+  /** Fil de chaque teinte, si la legende du dessin le nomme. */
+  protected readonly legend = new Map<string, string>();
   private paired = false;
 
   /** Rapproche chaque diagramme dessine du texte qui donne les memes rangs, quels que soient leurs noms. */

@@ -66,11 +66,14 @@ export function readColoured(b: Bitmap): DrawnChart | undefined {
 
 /**
  * Teintes communes a tous les jacquards d'un patron, nommees C1, C2… : les fils des mailles prennent ces noms.
- * Rend le nom et la couleur de chacune.
+ * Rend le nom et la couleur de chacune, et ce qu'en dit une legende (`said`).
  */
-export function nameColours(charts: readonly DrawnChart[]): { name: string; colour: string }[] {
+export function nameColours(charts: readonly DrawnChart[]): { name: string; colour: string; said?: string }[] {
   const items = charts.flatMap((c) => c.rows.flatMap((r) => r.items)).flatMap((i) => (typeof i === 'object' && 'st' in i && i.yarn?.startsWith('#') ? [i] : []));
   const { kept, at } = shades(items.map((i) => parsed(i.yarn as string)));
   items.forEach((i, k) => { i.yarn = `C${(at[k] as number) + 1}`; });
-  return kept.map((c, k) => ({ name: `C${k + 1}`, colour: hex(c) }));
+  return kept.map((c, k) => {
+    const said = charts.flatMap((x) => x.names ?? []).find((x) => far(parsed(x.colour), c) < SAME)?.name;
+    return { name: `C${k + 1}`, colour: hex(c), ...(said === undefined ? {} : { said }) };
+  });
 }

@@ -25,6 +25,9 @@ export function again(r: Row): Row {
   return structuredClone(rest);
 }
 
+/** Mailles mises en attente, meme dans une repetition. */
+export const holding = (i: Item): boolean => (isItemRepeat(i) ? i.rep.some(holding) : i.st === 'hold');
+
 export abstract class ProseShape extends ProseEdges {
   /** Point annonce sans nombre de rangs (« Réalisez des côtes 1/1 »), pour la phrase suivante. */
   protected stuff: string | undefined;
@@ -210,7 +213,7 @@ export abstract class ProseShape extends ProseEdges {
     const start = this.heightFrom(this.current(), s);
     if (start > 0 || !this.g.from.test(s)) return this.done() - start;
     const rows = this.rowsIn(this.current());
-    const split = rows.map((r) => r.row.some((i) => !isItemRepeat(i) && i.st === 'hold')).lastIndexOf(true);
+    const split = rows.map((r) => r.row.some(holding)).lastIndexOf(true);
     return rows.length - (split < 0 ? 0 : split);
   }
 

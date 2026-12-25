@@ -174,13 +174,17 @@ class Knitter {
   remaining(before?: Before, path: Path = []): number {
     if (before === 'marker') {
       const ahead = this.markers.filter((g) => (this.dir === 1 ? g >= this.pos : g <= this.pos));
-      if (ahead.length === 0) this.fatal('no-marker', 'pas de marqueur devant dans ce sens', path);
+      if (ahead.length === 0) {
+        if (this.markers.length > 0 && this.crosses()) return this.beyond(this.dir === 1 ? Math.min(...this.markers) : Math.max(...this.markers));
+        this.fatal('no-marker', 'pas de marqueur devant dans ce sens', path);
+      }
       return this.dir === 1 ? Math.min(...ahead) - this.pos : this.pos - Math.max(...ahead);
     }
     if (before === 'gap') {
       const g = this.gaps.get(this.dir);
       const at = g === undefined ? -1 : this.needle.indexOf(g);
       const n = this.dir === 1 ? at - this.pos : this.pos - at - 1;
+      if (at >= 0 && n < 0 && this.crosses()) return this.beyond(this.dir === 1 ? at : at + 1);
       if (at < 0 || n < 0) this.fatal('no-gap', 'pas de trou de tournant devant dans ce sens', path);
       return n;
     }
@@ -188,10 +192,20 @@ class Knitter {
     return this.dir === 1 ? this.needle.length - this.pos : this.pos;
   }
 
+  /** Vrai si le rang en cours peut encore passer le debut du tour. */
+  crosses(): boolean {
+    return this.short && !this.crossed;
+  }
+
+  /** Mailles jusqu'a l'intervalle `at` de l'aiguille, de l'autre cote du debut du tour. */
+  beyond(at: number): number {
+    return this.dir === 1 ? this.needle.length - this.pos + at : this.pos + this.needle.length - at;
+  }
+
   /** Rang raccourci en rond, arrive au debut du tour avec des mailles encore a tricoter : il continue de l'autre cote. */
   cross(): void {
     const { start, dir, needle } = this;
-    if (!this.short || this.crossed || this.pos !== (dir === 1 ? needle.length : 0)) return;
+    if (!this.crosses() || this.pos !== (dir === 1 ? needle.length : 0)) return;
     this.crossed = { out: this.out.length, nodes: this.rowNodes.length, start };
     this.pos = dir === 1 ? 0 : needle.length;
   }

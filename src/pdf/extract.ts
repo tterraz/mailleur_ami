@@ -11,6 +11,8 @@ import { nameColours, readColoured } from './coloured.ts';
 import { readDrawn } from './drawn.ts';
 import type { DrawnChart, DrawnItem } from './drawn.ts';
 import { pageImages } from './images.ts';
+import { tracedShapes } from './paths.ts';
+import { readTraced } from './traced.ts';
 import { SymbolNames, detectLanguage, itemsText } from '../text/index.ts';
 import type { Lang } from '../text/index.ts';
 import type { Item } from '../model/index.ts';
@@ -63,9 +65,12 @@ export async function pdfPages(data: Uint8Array, charts?: PageChart[]): Promise<
   // decoder les photos est long : seulement si le patron parle d'un diagramme
   if (charts && out.some((p) => p.items.some((i) => CHART.test(i.text)))) {
     for (const [k, { items }] of out.entries()) {
-      for (const { image, box } of await pageImages(await doc.getPage(k + 1))) {
+      const page = await doc.getPage(k + 1);
+      const found = (await pageImages(page)).flatMap(({ image, box }) => {
         const chart = readColoured(image) ?? readDrawn(image);
-        if (!chart) continue;
+        return chart ? [{ chart, box }] : [];
+      });
+      for (const { chart, box } of [...found, ...readTraced(await tracedShapes(page), items)]) {
         const title = titleOf(items, box);
         charts.push({ ...chart, page: k + 1, ...(title === undefined ? {} : { title }) });
       }
@@ -105,7 +110,7 @@ export async function pdfText(data: Uint8Array, name: string): Promise<PdfText> 
       lines.push('', s);
       pages.push(0, c.page);
     };
-    if (i === 0 && colours.length > 0) add(`${lang === 'en' ? '### Chart colours:' : '### Couleurs des diagrammes :'} ${colours.map((x) => `${x.name} ${x.colour}`).join(', ')}`);
+    if (i === 0 && colours.length > 0) add(`${lang === 'en' ? '### Chart colours:' : '### Couleurs des diagrammes :'} ${colours.map((x) => `${x.name} ${x.colour}${x.said === undefined ? '' : ` (${x.said})`}`).join(', ')}`);
     const symbols = i === 0 ? names.line(lang) : undefined;
     if (symbols !== undefined) add(symbols);
     add(lang === 'en' ? `### Drawn chart: ${c.title ?? `chart ${i + 1}`}` : `### Diagramme dessiné : ${c.title ?? `diagramme ${i + 1}`}`);

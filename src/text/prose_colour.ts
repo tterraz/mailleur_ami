@@ -22,6 +22,8 @@ interface Words {
   until: RegExp;
   /** Rangs d'un diagramme : (1), (2) lesquels, (3) nom. */
   rows: RegExp;
+  /** Le diagramme entier. */
+  whole: RegExp;
   count: RegExp;
   /** « end K1 ». */
   end: RegExp;
@@ -38,6 +40,7 @@ const COLOUR: Record<Lang, Words> = {
     over: new RegExp(String.raw`^(.*?)\bwork\s+${RND}\s*:?\s*(\d+)(?:\s*(?:-|–|to)\s*(\d+))?\s+of\s+(?:the\s+)?(.*?\bchart\b(?:\s+[A-Z\d]\b)?)${NOTE}\s*,?\s*(?:over|across)\s+(?:the\s+)?(?:next\s+)?(\d+)\s+(?:sts?|stitches)\b\s*,?\s*(.*)$`, 'i'),
     until: new RegExp(String.raw`^(?:work|cont\w*|knit)\b.*?\buntil\s+(?:all\s+)?(?:(\d+)\s+${RND}|${RND}\s+(\d+))\s+of\s+(?:the\s+)?(.*?\bchart\b(?:\s+[A-Z\d]\b)?)${NOTE}\s+(?:is|are|has\s+been|have\s+been)\s+(?:complete|worked|finished)`, 'i'),
     rows: new RegExp(String.raw`^(?:then\s+)?(?:work|knit|complete|follow)\s+(?:all\s+)?${RND}\s*(\d+)\s*(?:-|–|to|through)\s*(\d+)\s+of\s+(?:the\s+)?(.*?\bchart\b(?:\s+[A-Z\d]\b)?)${NOTE}\.?$`, 'i'),
+    whole: /^(?:work|knit|follow)\s+(?:the\s+)?(?:[\w-]+\s+){0,2}(?:pattern\s+)?from\s+(?:the\s+)?chart\.?$/i,
     count: /[–—-]\s*(\d+)\s*sts\b/i,
     end: /^end(?:ing)?\s+(?:with\s+)?/i,
   },
@@ -48,6 +51,7 @@ const COLOUR: Record<Lang, Words> = {
     over: /^(.*?)\btricote[rz]\s+(?:les\s+tours|le\s+tour)\s+(\d+)(?:\s*(?:-|–|[àa])\s*(\d+))?\s+du\s+(diagramme\b.*?)(?:\s*\([^)]*\))?\s*,?\s*sur\s+(?:les\s+)?(\d+)\s*m(?:ailles)?\b\.?(?:\s+suivantes)?\s*,?\s*(.*)$/i,
     until: /^(?:tricote[rz]|continue[rz])\b.*?\bjusqu['’].*?\b(?:les\s+(\d+)\s+tours|le\s+tour\s+(\d+))\s+du\s+(diagramme\b.*?)(?:\s*\([^)]*\))?\s+(?:soi(?:t|en)t?|sont|est)\s+(?:termin|tricot|fini)/i,
     rows: /^(?:puis\s+)?tricote[rz]\s+les\s+tours\s+(\d+)\s*(?:-|–|[àa])\s*(\d+)\s+du\s+(diagramme\b.*?)\.?$/i,
+    whole: /^(?:tricote[rz]|suiv(?:re|ez))\s+le\s+(?:motif\s+du\s+)?diagramme\.?$/i,
     count: /[–—-]\s*(\d+)\s*m(?:ailles)?\b/i,
     end: /^(?:terminer|finir)\s+par\s+/i,
   },
@@ -64,6 +68,8 @@ export abstract class ProseColour extends ProseRing {
   private chartNow: Running | undefined;
   private matched: Map<string, { key: string; word: string }> | undefined;
   private own = false;
+  /** Teintes nommees par la legende, deja donnees a leur fil. */
+  private readonly namedShades = new Set<string>();
 
   protected override scan(text: string): void {
     super.scan(text);
@@ -78,6 +84,12 @@ export abstract class ProseColour extends ProseRing {
 
   /** Fil d'une teinte du dessin ; la teinte elle-meme si aucun nom ne lui ressemble. */
   private yarnOf(shade: string): string {
+    const named = this.legend.get(shade);
+    if (named !== undefined) {
+      if (!this.namedShades.has(shade)) this.tint(named, this.shades.get(shade) as string);
+      this.namedShades.add(shade);
+      return named;
+    }
     if (!this.matched) {
       this.matched = matchYarns(this.shades, this.codes);
       const said = [...this.matched].map(([x, { key, word }]) => `${key} (${word}) ${this.shades.get(x) as string}`);
@@ -93,8 +105,14 @@ export abstract class ProseColour extends ProseRing {
 
   /** Diagramme en couleurs cite ; « chart » seul : celui en cours. */
   private coloured(name: string): Panel | undefined {
-    const found = /^(?:chart|diagramme)$/i.test(name.trim()) ? this.now()?.panel : this.panelNamed(name);
+    const found = /^(?:chart|diagramme)$/i.test(name.trim()) ? this.now()?.panel ?? this.onlyChart() : this.panelNamed(name);
     return found && this.shades.size > 0 && this.rowsOfPanel(found).every((r) => Array.isArray(r.items) && r.items.every((i) => !isItemRepeat(i) && i.yarn !== undefined)) ? found : undefined;
+  }
+
+  /** Le diagramme dessine, si le patron n'en a qu'un. */
+  private onlyChart(): Panel | undefined {
+    const [one, ...others] = this.panels.filter((p) => p.drawn !== undefined);
+    return others.length === 0 ? one : undefined;
   }
 
   private now(): Running | undefined {
@@ -164,6 +182,8 @@ export abstract class ProseColour extends ProseRing {
   private chartOn(s: string): boolean {
     if (this.shades.size === 0) return false;
     const w = COLOUR[this.lang];
+    const whole = w.whole.test(s) ? this.coloured(this.lang === 'fr' ? 'diagramme' : 'chart') : undefined;
+    if (whole) return this.chart(whole, 1, this.rowsOfPanel(whole).length) || this.lost(s);
     const until = w.until.exec(s);
     const rows = until ? null : w.rows.exec(s);
     const panel = this.coloured((until ?? rows)?.[3] ?? '-');

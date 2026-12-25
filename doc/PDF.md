@@ -113,6 +113,14 @@ vive. Les teintes, communes à tous les diagrammes du patron, s'appellent C1, C2
 en jersey. À la lecture, chaque teinte est rapprochée d'un fil par la couleur que nomme la liste du matériel (« Dark Blue (B) ») :
 remarque violette à relire, et le fil prend la couleur du dessin. Sans fil ressemblant, la teinte garde son nom.
 
+**Jacquard en tracés** (`paths.ts`, `traced.ts`) : un rectangle de couleur par maille, des traits pour les autres points. Les cases
+de même taille qui se touchent font la grille (3 colonnes et 4 rangs au moins) ; elle n'est gardée que si des numéros de rangs se
+suivent à côté, et s'il n'y a pas de texte dans ses cases. Numéros d'un seul côté : en rond ; impairs à droite et pairs à gauche : à
+plat. Une case absente n'est pas une maille ; une case blanche non plus, si les rangs ne s'enchaînent qu'ainsi. La légende (cases
+pareilles, leur nom à droite) donne le sens des symboles et le nom des fils, écrit après la couleur : « C1 #1a3380 (MC) ». Un symbole
+qui n'y est pas est laissé à nommer, comme dans une image. Non lus : les dessins faits avec une police de symboles, et les diagrammes
+de points en tracés, sans couleurs. Tests : `tests/pdf_traced.test.ts`.
+
 Tests : `tests/pdf_charts.test.ts`, `tests/symbols.test.ts`, `tests/ui/symboles.ui.ts`, `tests/prose_yoke.test.ts` (jacquard), sur des diagrammes dessinés par `tests/chart_maker.ts`.
 
 ## Lecture (`src/text/prose.ts`)
@@ -337,6 +345,27 @@ rang reprend le sien, avec son fil.
 - « until armholes measure 19 cm » : compté depuis le premier rabat d'emmanchure ; « work same as back until armholes
   measure… » de même ; « until front measures same as back to shoulder » : rangs du dos avant ses épaules ;
 - « Bind off 3 sts… » non compris est maintenant une erreur ; il était laissé de côté en silence.
+
+**Patrons anglais abrégés** (`shorthand.ts`) : ramenés ligne par ligne aux tournures courantes avant la lecture, sans changer les
+numéros de ligne :
+- **tailles** : « CO 38 (40, 42)(44, 46) » en plusieurs groupes, « newborn (toddler) kid small (kid large) » ; un rang par taille
+  (« Row 1 (RS): Size 1: … », puis « Size 2, 3: … ») : celui de la taille retenue, sous le même en-tête ;
+- **rangs** : « *k to M, M1R, SM**, rep *~** 2 more times » (sans nombre : une fois de plus), « [k1, p1] rep to last 2 sts »,
+  « Rep Rows 1~2, 6 more times, until you have completed Row 14 » ;
+- **« TS: 88 »** : mailles en tout, comparées à la lecture. La note qui suit va aux phrases laissées de côté ;
+- **rangs raccourcis allemands** (« Make a DS », « TW », « K to DS… ») : la maille double est glissée au début du rang, puis tricotée
+  comme une seule. En rond, un rang raccourci passe le début du tour (`MODELE.md`).
+
+**Manches et bords écrits point par point** (`prose_apart.ts`), en français et en anglais :
+- **manches** laissées par un rang ordinaire (« k to marker, place 8 sts on a holder, CO 4 sts… ») : reprises avec **toutes** les mailles
+  relevées sous le bras ; « Sleeves (both alike) » : la seconde est copiée ;
+- **bord replié** tricoté avec le montage (violet `folded`) et **ouvrage retourné** (violet `turned-over`) : le dessin les montre
+  dépliés, du même côté ;
+- **marqueurs à intervalles égaux** (« every 15th stitch, a total of 4 markers ») : posés au tour d'avant.
+
+**Bandes de boutonnage en travers** (`prose_front.ts`, en anglais) : les mailles relevées le long du devant attendent à côté (`beside`), le
+bout de chaque rang endroit en prend une. Les boutonnières, que le patron laisse au choix, sont réparties par l'outil (violet
+`placed`) ; l'autre bande est copiée sans elles. Tests : `tests/shorthand.test.ts`.
 
 **Patrons de marques françaises** (Bergère de France ; reconnus à leurs hauteurs « 25-28 cm (78-88 rgs) ») :
 
@@ -567,7 +596,7 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 ## Limites
 
 - PDF numérisé ou en image : refusé (« aucun texte »). Diagrammes en image lus si 80 % de leurs cases au moins ont un symbole de la liste
-  de « Diagrammes en image » (sinon, rien ne les distingue d'une photo à carreaux) ; en tracés ou en police : non lus.
+  de « Diagrammes en image » (sinon, rien ne les distingue d'une photo à carreaux) ; en tracés : le jacquard seulement ; en police : non lus.
 - Symboles inconnus : essayés sur des diagrammes dessinés par les tests ; un seul des vrais PDF en contient (A421, des cases grises).
 - Des comptes justes ne prouvent pas que la lecture est fidèle : relire les remarques violettes.
 - Une erreur de comptes dans un rang compris (« 3 mailles non tricotées ») ne renvoie pas à sa phrase : la retrouver dans le
@@ -577,4 +606,4 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 
 1. Autres patrons jamais vus : tous ceux essayés sont lus. Gilet ouvert des autres patrons (seuls ceux de marques françaises
    sont assemblés).
-2. Diagrammes en tracés ou en police de tricot (aucun dans les PDF essayés).
+2. Diagrammes de points en tracés, sans couleurs, ou en police de tricot (aucun dans les PDF essayés) ; le jacquard en tracés est lu.

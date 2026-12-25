@@ -8,6 +8,7 @@ import { readNumber } from './lexicon.ts';
 import { SPLIT } from './prose_split_lexicon.ts';
 import type { SplitWords } from './prose_split_lexicon.ts';
 import { ProseMarks } from './prose_marks.ts';
+import { holding } from './prose_shape.ts';
 import type { Draft } from './read.ts';
 
 /** Tour separe : la piece qui le porte, le cote tricote d'abord, celui qui attend. */
@@ -57,6 +58,14 @@ export abstract class ProseSplit extends ProseMarks {
     if (this.before > 0 || !this.sp.underarm.test(s)) return super.shapeStep(this.countedAfter(s));
     this.before = this.toUnderarm();
     const read = super.shapeStep(s);
+    this.before = 0;
+    return read;
+  }
+
+  protected override plainFabric(s: string): boolean {
+    if (this.before > 0 || !this.sp.underarm.test(s)) return super.plainFabric(s);
+    this.before = this.toUnderarm();
+    const read = super.plainFabric(s);
     this.before = 0;
     return read;
   }
@@ -115,7 +124,8 @@ export abstract class ProseSplit extends ProseMarks {
     const live = this.live();
     if (live === undefined) return raw;
     const said = (m[3] as string).toLowerCase();
-    const more = /^once|^une\b/.test(said) ? 1 : /^twice/.test(said) ? 2 : readNumber(said.split(/\s+/)[0] as string);
+    // « rep from * to end » : une fois par partie du tour
+    const more = /^to\s/.test(said) ? this.knit(d).markers.length : /^once|^une\b/.test(said) ? 1 : /^twice/.test(said) ? 2 : readNumber(said.split(/\s+/)[0] as string);
     const inside = [...this.knit(d).markers].filter((x) => x > 0 && x < live).length;
     if (more === undefined || more !== inside || more !== this.knit(d).markers.length) return raw;
     const group = (m[2] as string).trim().replace(sp.slipEnd, '');
@@ -126,7 +136,7 @@ export abstract class ProseSplit extends ProseMarks {
   /** Rangs de la piece jusqu'a celui qui met les manches en attente. */
   private toUnderarm(): number {
     const d = this.current();
-    const at = this.rowsIn(d).map((r) => r.row.some((i) => !isItemRepeat(i) && i.st === 'hold')).lastIndexOf(true);
+    const at = this.rowsIn(d).map((r) => r.row.some(holding)).lastIndexOf(true);
     return at < 0 ? 0 : super.done() - this.unfoldedRows(d) + at + 1;
   }
 

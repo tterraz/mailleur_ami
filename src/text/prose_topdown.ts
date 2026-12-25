@@ -5,6 +5,7 @@ import { isItemRepeat } from '../model/pattern.ts';
 import type { Item, Row, Source } from '../model/pattern.ts';
 import type { Lang } from './lexicon.ts';
 import type { Collar } from './prose_collar.ts';
+import type { Split } from './prose_raglan.ts';
 import { ProseSplit } from './prose_split.ts';
 import type { Draft } from './read.ts';
 
@@ -198,15 +199,19 @@ export abstract class ProseTopDown extends ProseSplit {
     if (split && top.held.test(s)) return true;
     const m = top.around.exec(s);
     if (!m || !split) return false;
-    this.under = { begin: Number(m[1]), end: Number(m[2]) };
-    const { begin, end } = this.under;
+    this.startSleeve(split, Number(m[1]), Number(m[2]));
+    return true;
+  }
+
+  /** Premiere manche : `begin` mailles relevees, celles en attente, `end` relevees. */
+  protected startSleeve(split: Split, begin: number, end: number): void {
+    this.under = { begin, end };
     const start = (): void => {
       this.from(this.sleeveSources(split, 0, begin, end), true, 0);
     };
     if (split.yarn === undefined) start();
     else this.inYarn(split.yarn, start);
     this.report('warning', 'held', `« ${this.current().piece.name} » part de ${split.held[0] as number} mailles en attente de « ${split.draft.piece.name} » et de ${begin + end} relevées sous le bras`);
-    return true;
   }
 
   /** « Work the decrease rounds as follows: K1, ssk… » : decrit, pas encore tricote. */

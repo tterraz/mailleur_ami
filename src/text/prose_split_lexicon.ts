@@ -65,7 +65,7 @@ export const SPLIT: Record<Lang, SplitWords> = {
     purlRow: 'Next row (WS): P to end.',
     beforeMark: /\bto\s+(\d+)\s+sts?\s+before\s+(?:the\s+)?(?:m[a-c]?|marker(?:\s+[a-c])?)\b/gi,
     toLast: 'to last $1 sts',
-    slipped: /^([^*]*)\*([^*]*?)[\s,;]*\brep(?:eat)?\s+from\s+\*\s+(once|twice|\w+\s+(?:more\s+)?times?)(?:\s+more)?\b(.*)$/is,
+    slipped: /^([^*]*)\*([^*]*?)[\s,;]*(?:\*[\s,;]*)?\brep(?:eat)?\s+from\s+\*\s+(?:to\s+\*\s+)?(once|twice|to\s+end(?:\s+of\s+(?:the\s+)?(?:round|rnd))?|\w+\s+(?:more\s+)?times?)(?:\s+more)?\b(.*)$/is,
     slipEnd: /[\s,;]*\b(?:sm|slm|slip\s+(?:the\s+)?m(?:arker)?)$/i,
     mark: 'sm',
     underarm: /\bfrom\s+(?:the\s+)?underarms?\b/i,

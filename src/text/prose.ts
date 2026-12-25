@@ -13,11 +13,12 @@ import { passages, rowLine, sentences } from './prose_line.ts';
 import type { Alternate } from './prose_line.ts';
 import { houseSizes, houseText, isHouse } from './house.ts';
 import { isNoro, noroText } from './noro.ts';
+import { longhand } from './shorthand.ts';
 import { ProseLengths } from './prose_lengths.ts';
 import { SHAPE } from './prose_shape_lexicon.ts';
 import { allSizes, bustSizes, countedSizes, onlySentences, onlySizes, statedSizes, titleSizes } from './prose_sizes.ts';
 import { YARNS } from './prose_yarns_lexicon.ts';
-import { SLIP_FIRST } from './read.ts';
+import { SLIP_FIRST, sizeLabels } from './read.ts';
 import { unfoldRows } from './row_tools.ts';
 import type { Draft, ReadOptions, TextResult, Translated } from './read.ts';
 
@@ -374,6 +375,7 @@ class ProseReader extends ProseLengths {
       && (g.nameless.test(labelled) || !this.p.verb.test(labelled)) ? labelled : undefined;
     const name = (plain ?? capitals ?? short ?? (this.started && g.bare.test(s) ? s : undefined))?.replace(/\s*:$/, '');
     if (name === undefined || (plain === undefined && this.inTranslation)) return false;
+    if (/\(both\s+alike\)/i.test(name)) return this.alike(name);
     if (STITCHES[this.lang].noTitle.test(name)) return true;
     this.defining = STITCHES[this.lang].section.test(name);
     this.sweep();
@@ -390,6 +392,13 @@ class ProseReader extends ProseLengths {
     }
     else if (!this.about) this.heading = this.section = name === name.toUpperCase() ? name.charAt(0) + name.slice(1).toLowerCase() : name;
     return true;
+  }
+
+  /** « Sleeves (both alike) » : une manche lue, l'autre copiee. */
+  private alike(name: string): boolean {
+    const plain = name.replace(/\s*\(both\s+alike\)/i, '');
+    if (/^sleeves?$/i.test(plain)) this.bothAlike = true;
+    return this.titled(`### ${plain}`);
   }
 
   /** « CO 42 (42, 46, 46, 50) sts » pour six tailles : la valeur d'ou les augmentations qui suivent donnent le compte annonce. */
@@ -595,9 +604,21 @@ class ProseReader extends ProseLengths {
     return r.text;
   }
 
+  /** Patron anglais abrege, ramene aux tournures courantes. */
+  private unabridged(text: string): string {
+    const line = text.split(/\r?\n/).map((s) => this.re.size.exec(s)?.[1]).find((x) => x !== undefined && x !== '');
+    const labels = this.sizes ?? (line === undefined ? [] : sizeLabels(line));
+    const { size = 0 } = this.opts;
+    const at = typeof size === 'number' ? size : labels.findIndex((x) => x.toLowerCase() === size.toLowerCase());
+    const r = longhand(text, labels, this.size ?? Math.max(0, at));
+    this.skipped.push(...r.dropped);
+    return r.text;
+  }
+
   override read(source: string): TextResult {
-    const text = this.withoutStars(this.lang === 'fr' && isNoro(source) ? noroText(source) : this.housed(source));
+    let text = this.withoutStars(this.lang === 'fr' && isNoro(source) ? noroText(source) : this.housed(source));
     if (!this.house) this.findSizes(text);
+    if (this.lang === 'en') text = this.unabridged(text);
     this.scan(text);
     const r = super.read(text);
     return { ...r, skipped: this.skipped, translated: this.translated, ...(this.variants.length > 0 ? { variants: this.variants } : {}),

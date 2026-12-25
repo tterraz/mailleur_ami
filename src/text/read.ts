@@ -116,7 +116,7 @@ const RE = {
     next: new RegExp(String.raw`^next\s+(row|rnd|round)\s*${SIDE_EN}\s*${YARN_EN}\s*[:,]\s*(.*)$`, 'i'),
     // groupes : 1 verbe, 2 nombre, 3 mot
     plain: /^(knit|purl|k|p)\s+(?:across\s+)?(\w+)\s+(rows?|rounds?|rnds?)(?:\s+(?:even|plain))?\.?$/i,
-    size: /^sizes?\s*:\s*(.*)$/i,
+    size: /^sizes?(?:\s+available)?\s*:\s*(.*)$/i,
     castOn: /^(?:co|cast on)\s+(\d+)\b(.*)$/i,
     // « Using your favorite stretchy cast on, CO 60 stitches… » : montage au milieu d'une phrase
     castOnLoose: /^(.*?)\b(?:co|cast on)\s+(\d+)\b(.*)$/i,
@@ -173,6 +173,11 @@ export function sizeLabels(text: string): string[] {
   if (alt.length >= 3 && alt.every((m, i) => (i % 2 === 1) === (m[1] !== undefined))) {
     return alt.map((m) => (m[1] ?? m[2]) as string);
   }
+  // « newborn (toddler) kid small (kid large) grown » : de meme, en plusieurs mots
+  if (/^[^()\d]+(?:\([^()\d,]+\)[^()\d,]+){2,}(?:\([^()\d,]+\))?$/.test(text)) return text.split(/[()]/).map((v) => v.trim().replace(/\.$/, '')).filter(Boolean);
+  // « XS (S, M, L) (XL, XXL) » : plusieurs groupes de suite
+  const more = /^\s*([^()\s,]+)\s*((?:\([^()]*,[^()]*\)\s*){2,})\.?\s*$/.exec(text);
+  if (more) return [more[1] as string, ...groupValues(more[2] as string).flat()];
   // « XS/S (M-L-2/3XL) » : la barre separe les tailles si rien d'autre ne le fait
   const inner = /[([]([^)\]]*)/.exec(text)?.[1] ?? text;
   const sep = /,/.test(inner) ? /\s*,\s*/ : /[-–]/.test(inner) ? /\s*[-–]\s*/ : /\s*\/\s*/;
