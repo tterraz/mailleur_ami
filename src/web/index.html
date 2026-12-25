@@ -68,6 +68,17 @@
   <div class="tools"><button id="library-restore" class="tool" hidden>Rétablir</button><button id="library-import" class="tool">Importer…</button>
     <button id="library-export" class="tool">Tout exporter</button><button id="library-close">Fermer</button></div>
 </dialog>
+<dialog id="sheet" aria-label="Fiche du patron">
+  <form id="sheet-form">
+    <label>Titre <input id="sheet-title" maxlength="200" required></label>
+    <label>Notes <textarea id="sheet-notes" rows="5"></textarea></label>
+    <div id="sheet-pieces"></div>
+    <div class="tools"><button id="sheet-add" type="button" class="tool">+ Pièce</button></div>
+    <p class="hint">Changer le montage ne change pas les rangs : ceux qui ne tombent plus juste sont signalés dans le Contrôle.</p>
+    <p id="sheet-refusal" class="refused" role="status"></p>
+    <menu><button id="sheet-cancel" type="button">Annuler</button><button id="sheet-ok">Appliquer</button></menu>
+  </form>
+</dialog>
 <dialog id="create">
   <form id="create-form" method="dialog">
     <label>Ouvrage <select name="base"></select></label>

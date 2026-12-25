@@ -5,5 +5,6 @@ export * from './detach.ts';
 export * from './paint.ts';
 export * from './refused.ts';
 export * from './rows.ts';
+export * from './sheet.ts';
 export * from './slots.ts';
 export * from './stitches.ts';

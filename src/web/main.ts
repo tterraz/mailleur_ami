@@ -22,6 +22,7 @@ import { Panels } from './panels.ts';
 import { PdfView } from './pdf.ts';
 import { PhraseBook } from './phrase_book.ts';
 import { PICTURE, fillPrint } from './print.ts';
+import { SheetDialog } from './sheet_dialog.ts';
 import { SideView } from './side_view.ts';
 import { Store, solid, solids, standOf } from './store.ts';
 import { KindMenu } from './kind_menu.ts';
@@ -98,10 +99,11 @@ store.subscribe((s) => {
 const editor = new Editor(store, say);
 const motifs = new MotifDialog(store, (plans, m, notes) => editor.place(plans, m, notes));
 byId('jacquard').onclick = () => motifs.open();
+const sheet = new SheetDialog(store, say);
 new ToolsView(store, editor, byId('tools'), { host: byId('jacquard-tools'), open: () => motifs.open(), take: () => {
   const refused = motifs.take();
   if (refused !== undefined) say(refused);
-} });
+} }, () => sheet.open());
 const translator = new TranslateDialog(store, book, say, show);
 new SideView(store, { selection: byId('selection'), check: byId('check'), yarn: byId('yarn-need'), legend: byId('legend') }, (phrase) => translator.open(phrase));
 

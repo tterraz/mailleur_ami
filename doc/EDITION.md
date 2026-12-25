@@ -31,6 +31,7 @@ Code : `src/edit/` (sans affichage), commandes et palette `src/web/editor.ts`, `
 | Copier, Coller (Ctrl+C, Ctrl+V) | bloc gardé tel qu'on le voit ; collé, son coin bas droit sur la maille choisie, sans toucher aux répétitions de cette place ; d'un patron à l'autre aussi : un fil du bloc qui manque est ajouté avec sa teinte, un nom déjà pris garde la sienne |
 | Motif jacquard… | dessiner un motif, ou le tirer d'une image, et le poser sur une pièce : `doc/MOTIFS.md` |
 | En faire un motif | reprendre les couleurs des mailles choisies comme motif, pour les poser ailleurs : `doc/MOTIFS.md` |
+| Fiche… | titre, notes, nom des pièces, mailles montées ; pièce ajoutée (un rectangle) ou retirée, sauf si une autre part de ses mailles |
 | Détacher | voir la règle 1 |
 | Annuler, Refaire (Ctrl+Z, Ctrl+Y) | 300 étapes ; ouvrir un autre patron ou changer de taille s'annule aussi |
 | Nouveau… | rectangle, ou patron de base rangé par familles, d'après un échantillon et une taille (`doc/BASES.md`) ; au choix : point, côtes, manches, col, rayures à deux fils |
@@ -51,7 +52,7 @@ Clic sur un **numéro de colonne** : colonne entière (Maj : jusqu'à une autre)
 - `stitches.ts` : la liste touchée est ouverte en mailles une à une, transformée, puis refermée (voisines identiques
   regroupées) ; `rows.ts` : rangs ; `detach.ts` : réécrit les répétitions touchées
   en une passe, d'après le tricot déjà calculé ;
-  `clipboard.ts` : blocs ; `apply.ts` : comptes, report de la sélection, refus.
+  `clipboard.ts` : blocs ; `sheet.ts` : fiche (`src/app/sheet.ts` : l'avancement suit ses pièces ; `tests/sheet.test.ts`, `tests/ui/fiche.ui.ts`) ; `apply.ts` : comptes, report de la sélection, refus.
 - Une modification rend un **nouveau** patron qui partage tout ce qui n'a pas changé ; l'historique garde les patrons.
 
 ## Vérifié (2026-12-22)
@@ -66,6 +67,7 @@ et en anglais, mêmes mailles prises par le rang modifié, tricot inchangé par 
 - Départ sur une autre pièce et assemblages : dans le fichier seulement ; doubler ou supprimer une colonne depuis le
   premier rang est refusé sur une telle pièce.
 - « Répéter sur le rang » est refusé sur un rang à marqueurs.
-- Le nombre de mailles du montage, les titres et les notes ne se modifient pas directement ; pas de nouvelle pièce.
+- Fiche : changer le montage ne change pas les rangs ; ceux qui ne tombent plus juste sont signalés. L'ordre des pièces et leur montage à plat ou en
+  rond ne se changent pas. Annuler le retrait d'une pièce ne rend pas son avancement.
 - Rien ne recrée une répétition après « Détacher », sauf « Répéter sur le rang » et annuler.
 - Édition au doigt (toucher, ou « Sélectionner » et glisser) : non essayée sur un vrai appareil.

@@ -24,7 +24,7 @@ export class ToolsView {
   private readonly times = h('input', { type: 'number', min: '2', max: '999', value: '2', title: 'Nombre de fois' });
   private readonly needy: HTMLButtonElement[] = [];
 
-  constructor(store: Store, editor: Editor, host: HTMLElement, motif: { host: HTMLElement; open(): void; take(): void }) {
+  constructor(store: Store, editor: Editor, host: HTMLElement, motif: { host: HTMLElement; open(): void; take(): void }, sheet: () => void) {
     this.editor = editor;
     const palette = h('div', { className: 'palette' });
     for (const id of PALETTE) {
@@ -51,7 +51,8 @@ export class ToolsView {
       tool('Doubler', 'Colonnes (depuis le premier rang) ou rangs entiers', () => editor.duplicate()),
       tool('Supprimer', 'Suppr : jetés, colonnes (depuis le premier rang) ou rangs entiers', () => editor.remove()),
       h('span', { className: 'group' }, this.repeat, this.times),
-      tool('Détacher', 'Séparer ces mailles de leurs répétitions (en jaune) : la suite ne changera plus qu\'elles', () => editor.detach())));
+      tool('Détacher', 'Séparer ces mailles de leurs répétitions (en jaune) : la suite ne changera plus qu\'elles', () => editor.detach()),
+      tool('Fiche…', 'Titre, notes, pièces et mailles montées du patron', sheet, false)));
     motif.host.append(h('div', { className: 'tools' },
       tool('Motif jacquard…', 'Dessiner un motif de couleurs, ou le tirer d\'une image, et le poser sur une pièce', () => motif.open(), false),
       tool('En faire un motif', 'Reprendre les couleurs des mailles choisies comme motif de jacquard, à poser ailleurs', () => motif.take())),

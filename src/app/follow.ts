@@ -190,18 +190,32 @@ function texts(doc: PatternDocument, piece: number): string[] {
   return f && doc.pattern ? steps(doc.pattern, f, piece, 'fr').slice(1).map((s) => s.lines.map((l) => l.map((x) => x.text).join('')).join('\n')) : [];
 }
 
+/** Rang de chaque piece dans le patron modifie : celle de meme nom, sinon, renommee, celle de meme rang. */
+function matching(before: PatternDocument, after: PatternDocument): (number | undefined)[] {
+  const [a, b] = [before, after].map((d) => d.fabrics.map((f) => f.piece)) as [string[], string[]];
+  return a.map((name, i) => {
+    const same = b.indexOf(name);
+    if (same >= 0) return same;
+    return a.length === b.length && !a.includes(b[i] as string) ? i : undefined;
+  });
+}
+
 /**
- * Suivi apres une modification du patron : des rangs ajoutes ou retires plus bas decalent l'avancement et les reperes.
+ * Suivi apres une modification du patron, qui place chaque piece en `moved` : des rangs ajoutes ou retires plus bas decalent l'avancement et les reperes.
  * Rangs communs au debut et a la fin des deux etats ; entre les deux, l'avancement reste ou il est.
  */
-export function carry(works: Works, before: PatternDocument, after: PatternDocument, when: number): Works {
+export function carry(works: Works, before: PatternDocument, after: PatternDocument, when: number, moved = matching(before, after)): Works {
   const work = works[workKey(before)];
   if (!work || workKey(before) !== workKey(after)) return works;
   let out = works;
+  if (moved.some((to, i) => to !== i)) {
+    out = change(out, after, when, (old) => ({ pieces: Object.fromEntries(Object.entries(old.pieces).flatMap(([k, p]) => (moved[Number(k)] === undefined ? [] : [[moved[Number(k)], p]]))),
+      marks: old.marks.flatMap((m) => { const piece = moved[m.piece]; return piece === undefined ? [] : [{ ...m, piece }]; }) }));
+  }
   for (const [k, p] of Object.entries(work.pieces)) {
-    const piece = Number(k);
-    if (before.fabrics[piece]?.rows === after.fabrics[piece]?.rows) continue;
-    const [a, b] = [texts(before, piece), texts(after, piece)];
+    const piece = moved[Number(k)];
+    if (piece === undefined || before.fabrics[Number(k)]?.rows === after.fabrics[piece]?.rows) continue;
+    const [a, b] = [texts(before, Number(k)), texts(after, piece)];
     if (a.length === b.length) continue;
     let head = 0;
     while (head < Math.min(a.length, b.length) && a[head] === b[head]) head++;

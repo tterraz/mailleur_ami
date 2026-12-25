@@ -6,8 +6,11 @@ import { assemble, getAt, pathKey, setAt } from '../model/index.ts';
 import type { Assembly, Diagnostic, Fabric, Path, Pattern, Row, Side } from '../model/index.ts';
 import { EditRefused } from './refused.ts';
 
-export interface Edited extends Assembly {
+export interface Settled extends Assembly {
   pattern: Pattern;
+}
+
+export interface Edited extends Settled {
   /** Selection apres la modification. */
   nodes: Set<number>;
   warning?: string;
@@ -101,25 +104,26 @@ function elsewhere(p: Pattern, before: readonly Fabric[], after: Assembly, piece
   return d && !wrong(assemble(p).joins) ? `Assemblage à revoir : ${d.message}.` : '';
 }
 
+/** Patron modifie (`pattern`, tricote en `made`), cotes et comptes annonces recalcules, sauf ceux qui etaient deja faux dans `p`. */
+export function settle(p: Pattern, fabrics: readonly Fabric[], pattern: Pattern, made = assemble(pattern)): Settled {
+  const fresh = refresh(pattern, made.fabrics, wrongRows(p, fabrics));
+  return { pattern: fresh, ...(fresh === pattern ? made : assemble(fresh)) };
+}
+
 export function applyEdit(p: Pattern, fabrics: readonly Fabric[], piece: number, nodes: ReadonlySet<number>, edit: Edit,
   opts: ApplyOptions): Edited {
   const f = fabrics[piece];
   if (!f) throw new EditRefused('Aucune pièce.');
-  const wrong = wrongRows(p, fabrics);
-  let pattern = edit(p, f, nodes);
-  let after = assemble(pattern);
-  const g = after.fabrics[piece] as Fabric;
+  const edited = edit(p, f, nodes);
+  const made = assemble(edited);
+  const g = made.fabrics[piece] as Fabric;
   const broken = brokenRow(g);
   const why = halt(g)?.message ?? '';
   if (opts.strict && broken < brokenRow(f) && [...nodes].some((id) => f.nodes[id]?.row === broken)) {
     throw new EditRefused(`Rang ${broken} : ${why}.`);
   }
-  const fresh = refresh(pattern, after.fabrics, wrong);
-  if (fresh !== pattern) {
-    pattern = fresh;
-    after = assemble(pattern);
-  }
+  const after = settle(p, fabrics, edited, made);
   const kept = opts.keep === 'nodes' ? new Set(nodes) : opts.keep === 'places' ? samePlaces(f, after.fabrics[piece] as Fabric, nodes) : new Set<number>();
   const warning = why === '' ? elsewhere(p, fabrics, after, piece) : `Rang ${broken} à revoir : ${why}.`;
-  return { pattern, ...after, nodes: kept, ...(warning === '' ? {} : { warning }) };
+  return { ...after, nodes: kept, ...(warning === '' ? {} : { warning }) };
 }

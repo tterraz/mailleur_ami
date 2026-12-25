@@ -125,6 +125,14 @@ dialog fieldset[hidden], dialog label[hidden] { display: none; }
 .work input { flex: 1 1 200px; font-weight: 600; }
 .work.on .work-open { outline: 2px solid var(--pick); }
 #library-close { margin-left: auto; }
+#sheet { width: min(620px, 92vw); max-height: 92dvh; overflow: auto; }
+#sheet-form > label { grid-template-columns: 70px 1fr; }
+#sheet textarea { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; resize: vertical; }
+#sheet-pieces { display: grid; gap: 8px; }
+.piece { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.piece label { display: block; }
+.piece-name { flex: 1 1 180px; }
+.piece input[type=number] { width: 5em; }
 #create { max-height: 92dvh; overflow: auto; }
 #create menu { position: sticky; bottom: -20px; margin-bottom: -20px; padding: 10px 0 20px; background: #fff; }
 #create-form { width: min(760px, 80vw); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; }
@@ -144,7 +152,8 @@ dialog fieldset[hidden], dialog label[hidden] { display: none; }
 #create-fields, #create-variants { display: grid; gap: 6px; }
 #create-variants:empty { display: none; }
 #create-facts { margin: 0; font-size: 13px; }
-#create-facts.refused { color: #a3261c; }
+#create-facts.refused, #sheet-refusal { color: #a3261c; }
+#sheet-refusal { margin: 0; }
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 0; }
 dialog button { border: 1px solid var(--line); border-radius: 4px; background: #faf8f4; padding: 4px 12px; }
 #gauge, #ways input { width: 4.5em; }

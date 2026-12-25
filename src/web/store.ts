@@ -117,10 +117,10 @@ export class Store {
     this.future = [];
   }
 
-  /** Patron modifie, avec la selection qui suit. */
-  commit(doc: PatternDocument, nodes: ReadonlySet<number>): void {
+  /** Patron modifie, avec la selection qui suit ; `piece`, `works` : si les pieces ont change de place. */
+  commit(doc: PatternDocument, nodes: ReadonlySet<number>, piece = this.state.piece, works = this.carried(doc)): void {
     this.record();
-    this.set({ doc, works: this.carried(doc), selection: { nodes }, origin: 'chart', text: this.state.text === 'source' ? 'pattern' : this.state.text });
+    this.set({ doc, works, piece, selection: { nodes }, origin: 'chart', text: this.state.text === 'source' ? 'pattern' : this.state.text });
   }
 
   undo(): boolean {
