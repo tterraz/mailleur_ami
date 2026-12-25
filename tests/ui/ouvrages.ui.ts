@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { openDocument, moveTo, saveWork } from '../../src/app/index.ts';
 import { JACKET } from '../pdf_maker.ts';
-import { capture, cell, click, count, drop, enter, key, page, pick, text } from './harness.ts';
+import { capture, cell, choose, click, count, drop, enter, key, page, pick, text } from './harness.ts';
 
 const shown = (id: string): Promise<boolean> => page.eval(`document.getElementById("${id}").open`);
 const titles = (): Promise<string[]> => page.eval('[...document.querySelectorAll(".work b")].map((x) => x.textContent)');
@@ -96,6 +96,63 @@ test('recommencer a neuf : patron d\'origine, l\'autre reste', async () => {
   assert.doesNotMatch(await facts(0), /modifié|rangs? sur/);
   await capture('ouvrages_neuf');
   await click('#library-close');
+});
+
+test('renommer : dans la liste, l\'en-tete et apres rechargement ; un nom vide rend celui du patron', async () => {
+  const rename = async (from: string, to: string): Promise<void> => {
+    await click('#works');
+    await row(from, '✎');
+    await page.eval(`(() => { const i = document.querySelector('.work input'); i.value = ${JSON.stringify(to)}; i.form.requestSubmit(); return null; })()`);
+    await until('!document.querySelector(".work input")');
+    await click('#library-close');
+  };
+  const shownFirst = await text('#title');
+  await rename(shownFirst, 'Bonnet de Zoé');
+  assert.equal(await text('#title'), 'Bonnet de Zoé');
+  await page.reload();
+  assert.match(await text('#welcome-resume'), /Bonnet de Zoé/);
+  await enter();
+  await rename('Bonnet de Zoé', '');
+  assert.equal(await text('#title'), shownFirst);
+});
+
+test('autre taille d\'un ouvrage commence : un nouvel ouvrage ; l\'ancien se rouvre sur sa piece', async () => {
+  const body = (n: string): string => `Monter ${n} m.\nRangs 1 à 2 : m. end. jusqu'à la fin.\n`;
+  await drop('pull.txt', `# Pull a tailles\n\nTailles : S (M, L).\n\n## Corps\n\n${body('8 (10, 12)')}\n## Manche\n\n${body('4 (5, 6)')}`);
+  const sizes = async (): Promise<string[]> => {
+    await click('#works');
+    const all = await page.eval<string[]>('[...document.querySelectorAll(".work")].filter((w) => /Pull a/.test(w.textContent)).map((w) => /taille (\\w+)/.exec(w.textContent)[1])');
+    await click('#library-close');
+    return all;
+  };
+  await choose('sizes', 'M');
+  assert.deepEqual(await sizes(), ['M'], 'rien de fait : la taille change');
+  await choose('pieces', 'Manche');
+  await click('#follow-toggle');
+  await done(3);
+  assert.match(await text('#now .where'), /Exemplaire 1 sur 2 fini/);
+  await capture('suivi_exemplaire');
+  await click('#copy-next');
+  assert.equal(await text('#now .copy'), 'Exemplaire 2 sur 2');
+  await click('#row-back');
+  assert.match(await text('#now .where'), /Exemplaire 1 sur 2 fini/);
+  await click('#copy-next');
+  await click('#follow-toggle');
+  await choose('sizes', 'L');
+  assert.match(await text('#status'), /Nouvel ouvrage/);
+  assert.deepEqual(await sizes(), ['L', 'M']);
+  await click('#works');
+  await page.eval('([...document.querySelectorAll(".work")].find((w) => /taille M/.test(w.textContent)).querySelector(".work-open").click(), null)');
+  assert.equal(await page.eval('document.getElementById("pieces").selectedOptions[0].textContent'), 'Manche');
+  await page.reload();
+  await enter();
+  await click('#follow-toggle');
+  assert.equal(await text('#now .copy'), 'Exemplaire 2 sur 2');
+  await done(3);
+  assert.equal(await text('#now .tool'), 'Passer à : Corps');
+  await page.eval('(() => { const t = document.getElementById("piece-times"); t.value = "3"; t.dispatchEvent(new Event("change")); return null; })()');
+  assert.equal(await text('#copy-next'), 'Commencer l\'exemplaire 3');
+  await click('#follow-toggle');
 });
 
 test('deux projets vides : deux ouvrages, ranges une fois touches', async () => {

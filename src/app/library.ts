@@ -7,17 +7,21 @@ import { readPhrases, writePhrases } from '../text/index.ts';
 import type { Phrase } from '../text/index.ts';
 import { WEARS, openDocument, withPattern } from './document.ts';
 import type { PatternDocument, Wear } from './document.ts';
-import { progressOf, readWorks, worksOf } from './follow.ts';
+import { copiesOf, progressOf, readWorks, started, workKey, worksOf } from './follow.ts';
 import type { Works } from './follow.ts';
 
 export interface SavedWork {
   id: string;
   /** Date de la derniere ouverture ou modification, en millisecondes. */
   when: number;
+  /** Titre du patron ; `label` : nom donne par l'utilisateur, montre a sa place. */
   title: string;
+  label?: string;
+  /** Piece montree. */
+  piece: number;
   /** Taille retenue, telle que le patron la nomme ; vide s'il n'en a qu'une. */
   size: string;
-  /** Rangs de toutes les pieces, et ceux deja tricotes. */
+  /** Rangs de toutes les pieces, chacune autant de fois qu'elle se tricote, et ceux deja faits. */
   rows: number;
   done: number;
   edited: boolean;
@@ -51,11 +55,23 @@ function saved(doc: PatternDocument): SavedWork['doc'] {
     ...(wears ? { wears } : {}), ...(doc.edited && doc.pattern ? { edited: patternJson(doc.pattern) } : {}) };
 }
 
-export function saveWork(doc: PatternDocument, works: Works, when: number): SavedWork {
-  const made = doc.fabrics.map((f, i) => Math.min(f.rows.length, Math.max(0, progressOf(works, doc, i).done - 1)));
-  return { id: doc.id, when, title: doc.pattern?.title || doc.name, size: doc.sizes[doc.size] ?? '',
-    rows: doc.fabrics.reduce((n, f) => n + f.rows.length, 0), done: made.reduce((a, b) => a + b, 0), edited: doc.edited,
+export const nameOf = (work: SavedWork): string => work.label ?? work.title;
+
+export function saveWork(doc: PatternDocument, works: Works, when: number, { piece = 0, label }: { piece?: number; label?: string | undefined } = {}): SavedWork {
+  let [rows, done] = [0, 0];
+  doc.fabrics.forEach((f, i) => {
+    const p = progressOf(works, doc, i);
+    const made = (p.before ?? 0) * f.rows.length + Math.min(f.rows.length, Math.max(0, p.done - 1));
+    rows += Math.max(made, copiesOf(works, doc, i).times * f.rows.length);
+    done += made;
+  });
+  return { id: doc.id, when, title: doc.pattern?.title || doc.name, ...(label === undefined ? {} : { label }), piece, size: doc.sizes[doc.size] ?? '', rows, done, edited: doc.edited,
     doc: saved(doc), progress: worksOf(works, doc.id) };
+}
+
+/** Le patron relu dans une autre taille, un autre fil ou une autre facon (`next`) est un autre ouvrage : celui-ci est modifie, ou commence. */
+export function parts(works: Works, doc: PatternDocument, next: PatternDocument): boolean {
+  return workKey(doc) !== workKey(next) && (doc.edited || (started(works, doc) && !started(works, next)));
 }
 
 /** Entrees d'un objet relu dont la cle et la valeur conviennent. */
@@ -112,10 +128,10 @@ function readPdf(v: unknown): PdfData | undefined {
 }
 
 function readWork(v: unknown): PackedWork | undefined {
-  const { id, when, title, size, rows, done, edited, doc, progress, pdf } = (v ?? {}) as Record<string, unknown>;
-  if (typeof id !== 'string' || !/^\w+$/.test(id) || typeof when !== 'number' || typeof title !== 'string' || typeof size !== 'string'
+  const { id, when, title, label, piece, size, rows, done, edited, doc, progress, pdf } = (v ?? {}) as Record<string, unknown>;
+  if (typeof id !== 'string' || !/^\w+$/.test(id) || typeof when !== 'number' || typeof title !== 'string' || typeof piece !== 'number' || typeof size !== 'string'
     || typeof rows !== 'number' || typeof done !== 'number' || typeof edited !== 'boolean' || typeof doc !== 'object' || doc === null) return undefined;
-  return { work: { id, when, title, size, rows, done, edited, doc: doc as SavedWork['doc'], progress: worksOf(readWorks(JSON.stringify(progress ?? {})), id) }, pdf: readPdf(pdf) };
+  return { work: { id, when, title, ...(typeof label === 'string' ? { label } : {}), piece, size, rows, done, edited, doc: doc as SavedWork['doc'], progress: worksOf(readWorks(JSON.stringify(progress ?? {})), id) }, pdf: readPdf(pdf) };
 }
 
 /** Contenu d'un fichier d'ouvrages ; undefined si ce n'en est pas un. Les ouvrages abimes sont laisses de cote. */

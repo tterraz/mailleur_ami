@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addMark, carry, marksOf, moveTo, openDocument, progressOf, readWorks, removeMark, steps, workKey } from '../src/app/index.ts';
+import { addMark, carry, copiesOf, marksOf, moveTo, nextCopy, openDocument, progressOf, readWorks, removeMark, setTimes, started, steps, workKey } from '../src/app/index.ts';
 import type { PatternDocument, Works } from '../src/app/index.ts';
 import { chartParts, chartSvg } from '../src/chart/index.ts';
 import { fixtures, text } from './outils.ts';
@@ -51,6 +51,22 @@ test('avancement : garde par patron et par taille, borne aux rangs de la piece',
   assert.deepEqual(readWorks(JSON.stringify(w)), w);
   assert.deepEqual(readWorks('{"a":{"name":"x"}}'), {});
   assert.deepEqual(readWorks('pas du json'), {});
+});
+
+test('deux manches : un exemplaire apres l\'autre, nombre corrige par l\'utilisateur', () => {
+  const d = doc('## Corps\n\nMonter 8 m.\nRangs 1 à 2 : m. end. jusqu\'à la fin.\n\n## Manche\n\nMonter 6 m.\nRangs 1 à 4 : m. end. jusqu\'à la fin.');
+  assert.deepEqual(d.fabrics.map((f) => f.piece), ['Corps', 'Manche']);
+  assert.deepEqual([0, 1].map((i) => copiesOf({}, d, i)), [{ times: 1, made: 0 }, { times: 2, made: 0 }]);
+  let w = moveTo({}, d, 1, 5, 0, 1);
+  assert.deepEqual(copiesOf(w, d, 1), { times: 2, made: 1 });
+  w = nextCopy(w, d, 1, 2);
+  assert.deepEqual(progressOf(w, d, 1), { done: 0, within: 0, rows: 4, before: 1 });
+  assert.equal(progressOf(moveTo(w, d, 1, 3, 0, 3), d, 1).before, 1, 'avancer garde le compte');
+  assert.deepEqual(progressOf(moveTo(w, d, 1, -1, 0, 3), d, 1), { done: 5, within: 0, rows: 4, before: 0 }, 'revenir rend le premier, fini');
+  assert.deepEqual(copiesOf(moveTo(w, d, 1, 5, 0, 3), d, 1), { times: 2, made: 2 });
+  assert.equal(copiesOf(setTimes(w, d, 1, 3, 4), d, 1).times, 3);
+  assert.deepEqual(readWorks(JSON.stringify(setTimes(w, d, 1, 3, 4))), setTimes(w, d, 1, 3, 4));
+  assert.deepEqual([started({}, d), started(setTimes({}, d, 1, 1, 1), d), started(w, d)], [false, false, true]);
 });
 
 test('patron modifie : avancement et reperes suivent leurs rangs', () => {

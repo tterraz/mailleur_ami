@@ -1,6 +1,6 @@
 // Application : en-tete (patron, piece, taille, fichiers) et mise en place des vues.
 
-import { EMPTY, openDocument, openSaved, readLibrary, reopen, saveWork, sourceId, worksWithout } from '../app/index.ts';
+import { EMPTY, nameOf, openDocument, openSaved, parts, readLibrary, reopen, saveWork, worksWithout } from '../app/index.ts';
 import type { OpenOptions, PackedWork, PatternDocument, PdfData, SavedWork } from '../app/index.ts';
 import { newPattern } from '../base/index.ts';
 import { writePattern } from '../model/index.ts';
@@ -50,7 +50,7 @@ const [latest] = library.all;
 const last = latest && openSaved(latest.doc, book.all, latest.id);
 const store = new Store({
   doc: last ?? blank(),
-  piece: 0, lang: 'fr', text: 'pattern', pdf: null, view: 'chart', volume: true, worn: true, choosing: false, cell: CELL_USUAL, scale: CELL_USUAL, selection: EMPTY, origin: 'panel',
+  piece: last && latest.piece < last.fabrics.length ? latest.piece : 0, lang: 'fr', text: 'pattern', pdf: null, view: 'chart', volume: true, worn: true, choosing: false, cell: CELL_USUAL, scale: CELL_USUAL, selection: EMPTY, origin: 'panel',
   works: { ...earlier, ...latest?.progress }, follow: wasFollowing(),
 });
 
@@ -128,19 +128,19 @@ function start(doc: PatternDocument, works = store.state.works): void {
 function openWork(work: SavedWork, pdf: PdfFile | null = null): boolean {
   const doc = openSaved(work.doc, book.all, work.id);
   if (!doc) {
-    say(`« ${work.title} » : ouvrage illisible`);
+    say(`« ${nameOf(work)} » : ouvrage illisible`);
     return false;
   }
-  store.open(doc, 0, pdf, { ...store.state.works, ...work.progress });
+  store.open(doc, work.piece, pdf, { ...store.state.works, ...work.progress });
   fitChart();
   say('');
   return true;
 }
 
 const KNOWN = 'déjà dans « Mes ouvrages », repris où il en était';
-/** Ouvre un fichier ; le meme fichier retrouve son ouvrage. Vrai s'il y etait deja. */
+/** Ouvre un fichier ; le meme fichier retrouve son dernier ouvrage. Vrai s'il y etait deja. */
 function openSource(name: string, source: string, opts: OpenOptions = {}, pdf: PdfFile | null = null): boolean {
-  const known = library.get(sourceId(source));
+  const known = library.from(source);
   if (known && openWork(known, pdf)) return true;
   store.open(openDocument(name, source, { phrases: book.all, ...opts }), 0, pdf);
   fitChart();
@@ -227,10 +227,10 @@ let settled: State['works'] | undefined;
 store.subscribe((s, p) => {
   const other = s.doc.id !== p?.doc.id;
   if (other && !s.pdf) void showPdf(s.doc.id);
-  if (!p || (s.doc === p.doc && (s.works === p.works || s.works === settled))) return;
+  if (!p || (s.doc === p.doc && s.piece === p.piece && (s.works === p.works || s.works === settled))) return;
   // Un projet vide n'est range qu'une fois touche
   if (other && s.doc.source === BLANK.source && !library.get(s.doc.id)) return;
-  void library.put(saveWork(s.doc, s.works, Date.now()));
+  void library.put(saveWork(s.doc, s.works, Date.now(), { piece: s.piece, label: library.get(s.doc.id)?.label }));
 });
 library.onnews = (work) => {
   if (work.id !== store.state.doc.id) return;
@@ -265,8 +265,7 @@ const shelf = new LibraryDialog(library, {
     const { edited: _, ...original } = work.doc;
     const doc = openSaved(original, book.all, newId());
     if (!doc) return;
-    const pdf = await library.pdf(work.id);
-    if (pdf) await library.putPdf(doc.id, pdf);
+    await library.copyPdf(work.id, doc.id);
     start(doc);
     shelf.close();
     welcome.close();
@@ -277,6 +276,7 @@ const shelf = new LibraryDialog(library, {
     if (id === store.state.doc.id) start(blank(), settled);
     else store.set({ works: settled });
   },
+  renamed: () => showTitle(store.state),
   import: () => input.click(),
   export: async () => {
     const works: PackedWork[] = [];
@@ -287,7 +287,7 @@ const shelf = new LibraryDialog(library, {
 });
 byId('works').onclick = () => shelf.open();
 
-const resume: Choice[] = last ? [{ id: 'resume', title: 'Reprendre', hint: last.pattern?.title || last.name, run: () => undefined }] : [];
+const resume: Choice[] = last ? [{ id: 'resume', title: 'Reprendre', hint: nameOf(latest), run: () => undefined }] : [];
 const welcome = new Welcome([
   ...resume,
   ...(library.all.length > 1 ? [{ id: 'works', title: 'Mes ouvrages…', hint: `${library.all.length} ouvrages gardés dans ce navigateur`, run: () => shelf.open(), stays: true }] : []),
@@ -324,11 +324,17 @@ const sizes = byId('sizes') as HTMLSelectElement;
 const variants = byId('variants') as HTMLSelectElement;
 const ways = byId('ways');
 const gauge = byId('gauge') as HTMLInputElement;
-/** Relit le meme patron dans une autre taille, un autre fil ou avec un autre echantillon. */
+/** Relit le meme patron dans une autre taille, un autre fil ou avec un autre echantillon ; un ouvrage modifie ou commence reste, a cote. */
 function reread(change: OpenOptions): void {
-  const { doc, piece, pdf } = store.state;
-  store.open(reopen(doc, { phrases: book.all, ...change }), piece, pdf);
-  say('');
+  const { doc, piece, pdf, works } = store.state;
+  const next = reopen(doc, { phrases: book.all, ...change });
+  const apart = parts(works, doc, next);
+  if (apart) {
+    next.id = newId();
+    void library.copyPdf(doc.id, next.id);
+  }
+  store.open(next, piece, pdf);
+  say(apart ? 'Nouvel ouvrage : le précédent reste dans « Mes ouvrages », avec ses modifications et son avancement' : '');
 }
 sizes.onchange = () => reread({ size: Number(sizes.value) });
 variants.onchange = () => reread({ variant: Number(variants.value) });
@@ -367,12 +373,16 @@ function choices(select: HTMLSelectElement, labels: readonly string[], current: 
   if (label) label.hidden = labels.length < 2;
 }
 
+function showTitle({ doc }: State): void {
+  const title = library.get(doc.id)?.label ?? (doc.pattern?.title || doc.name);
+  byId('title').textContent = title;
+  byId('title').title = title;
+  document.title = `${title} — Mailleur ami`;
+}
+
 store.subscribe((s: State, p) => {
   if (s.doc !== p?.doc) {
-    const title = s.doc.pattern?.title || s.doc.name;
-    byId('title').textContent = title;
-    byId('title').title = title;
-    document.title = `${title} — Mailleur ami`;
+    showTitle(s);
     choices(sizes, s.doc.sizes, s.doc.size);
     choices(variants, s.doc.variants, s.doc.variant);
     const fields = (): HTMLElement[] => [...ways.querySelectorAll<HTMLElement>('select, input')];

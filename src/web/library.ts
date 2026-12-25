@@ -66,6 +66,11 @@ export class Library {
     return this.works.get(id);
   }
 
+  /** Ouvrage le plus recent tire de ce fichier. */
+  from(source: string): SavedWork | undefined {
+    return this.all.find((w) => w.doc['source'] === source);
+  }
+
   /** L'ecriture part aussitot : fermer la page juste apres ne la perd pas. */
   async put(work: SavedWork): Promise<boolean> {
     this.works.set(work.id, work);
@@ -88,6 +93,11 @@ export class Library {
     } catch {
       return undefined;
     }
+  }
+
+  async copyPdf(from: string, to: string): Promise<void> {
+    const pdf = await this.pdf(from);
+    if (pdf) await this.putPdf(to, pdf);
   }
 
   async pack(work: SavedWork): Promise<PackedWork> {

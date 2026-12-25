@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addMark, dyeYarn, moveTo, openDocument, openSaved, progressOf, readLibrary, reopen, saveWork, wearAs, withPattern, workKey, worksOf, worksWithout, writeLibrary } from '../src/app/index.ts';
+import { addMark, dyeYarn, moveTo, nameOf, nextCopy, openDocument, openSaved, parts, progressOf, readLibrary, reopen, saveWork, wearAs, withPattern, workKey, worksOf, worksWithout, writeLibrary } from '../src/app/index.ts';
 import type { PatternDocument, SavedWork, Works } from '../src/app/index.ts';
 import { writePattern } from '../src/model/index.ts';
 import { fixtures, text } from './outils.ts';
@@ -47,6 +47,26 @@ test('meme fichier, meme ouvrage ; un ouvrage commence dans l\'application a le 
   const works = moveTo({}, a, 0, 3, 0, 1);
   assert.equal(progressOf(works, b, 0).done, 0, 'deux projets vides ne partagent pas leur avancement');
   assert.equal(reopen(a, { size: 1 }).id, 'un', 'relu dans une autre taille');
+});
+
+test('nom donne, piece montree et exemplaires', () => {
+  const d = open(0, '## Corps\n\nMonter 8 m.\nRangs 1 à 2 : m. end. jusqu\'à la fin.\n\n## Manche\n\nMonter 6 m.\nRangs 1 à 4 : m. end. jusqu\'à la fin.');
+  const works = moveTo(nextCopy(moveTo({}, d, 1, 5, 0, 1), d, 1, 2), d, 1, 3, 0, 3);
+  const w = saveWork(d, works, 4, { piece: 1, label: 'Pull de Zoé' });
+  assert.deepEqual([nameOf(w), w.title, w.piece, w.done, w.rows], ['Pull de Zoé', 'T', 1, 4 + 2, 2 + 2 * 4]);
+  assert.deepEqual(readLibrary(writeLibrary([{ work: w }], []))?.works[0]?.work, w);
+  assert.equal(nameOf(saveWork(d, works, 4)), 'T');
+});
+
+test('autre taille : un autre ouvrage si celui-ci est modifie ou commence', () => {
+  const [s, m] = [open(0), open(1)];
+  assert.ok(s.pattern);
+  const edited = withPattern(s, s.pattern);
+  assert.equal(parts({}, s, m), false, 'rien de fait : la taille change');
+  assert.equal(parts({}, edited, m), true);
+  assert.equal(parts(moveTo({}, s, 0, 2, 0, 1), s, m), true);
+  assert.equal(parts(moveTo(moveTo({}, s, 0, 2, 0, 1), m, 0, 1, 0, 1), s, m), false, 'deja commence dans l\'autre taille, avant les ouvrages');
+  assert.equal(parts(moveTo({}, s, 0, 2, 0, 1), edited, reopen(edited, { rowsPer10: 30 })), false, 'meme taille');
 });
 
 test('avancement par ouvrage : toutes ses tailles, sans les autres', () => {

@@ -10,6 +10,9 @@ Bouton « Suivre » de l'en-tête. L'écran ne garde que le diagramme et le rang
 - **Diagramme** : rangs faits voilés, rang en cours encadré et ramené au milieu, du côté où il commence.
 - **Dans le rang** : toucher une maille du rang en cours marque où l'on en est ; le point suivant est surligné dans les
   instructions, avec la répétition (« 2 › 4 » : 4e reprise dans la 2e répétition). Toucher de nouveau la même maille l'enlève.
+- **Exemplaires** : une pièce à faire deux fois (manche décrite une fois, chaussettes, moufles : `knitting.ts`, comme pour la longueur de fil)
+  dit « Exemplaire 1 sur 2 », et propose le suivant à la fin ; pour une paire, d'abord les autres pièces du même exemplaire. « Pièce à faire … fois »
+  corrige le nombre ; « Revenir », au départ d'un exemplaire, rend le précédent. L'assemblage n'est montré qu'une fois tous les exemplaires faits.
 - **Repères** : un texte à un rang, annoncé dix rangs avant, montré à son rang, puis barré.
 - **Reprendre ailleurs** : « Aller au rang », ou choisir une maille d'un autre rang puis « Reprendre au rang … ».
 - **Patron incomplet** : dit en rouge tant qu'il reste des erreurs ou des passages à traduire ; un rang non compris aussi.
@@ -47,5 +50,5 @@ manche de DK847 et le Scarlet Cardigan.
 
 - Avancement gardé dans un seul navigateur : de l'ordinateur à la tablette, « Tout exporter » puis « Importer… ». Avec un fichier ouvert directement, il
   peut dépendre de l'emplacement du fichier `mailleur_ami.html`.
-- Une pièce à tricoter deux fois (manches) : « Recommencer cette pièce » à la fin, sans compter les exemplaires.
+- Exemplaires : le nombre vient des noms des pièces ; les repères reviennent à chacun.
 - Essayé dans Firefox sans affichage seulement : ni vraie tablette, ni Chrome, ni Safari, ni imprimante.

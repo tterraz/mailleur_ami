@@ -1,7 +1,7 @@
 // Suivi en tricotant : rang en cours en grand, boutons « Rang fait » et « Revenir », reperes. L'avancement est garde
 // avec l'ouvrage (library.ts).
 
-import { addMark, marksOf, progressOf, removeMark, steps } from '../app/index.ts';
+import { addMark, copiesOf, knittingOf, marksOf, progressOf, removeMark, setTimes, steps } from '../app/index.ts';
 import type { Mark, Step, Turn } from '../app/index.ts';
 import { pathKey } from '../model/index.ts';
 import type { Fabric } from '../model/index.ts';
@@ -36,6 +36,7 @@ export class FollowView {
   private readonly back = h('button', { id: 'row-back', textContent: '← Revenir', onclick: () => this.move(-1) });
   private readonly next = h('button', { id: 'row-done', onclick: () => this.move(1) });
   private readonly goto = h('input', { id: 'row-goto', type: 'number', min: '0' });
+  private readonly times = h('input', { id: 'piece-times', type: 'number', min: '1', max: '99' });
   private readonly markRow = h('input', { id: 'mark-row', type: 'number', min: '1' });
   private readonly markText = h('input', { id: 'mark-text', type: 'text', maxLength: 200, placeholder: 'changer d\'aiguille…' });
   private made: { fabric: Fabric; lang: State['lang']; steps: Step[] } | undefined;
@@ -50,11 +51,17 @@ export class FollowView {
       if (this.goto.value !== '' && this.goto.checkValidity()) this.store.go(Number(this.goto.value));
       else this.draw(this.store.state);
     };
+    this.times.onchange = () => {
+      const { works, doc, piece } = store.state;
+      if (this.times.value !== '' && this.times.checkValidity()) store.set({ works: setTimes(works, doc, piece, Math.round(Number(this.times.value)), Date.now()) });
+      else this.draw(store.state);
+    };
     const form = h('form', { id: 'mark-form', onsubmit: (e) => this.addMark(e) }, h('label', {}, 'Repère au rang ', this.markRow), this.markText,
       h('button', { textContent: 'Ajouter' }));
     host.append(this.now, h('div', { className: 'big' }, this.back, this.next), this.after,
       h('h2', { textContent: 'Repères' }), this.marks, form,
       h('label', { className: 'goto' }, 'Aller au rang ', this.goto),
+      h('label', { className: 'goto', title: 'Exemplaires de cette pièce : deux manches, deux chaussettes…' }, 'Pièce à faire ', this.times, ' fois'),
       h('button', { id: 'follow-text', className: 'tool', textContent: 'Voir le patron écrit', onclick: (e) => {
         const shown = document.body.classList.toggle('with-text');
         (e.currentTarget as HTMLElement).textContent = shown ? 'Cacher le patron écrit' : 'Voir le patron écrit';
@@ -108,17 +115,20 @@ export class FollowView {
   private draw(s: State): void {
     const list = this.steps(s);
     const f = currentFabric(s);
-    const { done, within, rows } = progressOf(s.works, s.doc, s.piece);
+    const { done, within, rows, before = 0 } = progressOf(s.works, s.doc, s.piece);
+    const { times } = copiesOf(s.works, s.doc, s.piece);
     const step = list[done];
     const word = f?.construction === 'round' ? 'Tour' : 'Rang';
     const total = list.length - 1;
-    this.back.disabled = done === 0 && within === 0;
+    this.back.disabled = done === 0 && within === 0 && before === 0;
+    this.times.value = String(Math.max(1, times));
     this.next.disabled = !step;
     this.next.textContent = step?.row === 0 ? '✓ Départ fait' : `✓ ${word} fait`;
     this.goto.max = this.markRow.max = String(Math.max(0, total));
     this.goto.value = step ? String(step.row) : '';
     if (document.activeElement !== this.markRow) this.markRow.value = String(Math.min(total, Math.max(1, step?.row ?? total)));
     const cards: HTMLElement[] = [];
+    if (step && (times > 1 || before > 0)) cards.push(h('p', { className: 'copy', textContent: `Exemplaire ${before + 1} sur ${Math.max(times, before + 1)}` }));
     if (f && rows !== f.rows.length) {
       cards.push(h('p', { className: 'card warn', textContent: `Cette pièce avait ${plural(rows, 'rang')} quand l'avancement a été noté, elle en a ${f.rows.length} : vérifier le rang.` }));
     }
@@ -165,10 +175,14 @@ export class FollowView {
   /** Piece finie : la suivante, ou les coutures quand toutes le sont. */
   private finished(s: State, word: string, total: number): HTMLElement[] {
     const { doc, works } = s;
-    const left = doc.fabrics.map((f, i) => ({ i, f })).filter(({ i, f }) => progressOf(works, doc, i).done <= f.rows.length);
+    const { times, made } = copiesOf(works, doc, s.piece);
+    // Une paire se fait l'une apres l'autre, piece par piece ; deux manches, de suite
+    const order = (i: number): number => (knittingOf(doc).pair ? copiesOf(works, doc, i).made : i === s.piece ? 0 : 1);
+    const left = doc.fabrics.map((f, i) => ({ i, f })).filter(({ i }) => copiesOf(works, doc, i).made < copiesOf(works, doc, i).times)
+      .sort((a, b) => order(a.i) - order(b.i));
     const joins = left.length > 0 || !doc.pattern ? [] : writeLines(doc.pattern, s.lang).filter((l) => l[0]?.path?.[0] === 'joins');
-    return [h('p', { className: 'where' }, h('strong', { textContent: 'Pièce finie' }), h('span', { textContent: `${total} ${word.toLowerCase()}${total > 1 ? 's' : ''}` })),
-      ...left.map(({ i, f }) => h('button', { className: 'tool', textContent: `Passer à : ${f.piece || `pièce ${i + 1}`}`, onclick: () => this.store.set({ piece: i }) })),
+    return [h('p', { className: 'where' }, h('strong', { textContent: times > 1 ? `Exemplaire ${made} sur ${Math.max(times, made)} fini` : 'Pièce finie' }), h('span', { textContent: `${total} ${word.toLowerCase()}${total > 1 ? 's' : ''}` })),
+      ...left.map(({ i, f }) => (i === s.piece ? h('button', { id: 'copy-next', className: 'tool', textContent: `Commencer l'exemplaire ${made + 1}`, onclick: () => this.store.again() }) : h('button', { className: 'tool', textContent: `Passer à : ${f.piece || `pièce ${i + 1}`}`, onclick: () => this.store.set({ piece: i }) }))),
       ...(joins.length === 0 ? [] : [h('p', { className: 'turn', textContent: 'Assemblage' }), ...joins.map((l) => this.line(l))]),
       h('button', { className: 'tool', textContent: 'Recommencer cette pièce', onclick: () => this.store.go(0) })];
   }

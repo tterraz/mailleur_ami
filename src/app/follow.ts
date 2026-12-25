@@ -6,6 +6,8 @@ import type { Fabric, Path, Pattern, RowBlock, Side } from '../model/index.ts';
 import { rowSegments, startLines } from '../text/index.ts';
 import type { Lang, Segment } from '../text/index.ts';
 import type { PatternDocument } from './document.ts';
+import { knitting } from './knitting.ts';
+import type { Knitting } from './knitting.ts';
 
 /** Passage d'une repetition de rangs : « 2e fois sur 6, rang 3 sur 4 ». */
 export interface Turn {
@@ -81,6 +83,10 @@ export interface PieceProgress {
   within: number;
   /** Rangs de la piece quand l'avancement a ete note : s'il change, le patron n'est plus lu pareil. */
   rows: number;
+  /** Exemplaires finis avant celui en cours ; absent : aucun. */
+  before?: number;
+  /** Exemplaires a faire, si l'utilisateur corrige le nombre devine. */
+  times?: number;
 }
 
 /** Avancement d'un ouvrage : un patron dans une taille et une grosseur de fil. */
@@ -109,6 +115,25 @@ export function progressOf(works: Works, doc: PatternDocument, piece: number): P
   return p.done > top ? { ...p, done: top, within: 0 } : p;
 }
 
+const known = new WeakMap<readonly Fabric[], Knitting>();
+export function knittingOf(doc: PatternDocument): Knitting {
+  let k = known.get(doc.fabrics);
+  if (!k) known.set(doc.fabrics, (k = doc.pattern ? knitting(doc.pattern, doc.fabrics) : { times: [], pair: false, sleeves: false, ways: false }));
+  return k;
+}
+
+/** Exemplaires d'une piece : a faire (0 : autre facon de faire le meme ouvrage), et finis. */
+export function copiesOf(works: Works, doc: PatternDocument, piece: number): { times: number; made: number } {
+  const p = progressOf(works, doc, piece);
+  return { times: p.times ?? knittingOf(doc).times[piece] ?? 1, made: (p.before ?? 0) + (p.done > (doc.fabrics[piece]?.rows.length ?? 0) ? 1 : 0) };
+}
+
+/** L'ouvrage est commence dans cette taille : un rang, un point ou un repere. */
+export function started(works: Works, doc: PatternDocument): boolean {
+  const w = works[workKey(doc)];
+  return w !== undefined && (w.marks.length > 0 || Object.values(w.pieces).some((p) => p.done > 0 || p.within > 0 || (p.before ?? 0) > 0));
+}
+
 export function marksOf(works: Works, doc: PatternDocument, piece: number): Mark[] {
   return (works[workKey(doc)]?.marks ?? []).filter((m) => m.piece === piece).sort((a, b) => a.row - b.row);
 }
@@ -129,11 +154,26 @@ export function worksWithout(works: Works, id: string): Works {
   return Object.fromEntries(Object.entries(works).filter(([key]) => !key.startsWith(`${id}-`)));
 }
 
-/** Place le suivi d'une piece apres `done` etapes, et `within` points du rang suivant. */
+function changePiece(works: Works, doc: PatternDocument, piece: number, when: number, p: Partial<PieceProgress>): Works {
+  return change(works, doc, when, (old) => ({ pieces: { ...old.pieces, [piece]: { ...(old.pieces[piece] ?? fresh(doc, piece)), ...p } } }));
+}
+
+/** Place le suivi d'une piece apres `done` etapes, et `within` points du rang suivant ; avant le depart, l'exemplaire precedent est rendu, fini. */
 export function moveTo(works: Works, doc: PatternDocument, piece: number, done: number, within: number, when: number): Works {
   const rows = doc.fabrics[piece]?.rows.length ?? 0;
-  const p = { done: Math.min(rows + 1, Math.max(0, done)), within: Math.max(0, within), rows };
-  return change(works, doc, when, (old) => ({ pieces: { ...old.pieces, [piece]: p } }));
+  const { before = 0 } = progressOf(works, doc, piece);
+  if (done < 0 && before > 0) return changePiece(works, doc, piece, when, { done: rows + 1, within: 0, rows, before: before - 1 });
+  return changePiece(works, doc, piece, when, { done: Math.min(rows + 1, Math.max(0, done)), within: Math.max(0, within), rows });
+}
+
+/** Commence l'exemplaire suivant d'une piece finie. */
+export function nextCopy(works: Works, doc: PatternDocument, piece: number, when: number): Works {
+  return changePiece(works, doc, piece, when, { ...fresh(doc, piece), before: copiesOf(works, doc, piece).made });
+}
+
+/** Nombre d'exemplaires a faire, donne par l'utilisateur. */
+export function setTimes(works: Works, doc: PatternDocument, piece: number, times: number, when: number): Works {
+  return changePiece(works, doc, piece, when, { times });
 }
 
 export function addMark(works: Works, doc: PatternDocument, mark: Mark, when: number): Works {
@@ -181,7 +221,8 @@ export function readWorks(text: string): Works {
     if (typeof v !== 'object' || v === null) return {};
     const count = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
     return Object.fromEntries(Object.entries(v as Record<string, Progress>).filter(([, p]) => typeof p?.name === 'string' && typeof p.when === 'number'
-      && typeof p.pieces === 'object' && p.pieces !== null && Object.values(p.pieces).every((x) => count(x?.done) && count(x.within) && count(x.rows))
+      && typeof p.pieces === 'object' && p.pieces !== null && Object.values(p.pieces).every((x) => count(x?.done) && count(x.within) && count(x.rows)
+        && count(x.before ?? 0) && count(x.times ?? 0))
       && Array.isArray(p.marks) && p.marks.every((m) => count(m?.piece) && count(m.row) && typeof m.text === 'string')));
   } catch {
     return {};

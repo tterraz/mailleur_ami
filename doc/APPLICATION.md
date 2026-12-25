@@ -49,15 +49,19 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
 
 - **Rangés tout seuls**, à chaque changement, dans le navigateur (IndexedDB `mailleur-ami` : `ouvrages`, et `pdf` à part, pour qu'un rang
   fait ne récrive pas le PDF). Aucune limite de nombre, sinon la place que donne le navigateur. Un projet vide n'est rangé qu'une fois touché.
-- **Même fichier, même ouvrage** : l'identifiant d'un ouvrage est l'empreinte du texte de son fichier (`sourceId`). Rouvrir le fichier rend
-  donc l'ouvrage où il en était, modifications comprises, et c'est dit en bas de la page. « Nouveau… » et « Projet vide » ont un identifiant tiré au sort.
+- **Même fichier, même ouvrage** : rouvrir un fichier rend le dernier ouvrage qui en vient, où il en était, modifications comprises, et
+  c'est dit en bas de la page. Identifiant : empreinte du fichier (`sourceId`) pour le premier ouvrage qui en vient, tiré au sort pour les autres.
+- **Autre taille, autre ouvrage** (`parts`) : changer la taille, la grosseur de fil ou la façon de faire d'un ouvrage modifié ou commencé en
+  crée un nouveau, sans ses modifications ni son avancement ; le premier reste tel quel. Un ouvrage où rien n'est fait change simplement de taille.
+- **Nom** (✎) : montré dans la liste, l'en-tête et l'accueil ; vide, celui du patron revient. Le patron et ses exports gardent leur titre.
+- Un ouvrage se rouvre sur la pièce montrée en dernier.
 - **Recommencer à neuf** : un autre exemplaire du patron d'origine, sans modifications ni avancement (deuxième tricot, ou retour au
   fichier) ; le premier reste. **Supprimer** : « Rétablir » le rend tant que la fenêtre est ouverte.
 - **Tout exporter, Importer…** : un seul fichier JSON (ouvrages, PDF, traductions ; pas les motifs, `doc/MOTIFS.md`), à ouvrir sur un autre
   appareil. Du même ouvrage des deux côtés, l'état le plus récent reste entier : pas de fusion.
 - **Stockage plein ou refusé** : dit en bas de la page tant que cela dure, et dans la fenêtre ; les ouvrages restent en mémoire, à exporter.
 - **Deux onglets** : chacun son ouvrage, sans gêne. Le même dans les deux : l'avancement suit, mais des modifications du patron, la dernière gagne.
-- Changer de taille relit la source : les modifications n'y sont plus (« Annuler » les rend, tant que la page est ouverte).
+- Changer l'échantillon, une longueur ou une traduction relit la source : les modifications n'y sont plus (« Annuler » les rend, tant que la page est ouverte).
 - Versions d'avant le 2026-12-25 : le dernier patron est repris ; l'avancement des autres attend que leur fichier soit rouvert (`legacy.ts`).
 
 Code : `src/app/library.ts` (ce qu'on retient, fichier), `src/web/library.ts` (stockage), `library_dialog.ts` (fenêtre), « Mes ouvrages » de

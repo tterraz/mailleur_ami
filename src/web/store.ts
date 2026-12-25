@@ -1,7 +1,7 @@
 // Etat de l'application et abonnement des vues. Toute vue lit l'etat et le change par `set` ; aucune ne parle a une
 // autre.
 
-import { EMPTY, carry, moveTo } from '../app/index.ts';
+import { EMPTY, carry, moveTo, nextCopy } from '../app/index.ts';
 import type { PatternDocument, Selection, Wear, Works } from '../app/index.ts';
 import type { Chart } from '../chart/index.ts';
 import type { Fabric, Pattern, Piece } from '../model/index.ts';
@@ -86,6 +86,12 @@ export class Store {
   go(done: number, within = 0): void {
     const { works, doc, piece } = this.state;
     this.set({ works: moveTo(works, doc, piece, done, within, Date.now()), selection: EMPTY, origin: 'panel' });
+  }
+
+  /** La piece montree est finie : au suivant de ses exemplaires. */
+  again(): void {
+    const { works, doc, piece } = this.state;
+    this.set({ works: nextCopy(works, doc, piece, Date.now()), selection: EMPTY, origin: 'panel' });
   }
 
   /** Avancement quand le patron montre devient `doc`. */

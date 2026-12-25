@@ -1,5 +1,6 @@
 // « Mes ouvrages » : liste des ouvrages gardes dans le navigateur, a rouvrir, recommencer, supprimer ou emporter.
 
+import { nameOf } from '../app/index.ts';
 import type { PackedWork, SavedWork } from '../app/index.ts';
 import { byId, h } from './dom.ts';
 import type { Library } from './library.ts';
@@ -9,6 +10,7 @@ export interface LibraryActions {
   /** Meme patron d'origine, sans modifications ni avancement. */
   again(work: SavedWork): void;
   removed(work: SavedWork): void;
+  renamed(): void;
   import(): void;
   export(): Promise<void>;
   /** Ouvrage montre dans la page. */
@@ -28,6 +30,8 @@ export class LibraryDialog {
   private readonly actions: LibraryActions;
   private removed: PackedWork | undefined;
   private message = '';
+  /** Ouvrage dont le nom est en cours de changement. */
+  private naming: string | undefined;
 
   constructor(library: Library, actions: LibraryActions) {
     this.library = library;
@@ -40,7 +44,7 @@ export class LibraryDialog {
       this.tell('');
     };
     byId('library-restore').onclick = () => void this.restore();
-    this.dialog.onclose = () => { this.removed = undefined; };
+    this.dialog.onclose = () => { this.removed = this.naming = undefined; };
   }
 
   open(message = ''): void {
@@ -60,7 +64,7 @@ export class LibraryDialog {
   private async remove(work: SavedWork): Promise<void> {
     this.removed = await this.library.remove(work);
     this.actions.removed(work);
-    this.tell(`« ${work.title} » supprimé.`);
+    this.tell(`« ${nameOf(work)} » supprimé.`);
   }
 
   private async restore(): Promise<void> {
@@ -69,6 +73,16 @@ export class LibraryDialog {
     this.removed = undefined;
     await this.library.unpack(removed);
     this.tell('');
+  }
+
+  /** Un nom vide rend celui du patron. */
+  private async rename(work: SavedWork, name: string): Promise<void> {
+    this.naming = undefined;
+    // L'ouvrage a pu avancer dans un autre onglet ; la date bouge a peine : l'ordre reste, et l'import voit le changement
+    const { label: _, ...rest } = this.library.get(work.id) ?? work;
+    await this.library.put({ ...rest, when: rest.when + 1, ...(name === '' || name === work.title ? {} : { label: name }) });
+    this.actions.renamed();
+    this.show();
   }
 
   private show(): void {
@@ -82,10 +96,23 @@ export class LibraryDialog {
   }
 
   private row(work: SavedWork): HTMLElement {
+    if (work.id === this.naming) {
+      const name = h('input', { value: nameOf(work), maxLength: 100, ariaLabel: 'Nom de l\'ouvrage' });
+      const form = h('form', { className: 'work', onsubmit: (e) => {
+        e.preventDefault();
+        void this.rename(work, name.value.trim());
+      } }, name, h('button', { className: 'tool', textContent: 'Renommer' }));
+      queueMicrotask(() => name.select());
+      return form;
+    }
     const current = work.id === this.actions.current();
     return h('div', { className: `work${current ? ' on' : ''}` },
-      h('button', { className: 'work-open', onclick: () => this.actions.open(work) }, h('b', { textContent: work.title }),
+      h('button', { className: 'work-open', onclick: () => this.actions.open(work) }, h('b', { textContent: nameOf(work) }),
         h('span', { textContent: `${current ? 'ouvert · ' : ''}${facts(work)}` })),
+      h('button', { className: 'tool', textContent: '✎', title: 'Renommer', ariaLabel: 'Renommer', onclick: () => {
+        this.naming = work.id;
+        this.show();
+      } }),
       h('button', { className: 'tool', textContent: 'Recommencer à neuf', title: 'Un autre exemplaire du patron d\'origine, sans les modifications ni l\'avancement ; celui-ci reste',
         onclick: () => this.actions.again(work) }),
       h('button', { className: 'tool', textContent: 'Supprimer', onclick: () => void this.remove(work) }));

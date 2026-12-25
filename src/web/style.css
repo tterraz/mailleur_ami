@@ -119,6 +119,7 @@ dialog fieldset[hidden], dialog label[hidden] { display: none; }
 .work { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
 .work-open { flex: 1 1 260px; display: grid; gap: 3px; padding: 8px 12px; text-align: left; white-space: normal; }
 .work-open span { font-size: 13px; opacity: 0.75; }
+.work input { flex: 1 1 200px; font-weight: 600; }
 .work.on .work-open { outline: 2px solid var(--pick); }
 #library-close { margin-left: auto; }
 #create { max-height: 92dvh; overflow: auto; }
@@ -220,6 +221,7 @@ dialog button { border: 1px solid var(--line); border-radius: 4px; background: #
 .where strong { font-size: 30px; color: var(--ink); }
 .side { margin-left: auto; font-weight: 600; color: var(--ink); }
 .turn { font-weight: 600; color: #8a5a2b; }
+.copy { font-weight: 600; }
 .instructions { font-size: 21px; line-height: 1.45; overflow-wrap: anywhere; }
 .instructions .here { background: #bcd7f2; border-radius: 3px; }
 .count { font-weight: 600; }
