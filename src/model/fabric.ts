@@ -74,6 +74,8 @@ export interface RowRecord {
 export interface Fabric {
   piece: string;
   construction: Piece['construction'];
+  /** Couleurs en intarsia. */
+  intarsia?: true;
   loops: Loop[];
   nodes: StitchNode[];
   castOn: readonly number[];
@@ -146,7 +148,7 @@ class Knitter {
     this.piece = piece;
     this.fabric = {
       piece: piece.name, construction: piece.construction, loops: [], nodes: [], castOn: [], start: [], beside: [], rows: [],
-      live: [], markers: [], complete: true, diagnostics: [],
+      live: [], markers: [], complete: true, diagnostics: [], ...(piece.intarsia ? { intarsia: true } : {}),
     };
   }
 

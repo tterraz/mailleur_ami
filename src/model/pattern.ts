@@ -43,6 +43,8 @@ export interface Piece {
   cord?: boolean;
   /** Tricot en rond coupe au debut du tour (steek) : il a alors deux bords. */
   cut?: boolean;
+  /** Couleurs en intarsia : une pelote par plage, pas de fil derriere. Sans ce mot, jacquard a fils flottants. */
+  intarsia?: boolean;
   /** A plat : cote du premier rang apres le montage (endroit par defaut). */
   firstSide?: Side;
   yarn?: string;

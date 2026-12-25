@@ -10,6 +10,7 @@ import type { Segment } from '../text/index.ts';
 import { h } from './dom.ts';
 import { currentFabric } from './store.ts';
 import type { State, Store } from './store.ts';
+import { bobbinsOfRow } from './yarn_text.ts';
 
 const FOLLOWING = 'mailleur-ami.en-suivi';
 /** Reperes annonces a l'avance, en rangs. */
@@ -153,6 +154,7 @@ export class FollowView {
         h('span', { className: 'side', textContent: side })),
       ...step.turns.filter((t) => t.times > 1).map((t) => h('p', { className: 'turn', textContent: this.turn(t, word) })),
       ...marksOf(s.works, s.doc, s.piece).filter((m) => m.row === step.row).map((m) => h('p', { className: 'card remind', textContent: m.text })),
+      ...this.strands(s, f, step),
       ...(step.note === undefined ? [] : [h('p', { className: 'card pick', textContent: step.note })]),
       ...(step.lines.some((l) => l.length > 0) ? step.lines.map((l) => this.line(l, here))
         : [h('p', { className: 'card bad', textContent: 'Instructions non comprises : les lire dans le patron d\'origine.' })]),
@@ -161,6 +163,13 @@ export class FollowView {
         + `${inner.length > 0 ? `, répétition ${inner.map((t) => t + 1).join(' › ')}` : ''}` })]),
       h('progress', { max: Math.max(1, all), value: made, title: `${Math.floor((100 * made) / Math.max(1, all))} % des points de la pièce` }),
     ];
+  }
+
+  /** Pelotes du rang, en intarsia. */
+  private strands({ doc: { pattern } }: State, f: Fabric, step: Step): HTMLElement[] {
+    const row = f.rows[step.row - 1];
+    const textContent = row && pattern && bobbinsOfRow(f, row, pattern);
+    return textContent ? [h('p', { className: 'card pick', textContent })] : [];
   }
 
   private turn(t: Turn, word: string): string {

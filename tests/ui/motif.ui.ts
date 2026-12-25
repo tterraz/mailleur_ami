@@ -230,3 +230,26 @@ test('un seul motif exporte : fichier a son nom, qui se relit', async () => {
   assert.equal(await count('#motif-list button'), before);
   assert.equal(await text('#motif-list button.on'), 'Damier');
 });
+
+test('intarsia : pelotes annoncees a la pose, dans le volet du fil et dans le suivi', async () => {
+  await click('#motif-list button', 'Cadre');
+  await set('#place-form [name=piece]', '1');
+  await set('#place-form [name=layout]', 'all');
+  await set('#place-form [name=technique]', 'intarsia');
+  await wait(300);
+  assert.match(await text('#place-notes'), /Intarsia : jusqu'à \d+ pelotes à la fois/);
+  assert.doesNotMatch(await text('#motif-floats'), /Fil flottant/);
+  await capture('motif_intarsia');
+  const first = String(await page.eval('document.querySelector("#place-form [name=first]").value'));
+  await click('#place-ok');
+  assert.match(await text('#yarn-need'), /Intarsia, Devant : \d+ pelotes? de /);
+  await click('#jacquard');
+  assert.equal(await page.eval('document.querySelector("#place-form [name=technique]").value'), 'intarsia');
+  await click('#motif-close');
+  await click('#follow-toggle');
+  await set('#row-goto', first);
+  await wait(100);
+  assert.match(await text('#follow'), /\d+ pelotes, dans l'ordre : /);
+  await capture('suivi_intarsia');
+  await click('#follow-toggle');
+});

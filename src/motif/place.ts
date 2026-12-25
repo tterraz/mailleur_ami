@@ -2,7 +2,7 @@
 
 import type { Cell, Chart } from '../chart/index.ts';
 import { EditRefused, MAIN_YARN, addYarn, dyeYarns, isPaintable, paintStitches } from '../edit/index.ts';
-import { stitch } from '../model/index.ts';
+import { bobbins, stitch, strands } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
 import { colorAt } from './motif.ts';
 import type { Motif } from './motif.ts';
@@ -196,9 +196,32 @@ export interface PiecePlan {
   plan: Plan;
 }
 
+/** Piece dont toutes les couleurs se tricotent en intarsia, ou en jacquard. */
+function technique(p: Pattern, piece: number, intarsia: boolean): Pattern {
+  if ((p.pieces[piece]?.intarsia ?? false) === intarsia) return p;
+  return { ...p, pieces: p.pieces.map((x, i) => {
+    if (i !== piece) return x;
+    const { intarsia: _, ...rest } = x;
+    return intarsia ? { ...rest, intarsia } : rest;
+  }) };
+}
+
+/** Ce qu'une pose en intarsia demande : les pelotes du rang qui en a le plus, et ce qu'elle a de malcommode en rond. */
+export function intarsiaNotes(charts: readonly Chart[], plans: readonly PiecePlan[]): string[] {
+  const used = plans.filter(({ plan }) => plan.colors.size > 0);
+  const each = used.map(({ piece, plan }) => {
+    const rows = (charts[piece] as Chart).rows;
+    const { most, row } = bobbins(rows.map((r) => strands(r.cells.flatMap((c) => (c.kind === 'stitch' && c.part === 0 ? [plan.colors.get(c.node) ?? 0] : [])))));
+    return { most, number: rows[row]?.number ?? 0 };
+  });
+  const top = each.reduce((a, b) => (b.most > a.most ? b : a), { most: 0, number: 0 });
+  return [...(top.most > 1 ? [`Intarsia : jusqu'à ${top.most} pelotes à la fois (rang ${top.number}).`] : []),
+    ...(used.some(({ piece }) => charts[piece]?.construction === 'round') ? ['En rond, chaque fil reste au bout de sa plage, loin du début du tour suivant : l\'intarsia se tricote à plat.'] : [])];
+}
+
 /** Pose le motif sur plusieurs pieces ; celles ou il n'a rien a colorer sont laissees. */
-export function placeAll(p: Pattern, fabrics: readonly Fabric[], m: Motif, plans: readonly PiecePlan[]): Pattern {
+export function placeAll(p: Pattern, fabrics: readonly Fabric[], m: Motif, plans: readonly PiecePlan[], intarsia = false): Pattern {
   const useful = plans.filter(({ plan }) => [...plan.colors.values()].some((c) => c !== 0));
   if (useful.length === 0) throw new EditRefused(plans[0]?.plan.warnings[0] ?? 'Le motif est vide : rien à poser.');
-  return useful.reduce((q, { piece, plan }) => placeMotif(q, fabrics[piece] as Fabric, piece, m, plan), p);
+  return useful.reduce((q, { piece, plan }) => technique(placeMotif(q, fabrics[piece] as Fabric, piece, m, plan), piece, intarsia), p);
 }

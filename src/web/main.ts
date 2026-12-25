@@ -98,7 +98,7 @@ store.subscribe((s) => {
   byId('views').classList.toggle('choosing', s.choosing);
 });
 const editor = new Editor(store, say);
-const motifs = new MotifDialog(store, (plans, m, notes) => editor.place(plans, m, notes));
+const motifs = new MotifDialog(store, (plans, m, notes, intarsia) => editor.place(plans, m, notes, intarsia));
 byId('jacquard').onclick = () => motifs.open();
 const sheet = new SheetDialog(store, say);
 new ToolsView(store, editor, byId('tools'), { host: byId('jacquard-tools'), open: () => motifs.open(), take: () => {

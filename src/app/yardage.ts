@@ -1,7 +1,7 @@
 // Longueur de fil d'un ouvrage : estimation d'apres le nombre de mailles et l'echantillon.
 
 import { MAIN_YARN } from '../edit/index.ts';
-import { rowsPer10, stitchesPer10 } from '../model/index.ts';
+import { PASSED, rowsPer10, stitchesPer10 } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
 import { rowStretch } from '../render/index.ts';
 
@@ -31,10 +31,11 @@ export function stitchesByYarn(fabrics: readonly Fabric[], times?: readonly numb
   return out;
 }
 
-/** Mailles derriere lesquelles passe chaque fil, dans les rangs a plusieurs couleurs ; `most` : fil coupe au-dela. */
+/** Mailles derriere lesquelles passe chaque fil, dans les rangs a plusieurs couleurs ; `most` : fil coupe au-dela (jacquard). */
 export function floatsByYarn(fabrics: readonly Fabric[], most: number, times?: readonly number[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const [at, f] of fabrics.entries()) {
+    const limit = f.intarsia ? PASSED : most;
     for (const r of f.rows) {
       const seen = new Map<string, number>(); // derniere maille de chaque fil
       r.nodes.forEach((id, i) => {
@@ -43,7 +44,7 @@ export function floatsByYarn(fabrics: readonly Fabric[], most: number, times?: r
         if (!n || !loop || loop.kind === 'slip' || FREE.has(n.st)) return;
         const yarn = loop.yarn ?? MAIN_YARN;
         const passed = i - (seen.get(yarn) ?? i) - 1;
-        if (passed > 0 && passed <= most) out.set(yarn, (out.get(yarn) ?? 0) + passed * (times?.[at] ?? 1));
+        if (passed > 0 && passed <= limit) out.set(yarn, (out.get(yarn) ?? 0) + passed * (times?.[at] ?? 1));
         seen.set(yarn, i);
       });
     }

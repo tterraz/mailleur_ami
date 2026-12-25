@@ -46,7 +46,8 @@ Un patron est un fichier JSON :
 - **Pièce** : `construction` `flat` (à plat) ou `round` (en rond), `castOn` (nombre de mailles montées, fil,
   `method` : méthode en texte libre, sans effet sur les comptes) ou `start` (départ sur des mailles d'une autre pièce,
   `doc/ASSEMBLAGE.md`, comme `cut` et les assemblages `joins`), `beside` (mailles d'un bord tricotées une à une avec
-  la pièce) et `cord` (i-cord : en rond, mais avec deux bords), voir `doc/ASSEMBLAGE.md`,
+  la pièce) et `cord` (i-cord : en rond, mais avec deux bords), voir `doc/ASSEMBLAGE.md`, `intarsia` (couleurs en
+  intarsia plutôt qu'en jacquard, « Couleurs en intarsia. » dans le texte ; `src/model/intarsia.ts`),
   `firstSide` (à plat : côté du premier rang, endroit par défaut), `yarn` (fil par défaut), `rows`.
 - **Rang** `{"row": [...]}` : `side` annoncé (`RS` endroit, `WS` envers ; comparé au calcul), `turn` (rang
   raccourci : on tourne avant la fin), `count` (mailles annoncées en fin de rang ; comparées au calcul),

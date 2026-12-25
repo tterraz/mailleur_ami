@@ -90,6 +90,20 @@ Dans toutes les poses :
   le fond du motif pour fil principal.
 - Une pose est une seule étape à annuler.
 
+### Jacquard ou intarsia
+
+« Technique » se choisit à la pose et vaut pour **toutes les couleurs de la pièce** (`Piece.intarsia`) : poser un second motif en
+jacquard remet la pièce en jacquard. Les mailles et le diagramme sont les mêmes ; en intarsia (`src/model/intarsia.ts`) :
+
+- chaque plage de couleur a sa pelote ; un fil ne passe derrière les autres que sur 3 mailles au plus (`PASSED`), au-delà c'est
+  une autre pelote ;
+- la pose dit le plus grand nombre de pelotes à la fois et le rang où il est atteint, et signale une pièce en rond ;
+- le volet « Fil » donne les pelotes à préparer par couleur (le plus qu'un rang en demande), et ne compte pas de fil tendu derrière ;
+- le suivi donne les pelotes du rang, dans l'ordre où on les prend, et rappelle de croiser les fils ;
+- les fils flottants et les rangs à plus de deux couleurs ne sont plus signalés dans la fenêtre.
+
+Non fait : la longueur de chaque pelote, l'intarsia en rond, la reconnaissance de l'intarsia dans un patron lu.
+
 ### Raccord en largeur des manches cousues
 
 Code : `src/motif/seams.ts` (`jumpAcross`), choix dans `planGarment`. Une seule chose est libre, la colonne où commence le motif de la

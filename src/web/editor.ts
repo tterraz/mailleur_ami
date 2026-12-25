@@ -95,12 +95,12 @@ export class Editor {
   }
 
   /** Pose un motif sur une piece, qui est alors montree, ou sur plusieurs ; rend la raison d'un refus. */
-  place(plans: readonly PiecePlan[], m: Motif, notes: readonly string[]): string | undefined {
+  place(plans: readonly PiecePlan[], m: Motif, notes: readonly string[], intarsia: boolean): string | undefined {
     const { doc } = this.store.state;
     if (!doc.pattern) return 'Aucun patron ouvert.';
     try {
       // Les points ne changent pas : rien a refuser, et la selection tombe
-      const r = applyEdit(doc.pattern, doc.fabrics, plans[0]?.piece ?? 0, new Set(), (p) => placeAll(p, doc.fabrics, m, plans), ROWS);
+      const r = applyEdit(doc.pattern, doc.fabrics, plans[0]?.piece ?? 0, new Set(), (p) => placeAll(p, doc.fabrics, m, plans, intarsia), ROWS);
       const only = plans.length === 1 ? plans[0]?.piece : undefined;
       if (only !== undefined && only !== this.store.state.piece) this.store.set({ piece: only, selection: { nodes: new Set() } });
       this.store.commit(withPattern(doc, r.pattern, r), new Set());
