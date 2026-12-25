@@ -415,6 +415,31 @@ test('talon rapporte : le fil de recuperation retire ouvre le talon, sous la che
   close(mean(own(heel))[0], mean(own(sock))[0], 3, 'talon de cote');
 });
 
+test('chaussette depuis la pointe, talon a rabat : le talon sous le pied, son rabat jusqu\'a la jambe', () => {
+  const k = { row: [{ st: 'k', until: 0 }] };
+  const wider = { row: [{ st: 'k', n: 13 }, { st: 'm1l' }, { st: 'k', until: 1 }, { st: 'm1r' }, { st: 'k' }] };
+  // Chaque rang du rabat prend une maille du gousset
+  const back = { row: [{ st: 'sl' }, { st: 'p', n: 10 }, { st: 'p2tog' }], turn: true };
+  const p = { ...bonnet, title: 'Chaussette', notes: '', joins: [], pieces: [
+    { name: 'Pied', construction: 'round', castOn: { n: 24 }, rows: [{ repeat: [k], times: 24 }, { repeat: [wider, k], times: 6 }] },
+    { name: 'Talon', construction: 'flat', start: [{ take: 'needle', of: 'Pied', n: 24, after: 12 }], rows: [
+      { row: [{ st: 'k', n: 17 }, { st: 'ssk' }], turn: true }, back, { repeat: [{ row: [{ st: 'sl' }, { st: 'k', n: 10 }, { st: 'ssk' }], turn: true }, back], times: 5 }, k] },
+    { name: 'Jambe', construction: 'round', start: [{ take: 'needle', of: 'Pied', n: 12 }, { take: 'needle', of: 'Talon', n: 12 }], rows: [{ repeat: [k], times: 20 }, { row: [{ st: 'bo', until: 0 }] }] },
+  ] } as unknown as Pattern;
+  const { fabrics, volume } = solid(p, 'foot');
+  const meshes = fabrics.map((f) => buildMesh(f, f.construction === 'round'));
+  const first = meshes.map((_, i) => meshes.slice(0, i).reduce((n, m) => n + m.points.length, 0));
+  const heights = (i: number): number[] => meshes[i]!.points.map((_, q) => place(volume, first[i]! + q)[1]);
+  const [foot, heel, leg] = [0, 1, 2].map(heights) as [number[], number[], number[]];
+  const low = (ys: number[]): number => Math.min(...ys);
+  close(low(heel), low(foot), 4, 'talon perche');
+  close(Math.max(...heel), low(leg), 2, 'rabat plus haut que la jambe');
+  meshes.forEach((m, i) => {
+    const gaps = m.links.map(({ a, b, dx, dy }) => far(place(volume, first[i]! + a), place(volume, first[i]! + b)) - Math.hypot(dx, dy));
+    assert.ok(Math.max(...gaps) < 1, `${fabrics[i]!.piece} : maille etiree de ${Math.max(...gaps)}`);
+  });
+});
+
 test('haut commence a plat puis ferme en rond : manches de part et d\'autre, col au-dessus', () => {
   const k = { row: [{ st: 'k', until: 0 }] };
   const more = (times: number): object => ({ row: [{ rep: [{ st: 'k', n: 4 }, { st: 'm1l' }], times }, { st: 'k', until: 0 }] });

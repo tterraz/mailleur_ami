@@ -668,13 +668,14 @@ class Fitting {
     for (let i = part.offset; i < part.offset + part.mesh.points.length; i++) this.shape.at.set(add(this.where(i), out, far), 3 * i);
   }
 
-  /** Les premiers rangs d'un tube deja enfile partent des mailles auxquelles ils sont reunis. */
-  root(part: Part, high: number, meets: number): void {
+  /** Les premiers rangs d'un tube deja enfile, ou les derniers (`last`), partent des mailles auxquelles ils sont reunis. */
+  root(part: Part, high: number, meets: number, last = false): void {
     const { tube, offset } = part;
     const rim = tube && this.rim(part);
     if (!rim) return;
+    const top = last ? tube.height.reduce((a, b) => Math.max(a, b), 0) : 0;
     for (let i = 0; i < tube.angle.length; i++) {
-      const h = tube.height[i]! / high;
+      const h = Math.abs(top - tube.height[i]!) / high;
       if (h >= 1) continue;
       const from = rim(tube.angle[i]!);
       this.shape.at.set(this.outside(add(from, add(this.where(offset + i), from, -1), h), meets).p, 3 * (offset + i));
@@ -1107,16 +1108,20 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
       if (afterthought) fit.cap(q, scaled(heel), PART.legLeft);
       else fit.follow(q, leg, -1, PART.legLeft);
     }
-    // Rabat du talon, a plat, derriere le talon : il descend de la jambe, ou monte du pied commence par la pointe
+    // Rabat du talon, a plat, derriere le talon : il descend de la jambe, meme tricotee apres lui ; sans elle, il monte du pied commence par la pointe
+    const legs = tubes.filter((o) => o !== foot);
+    let hung = !toeFirst;
     for (const q of parts.filter((o) => !o.tube && !o.placed)) {
       const before = q.f.start.map((l) => q.f.loops[l]?.origin?.piece).find((o) => o !== undefined);
       if (before === undefined || !parts[before]?.placed) continue;
       const sheet = relax(q.mesh);
       const r = (round * k) / (2 * Math.PI);
       q.tube = { angle: sheet.x.map((x) => (x - sheet.width / 2) / r), radius: sheet.x.map(() => r), height: sheet.y };
-      fit.follow(q, leg, toeFirst ? -1 : 1, PART.legLeft, Infinity, (o) => o === parts[before]);
+      const held = toeFirst && fit.tied(q, (o) => legs.includes(o)).length > 0;
+      fit.follow(q, leg, toeFirst && !held ? -1 : 1, PART.legLeft, Infinity, held ? (o) => legs.includes(o) : (o) => o === parts[before]);
+      hung ||= held;
     }
-    if (!toeFirst) fit.root(foot, 0.3 * tall(foot), PART.legLeft);
+    if (hung) fit.root(foot, 0.3 * tall(foot), PART.legLeft, toeFirst);
   } else if (stand === 'hand') {
     const round = median(main.f.rows.map((r) => r.count).filter((n) => n > 0)) / k;
     const size = round / 19;

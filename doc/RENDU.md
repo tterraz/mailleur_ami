@@ -212,6 +212,9 @@ graphique ou sur tablette.
 - **Creux** : l'étirement ne les montre pas. Compter les liaisons où les normales de deux mailles voisines se rapprochent de plus de 15°.
 - **Talon rapporté** (chaussette depuis la pointe) : le fil de récupération retiré, les mailles du dessous et du dessus ne se tiennent plus (`opened`) ;
   laissées liées, le talon ne pouvait pas prendre sa poche. Il se place d'après ces mailles, non d'après leur rang, qui fait tout le tour.
+- **Talon à rabat, depuis la pointe** (Galt) : le rabat pend de la jambe, comme dans une chaussette commencée par la jambe, et les derniers rangs du pied
+  viennent à son bord (`root`, `last`). Posé à la suite du pied, il partait au-dessus de la cheville et le pied recouvrait le talon. Étirement le plus
+  grand, douze versions : 24,3 → 1,4 ; la version depuis la jambe est à 1,7.
   Écart le plus grand entre mailles voisines : 6,7 → 2,0.
 - **Maille figée** (`ground`) : entrée trop loin dans le corps, une maille revient à sa dernière place dehors ; si ses voisines la tirent de l'autre côté
   du cou ou du bras, elle y restait pour toujours. Après `HELD` tours de suite, elle sort par la peau la plus proche. Écart le plus grand entre mailles
