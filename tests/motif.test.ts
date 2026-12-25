@@ -5,7 +5,7 @@ import { BASES, PLAIN, basePattern, newPattern } from '../src/base/index.ts';
 import { addYarn, applyEdit } from '../src/edit/index.ts';
 import { FORMAT, VERSION, knitPattern, parsePattern } from '../src/model/index.ts';
 import type { Fabric, Join, Pattern, Piece, SourceEdge } from '../src/model/index.ts';
-import { SAMPLES, STARTERS, blank, colorAt, cropBetween, fill, flipAcross, flipAlong, fromPixels, isBlank, line, longFloats, mirrored, paint, placeAll, placeMotif, plainRows, planGarment, planMotif,
+import { SAMPLES, STARTERS, blank, colorAt, cropBetween, fill, flipAcross, flipAlong, fromPixels, isBlank, line, longFloats, mirrored, motifFile, paint, placeAll, placeMotif, plainRows, planGarment, planMotif,
   readMotifs, resize, rowColors, rowsFor, shift, takeMotif, withoutColor, writeMotifs } from '../src/motif/index.ts';
 import type { Motif, Placing } from '../src/motif/index.ts';
 import { readText, writeText } from '../src/text/index.ts';
@@ -46,6 +46,12 @@ test('fichier : relu a l\'identique, motif abime laisse de cote', () => {
   for (const bad of [{ width: 3 }, { cells: [9] }, { colors: ['red'] }, { colors: [] }, { height: 0 }]) {
     assert.deepEqual(readMotifs(JSON.stringify({ format: 'mailleur-motifs', version: 1, motifs: [{ ...DIAMOND, ...bad }, DIAMOND] })), [DIAMOND]);
   }
+});
+
+test('fichier d\'un seul motif : a son nom, relu comme les autres', () => {
+  assert.deepEqual(readMotifs(writeMotifs([DIAMOND])), [DIAMOND]);
+  assert.deepEqual(['Fleur de lys', ' Étoile/2 : « bleue » ', '../..', ''].map((name) => motifFile({ ...DIAMOND, name })),
+    ['motif_Fleur_de_lys.json', 'motif_Étoile_2_bleue.json', 'motif_5x4.json', 'motif_5x4.json']);
 });
 
 test('fils flottants : dans le motif, et d\'un motif au suivant', () => {

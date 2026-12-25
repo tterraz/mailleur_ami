@@ -5,5 +5,6 @@ export * from './garment.ts';
 export * from './image.ts';
 export * from './motif.ts';
 export * from './place.ts';
+export * from './sheet.ts';
 export * from './starters.ts';
 export * from './take.ts';

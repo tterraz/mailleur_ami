@@ -183,3 +183,50 @@ test('exemples : ceux qui manquent reviennent, sans doublon', async () => {
   assert.equal(await count('#motif-list button'), n + 1);
   await click('#motif-close');
 });
+
+test('grille collee de Google Sheets : une case, une maille ; refus dit', async () => {
+  // presse-papiers tel que Google Sheets l'ecrit
+  const td = (color: string, span = ''): string => `<td${span} style="overflow:hidden;padding:2px 3px 2px 3px;vertical-align:bottom;${color === '' ? '' : `background-color:${color};`}"></td>`;
+  const sheet = (...rows: string[]): string => `<meta charset='utf-8'><google-sheets-html-origin><style type="text/css"><!--td {border: 1px solid #cccccc;}--></style><table xmlns="http://www.w3.org/1999/xhtml" cellspacing="0" cellpadding="0" dir="ltr" border="1"><colgroup><col width="21"/><col width="21"/></colgroup><tbody>${rows.map((r) => `<tr style="height:21px;">${r}</tr>`).join('')}</tbody></table>`;
+  // vrai Ctrl+C, dont la page change le contenu, puis vrai Ctrl+V
+  const paste = async (html: string): Promise<boolean> => {
+    await page.eval(`(() => { window.pasted = undefined; document.activeElement?.blur();
+      document.addEventListener('copy', (e) => { e.clipboardData.setData('text/html', ${JSON.stringify(html)}); e.preventDefault(); }, { once: true });
+      document.addEventListener('paste', (e) => { setTimeout(() => { window.pasted = e.defaultPrevented; }); }, { once: true, capture: true }); return null; })()`);
+    await key('c', KEYS.control);
+    await key('v', KEYS.control);
+    await wait(50);
+    return page.eval('window.pasted');
+  };
+  if (await count('#motif[open]') === 0) await click('#jacquard');
+  const before = await count('#motif-list button');
+  assert.equal(await paste(sheet(td('') + td('') + td('') + td(''), td('') + td('#cc0000', ' colspan="2" rowspan="1"') + td(''), td('') + td('#cc0000') + td('') + td(''))), true);
+  assert.equal(await count('#motif-list button'), before + 1);
+  assert.deepEqual(await page.eval('[document.getElementById("motif-width").value, document.getElementById("motif-height").value]'), ['4', '3']);
+  const kept = await stored(before - GIVEN);
+  assert.deepEqual([kept.colors, kept.sizes], [['#ffffff', '#cc0000'], [9, 3]]);
+  assert.match(await text('#motif-floats'), /Grille collée : 4 mailles × 3 rangs, 2 couleurs/);
+  await capture('motif_colle');
+  assert.equal(await paste(sheet(td('') + td(''))), true);
+  assert.match(await text('#motif-floats'), /une seule couleur/);
+  assert.equal(await count('#motif-list button'), before + 1);
+  assert.equal(await paste('<p>du texte</p>'), false);
+});
+
+test('un seul motif exporte : fichier a son nom, qui se relit', async () => {
+  const before = await count('#motif-list button');
+  await click('#motif-list button', 'Damier');
+  await page.eval(`(() => { const real = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((t) => { window.given = t; }); URL.createObjectURL = real; return real.call(URL, b); };
+    document.addEventListener('click', (e) => { if (e.target.download) { window.givenName = e.target.download; e.preventDefault(); } }, { capture: true }); return null; })()`);
+  await click('#motif-give');
+  await wait(50);
+  assert.equal(await page.eval('window.givenName'), 'motif_Damier.json');
+  const file = await page.eval<string>('window.given');
+  assert.deepEqual(JSON.parse(file).motifs.map((m: { name: string }) => m.name), ['Damier']);
+  await click('#motif-delete');
+  assert.equal(await count('#motif-list button'), before - 1);
+  await click('#motif-close');
+  await drop('motif_Damier.json', file);
+  assert.equal(await count('#motif-list button'), before);
+  assert.equal(await text('#motif-list button.on'), 'Damier');
+});

@@ -102,6 +102,12 @@ export function writeMotifs(motifs: readonly Motif[]): string {
   return `${JSON.stringify({ format: FORMAT, version: 1, motifs })}\n`;
 }
 
+/** Nom du fichier d'un seul motif, a donner : « motif_Fleur_de_lys.json ». */
+export function motifFile(m: Motif): string {
+  const name = m.name.normalize('NFC').replace(/[^\p{L}\p{N}-]+/gu, '_').replace(/^_+|_+$/g, '');
+  return `motif_${name || `${m.width}x${m.height}`}.json`;
+}
+
 const whole = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 
 function readMotif(v: unknown): Motif | undefined {

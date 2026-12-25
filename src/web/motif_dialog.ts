@@ -2,12 +2,12 @@
 
 import { gaugeOf } from '../app/index.ts';
 import { EditRefused } from '../edit/index.ts';
-import { MAX_COLORS, STARTERS, blank, fill, flipAcross, flipAlong, isBlank, line, longFloats, mirrored, paint, readMotifs, resize, rowColors, shift, takeMotif,
+import { MAX_COLORS, STARTERS, blank, fill, flipAcross, flipAlong, isBlank, line, longFloats, mirrored, paint, readMotifs, resize, rowColors, sheetMotif, shift, takeMotif,
   withColor, withoutColor } from '../motif/index.ts';
 import type { Motif, Point } from '../motif/index.ts';
 import { yarnColor } from '../render/index.ts';
 import { byId, h } from './dom.ts';
-import { exportMotifs } from './files.ts';
+import { exportMotif, exportMotifs } from './files.ts';
 import { drawKnit, drawThumb } from './motif_draw.ts';
 import { MotifGrid } from './motif_grid.ts';
 import { MotifPicture } from './motif_picture.ts';
@@ -15,6 +15,7 @@ import { paneTabs } from './panels.ts';
 import { PlacePanel } from './motif_place.ts';
 import type { Place } from './motif_place.ts';
 import { MotifShelf } from './motif_shelf.ts';
+import { pastedCells } from './sheet_paste.ts';
 import { currentChart, currentPiece } from './store.ts';
 import type { Store } from './store.ts';
 
@@ -107,6 +108,7 @@ export class MotifDialog {
     byId('motif-image').onclick = () => this.browse('image/*');
     byId('motif-import').onclick = () => this.browse('.json');
     byId('motif-export').onclick = () => exportMotifs(this.shelf.all);
+    byId('motif-give').onclick = () => { if (this.motif) exportMotif(this.motif); };
     this.file.onchange = () => {
       const file = this.file.files?.[0];
       if (file) void this.openFile(file);
@@ -120,6 +122,10 @@ export class MotifDialog {
       };
     }
     this.dialog.onkeydown = (e) => this.key(e);
+    // sans champ choisi, le navigateur colle dans la page, pas dans la fenetre
+    document.addEventListener('paste', (e) => {
+      if (this.dialog.open && this.paste(e.clipboardData?.getData('text/html') ?? '')) e.preventDefault();
+    });
     // Un fichier depose sur la fenetre ouverte y reste
     this.dialog.ondrop = (e) => {
       e.preventDefault();
@@ -302,6 +308,22 @@ export class MotifDialog {
     else this.tell(`${file.name} : ce n'est pas un fichier de motifs.`);
   }
 
+  /** Range le motif d'une grille copiee d'un tableur ; faux si ce n'en est pas une. */
+  private paste(html: string): boolean {
+    const cells = pastedCells(html);
+    if (!cells) return false;
+    this.pane(DRAWING);
+    try {
+      const m = sheetMotif(cells, 'Grille collée');
+      this.receive([m]);
+      this.tell(`Grille collée : ${m.width} mailles × ${m.height} rangs, ${m.colors.length} couleurs.`);
+    } catch (e) {
+      if (!(e instanceof EditRefused)) throw e;
+      this.tell(e.message);
+    }
+    return true;
+  }
+
   /** Refait le motif d'apres l'image ouverte, aux reglages demandes. */
   private reduce(): void {
     const m = this.picture.motif(this.ratio);
@@ -390,7 +412,7 @@ export class MotifDialog {
     }
     undo.disabled = this.past.length === 0;
     redo.disabled = this.future.length === 0;
-    for (const id of ['motif-copy', 'motif-delete']) (byId(id) as HTMLButtonElement).disabled = this.place === undefined;
+    for (const id of ['motif-copy', 'motif-delete', 'motif-give']) (byId(id) as HTMLButtonElement).disabled = this.place === undefined;
     (byId('motif-export') as HTMLButtonElement).disabled = this.shelf.all.length === 0;
     byId('motif-restore').hidden = !this.removed;
     this.showColors(motif);

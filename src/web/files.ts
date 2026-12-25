@@ -4,7 +4,7 @@ import { stretchOf, writeLibrary } from '../app/index.ts';
 import type { PackedWork } from '../app/index.ts';
 import { chartSvg } from '../chart/index.ts';
 import { writePattern } from '../model/index.ts';
-import { writeMotifs } from '../motif/index.ts';
+import { motifFile, writeMotifs } from '../motif/index.ts';
 import type { Motif } from '../motif/index.ts';
 import { fabricSvg, renderFabric } from '../render/index.ts';
 import { writePhrases, writeText } from '../text/index.ts';
@@ -59,6 +59,11 @@ export function exportPhrases(phrases: readonly Phrase[]): void {
 
 export function exportMotifs(motifs: readonly Motif[]): void {
   download('mailleur_motifs.json', new Blob([writeMotifs(motifs)], { type: 'application/json' }));
+}
+
+/** Un seul motif, dans le meme format, a donner a quelqu'un. */
+export function exportMotif(m: Motif): void {
+  download(motifFile(m), new Blob([writeMotifs([m])], { type: 'application/json' }));
 }
 
 export function exportLibrary(works: readonly PackedWork[], phrases: readonly Phrase[]): void {

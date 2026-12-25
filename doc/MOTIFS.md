@@ -2,7 +2,7 @@
 
 Fenêtre des motifs : bouton « Jacquard… » de l'en-tête (sous ☰ sur téléphone), ou rubrique « Jacquard » des outils. Écran étroit :
 trois volets, Motifs, Dessin, Poser ; un doigt dessine, deux déplacent et agrandissent la grille. Code : `src/motif/` (sans affichage), `src/edit/paint.ts`,
-`src/web/motif_*.ts`. Tests : `tests/motif.test.ts`, scénario `tests/ui/motif.ui.ts`.
+`src/web/motif_*.ts`. Tests : `tests/motif.test.ts`, `tests/sheet_motif.test.ts`, scénario `tests/ui/motif.ui.ts`.
 
 ## Le motif
 
@@ -15,8 +15,8 @@ trois volets, Motifs, Dessin, Poser ; un doigt dessine, deux déplacent et agran
 
 ## Motifs gardés
 
-Tout motif dessiné est gardé dans le navigateur, sans bouton à presser, et sert à tous les patrons. « Exporter » les écrit
-tous dans `mailleur_motifs.json` ; « Importer… », ou ouvrir ce fichier comme un patron, les ajoute sans doublon. Un motif
+Tout motif dessiné est gardé dans le navigateur, sans bouton à presser, et sert à tous les patrons. « Exporter ce motif »
+écrit le motif montré dans son fichier (`motif_Fleur.json`), à donner à quelqu'un ; « Tout exporter » les écrit tous dans `mailleur_motifs.json`, même format ; « Importer… », ou ouvrir ce fichier comme un patron, les ajoute sans doublon. Un motif
 supprimé se rétablit tant que la page reste ouverte.
 
 L'étagère commence avec onze motifs de départ (`src/motif/starters.ts`), dessinés pour l'outil ; « Exemples » ajoute ceux qui
@@ -28,6 +28,19 @@ L'image est lue dans la page, rien n'est envoyé. Largeur et nombre de couleurs 
 refait le motif et efface les retouches (Ctrl+Z les rend). Chaque maille est regardée en 36 points et prend la couleur la
 plus présente ; les couleurs sont choisies par k-moyennes dans l'espace Oklab, sans hasard. Le fond est la couleur la plus
 présente au bord, ou ce qui est transparent. Glisser sur l'image n'en garde que le rectangle tracé ; « Image entière » y revient.
+
+## Collé depuis Google Sheets
+
+Copier les cases dans le tableur, ouvrir « Jacquard… », puis Ctrl+V (⌘V) : une case devient une maille, le rang du bas est celui du bas de la
+grille (`src/motif/sheet.ts`, `src/web/sheet_paste.ts`). Le presse-papiers est lu dans la page, rien n'est envoyé.
+
+- La **couleur de fond** des cases compte ; une case sans couleur est blanche. Le fond du motif est la couleur la plus présente au bord.
+- Rangée ou colonne du bord qui ne contient que des numéros, sans couleur : retirée.
+- Grille sans aucune couleur : chaque lettre ou symbole devient une couleur, à changer ensuite.
+- Case fusionnée : autant de mailles qu'elle couvre.
+- Refusé : une seule couleur, plus de 8, plus de 200 cases de côté.
+- Essayé avec un tableau écrit comme celui de Google Sheets, **pas encore avec une vraie copie**. Il faut un clavier : pas au téléphone.
+  Excel donne ses couleurs autrement : non lues.
 
 ## Repris d'un tricot
 
