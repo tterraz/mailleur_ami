@@ -149,7 +149,9 @@ export abstract class ProseApart extends ProseTopDown {
     const last = this.rowsIn(d).at(-1);
     const flat = (items: readonly Item[]): Item[] => items.flatMap((i) => (isItemRepeat(i) ? Array.from({ length: i.times ?? 1 }, () => flat(i.rep)).flat() : [i]));
     const [held, cast]: [number[], number[]] = [[], []];
-    for (const i of flat(last?.row ?? [])) {
+    const items = flat(last?.row ?? []);
+    const codes = items.map((i) => (isItemRepeat(i) ? '' : i.st)).join(' ');
+    for (const i of items) {
       if (isItemRepeat(i)) continue;
       if (i.st === 'hold') {
         held.push(i.n ?? 1);
@@ -158,6 +160,9 @@ export abstract class ProseApart extends ProseTopDown {
     }
     if (held.length !== 2) return;
     if (d.piece.name === '') d.piece.name = APART[this.lang].whole;
+    if (/\bco pm co\b/.test(codes)) {
+      this.report('warning', 'round-start', 'le tour commence désormais sous le bras, au marqueur posé entre les mailles montées ; l\'outil garde celui du montage : la moitié du dos fait un rang de moins qu\'en suivant le patron');
+    }
     this.sleevesOff = { draft: d, row: this.unfoldedRows(d), held, cast, yarn: this.yarnNow() };
   }
 

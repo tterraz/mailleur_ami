@@ -10,7 +10,7 @@ import { advanced, layoutRow, layoutWidth, used } from './panel.ts';
 import type { Layout } from './panel.ts';
 import { LENGTH } from './prose_lexicon.ts';
 import type { Panel } from './prose_panel.ts';
-import { ProseFront } from './prose_front.ts';
+import { ProseNeck } from './prose_neck.ts';
 import { ZONES } from './prose_zones_lexicon.ts';
 import type { Zones } from './prose_zones_lexicon.ts';
 import type { Draft } from './read.ts';
@@ -39,7 +39,7 @@ type Zone = string[];
 /** Mailles unies de part et d'autre d'un diagramme qui s'elargit : plus qu'aucune manche n'en gagne. */
 const MARGIN = 100;
 
-export abstract class ProseZones extends ProseFront {
+export abstract class ProseZones extends ProseNeck {
   private marks: Marks | undefined;
   private centred: Centred | undefined;
   /** Mailles dont le patron a decale le debut du tour ; l'outil le garde a sa place. */

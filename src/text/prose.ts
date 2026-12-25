@@ -182,6 +182,7 @@ class ProseReader extends ProseLengths {
       return;
     }
     this.report('warning', 'picked-up', `${n} mailles relevées : pièce à part, non reliée au bord où elles sont prises`);
+    this.neckPicked(s);
   }
 
   // ----- Paragraphes et phrases -----

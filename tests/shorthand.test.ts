@@ -158,3 +158,45 @@ test('pull en rond : raglan et rangs raccourcis ensemble, separation, diminution
   assert.equal(counts(s, 'Sleeves').length, 1 + 1 + 6 + 8 + 6 + 1);
   assert.equal(counts(s, 'Sleeves (2)').at(-2), 22);
 });
+
+test('separation : un marqueur a chaque bout d\'une manche, le second retire aussi', () => {
+  const s = 'K to next m, transfer 9 (9, 10) sts to a holder. Cable cast on 1 (2, 2), pm new BOR m, cable cast on 2 (2, 2). K to next m, transfer 9 (9, 10) sts to a holder. Cable cast on 3 (4, 4) sts. K to end.';
+  const done = long(s);
+  assert.equal(done.match(/\brm\b/g)?.length, 4);
+  const d = read(['### YOKE', 'With yarn A, CO 60 sts.', 'Join in the round, place marker for BOR.', 'Next round with A: k10, pm, k10, pm, k20, pm, k10, pm, k10.',
+    s.replace(/9 \(9, 10\)/g, '10').replace(/[123] \((\d), \d\)/g, '$1'), 'You have 48 sts.', '### Body', 'Work 5 rounds in stst.', 'BO all sts.']);
+  assert.deepEqual(errors(d), []);
+  // dos, manche, devant, manche, dos : le devant reste entre les deux manches
+  const held = d.fabrics[0]?.nodes.filter((n) => n.st === 'hold').flatMap((n) => n.inputs) ?? [];
+  const needle = d.fabrics[0]?.rows[0]?.needle ?? [];
+  // le marqueur du nouveau debut du tour reste, au milieu des mailles montees
+  assert.match(JSON.stringify(d.pattern?.pieces[0]?.rows), /"co"[^{}]*\},\{"st":"pm"\},\{"st":"co"/);
+  assert.equal(codes(d, 'round-start').length, 1);
+  assert.deepEqual([needle.indexOf(held[0] ?? -1), needle.indexOf(held[10] ?? -1)], [10, 40]);
+});
+
+// ----- Encolures relevees -----
+
+test('col releve tout autour du montage d\'un pull en rond', () => {
+  const d = read(['### YOKE', 'With yarn A, CO 50 sts.', 'Join in the round, place marker for BOR.', 'Work 6 rounds in stst.', 'BO all sts.', '### Collar',
+    'With yarn B, pick up and knit 40 sts along the cast-on edge.', 'Work (K1, P1) rib for 3 rounds.', 'BO all sts.']);
+  assert.deepEqual(errors(d), []);
+  const collar = d.pattern?.pieces.find((p) => p.name === 'Collar');
+  assert.equal(collar?.construction, 'round');
+  assert.deepEqual(collar?.start, [{ take: 'bottom-edge', of: 'Yoke', n: 40 }]);
+});
+
+test('bordure d\'encolure d\'un gilet : mailles montees des devants, bords des premiers rangs, montage', () => {
+  const band = (up: number): string[] => ['Neck band', `With CC, pick up and knit 6 sts on the first front, pick up and knit ${up} sts up its slope, pick up and knit 8 sts at the shoulder, `
+    + `pick up and knit 20 sts across the back neckline, pick up and knit 8 sts at the other shoulder, pick up and knit ${up} sts down the slope, pick up and knit 6 sts on the last front.`,
+    `TS: ${48 + 2 * up}`, 'Row 1 (WS): purl.', 'Row 2 (RS): knit.', 'Row 3 (WS): purl.', 'BO all sts.'];
+  const body = CARDIGAN.slice(0, CARDIGAN.indexOf('Neck band'));
+  const d = read([...body, ...band(13)]);
+  assert.deepEqual(errors(d), []);
+  const of = 'Yoke and body';
+  assert.deepEqual(d.pattern?.pieces.find((p) => p.name === 'Neck band')?.start, [{ take: 'bottom-edge', of, n: 6, row: 18 }, { take: 'left-edge', of, n: 13, rows: [1, 17] },
+    { take: 'bottom-edge', of, n: 36, after: 2 }, { take: 'right-edge', of, n: 13, rows: [1, 18] }, { take: 'bottom-edge', of, n: 6, row: 19 }]);
+  assert.equal(codes(d, 'picked-up').filter((x) => /non reliée/.test(x)).length, 0);
+  // bien trop de mailles pour ces rangs : la bordure reste a part
+  assert.equal(read([...body, ...band(30)]).pattern?.pieces.find((p) => p.name === 'Neck band')?.start, undefined);
+});

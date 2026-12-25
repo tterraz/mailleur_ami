@@ -151,8 +151,10 @@ function apart(lines: string[]): void {
     if (!/^K\s+to\s+(?:the\s+)?next\s+m\s*,\s*transfer\b.*\bcast\s+on\b/i.test(s)) continue;
     lines[i] = `Next round: ${s.replace(/\.\s+(?=\p{Lu})/gu, ', ')
       .replace(/\bK\s+to\s+(?:the\s+)?next\s+m\b/gi, 'k to marker, rm')
-      .replace(/\bpm\s+new\s+BOR\s+m\s*,\s*/gi, '')
-      .replace(new RegExp(String.raw`\bcable\s+cast\s+on\s+(${N})(?:\s+${STS})?`, 'gi'), 'CO $1 sts')}`;
+      .replace(/\bpm\s+new\s+BOR\s+m\b/gi, 'pm')
+      .replace(new RegExp(String.raw`\bcable\s+cast\s+on\s+(${N})(?:\s+${STS})?`, 'gi'), 'CO $1 sts')
+      // une manche a un marqueur a chaque bout : sans retirer le second, le suivant serait celui-la
+      .replace(/,\s*(?=k\s+to\s+(?:marker|end)\b)/gi, ', rm, ')}`;
   }
 }
 
