@@ -60,6 +60,8 @@ export interface PatternDocument {
   wears?: Record<string, Wear>;
   /** Vrai si le patron a ete modifie depuis l'ouverture : il differe de `source`. */
   edited: boolean;
+  /** Commence dans l'application par l'utilisateur, et non lu dans un fichier (`originOf`). */
+  own?: true;
 }
 
 export interface OpenOptions {
@@ -83,6 +85,7 @@ export interface OpenOptions {
   wears?: Record<string, Wear>;
   /** Traductions retenues, pour un patron publie. */
   phrases?: readonly Phrase[];
+  own?: boolean;
 }
 
 let last: { source: string; id: string } | undefined;
@@ -106,7 +109,7 @@ export function openDocument(fileName: string, source: string, opts: OpenOptions
   const doc: PatternDocument = { id: opts.id ?? sourceId(source), name, source, kind, lang: opts.lang ?? 'fr', sizes: [], size: opts.size ?? 0, variants: [], variant: opts.variant ?? 0,
     choices: [], ways: opts.ways ?? [], asked: [], lengths: opts.lengths ?? {}, fabrics: [], charts: [], reading: [], diagnostics: [], edited: false, ...(opts.pages ? { pages: opts.pages } : {}),
     ...(opts.rowsPer10 === undefined ? {} : { gauge: opts.rowsPer10 }), ...(opts.dyes ? { dyes: opts.dyes } : {}),
-    ...(opts.wears ? { wears: opts.wears } : {}) };
+    ...(opts.wears ? { wears: opts.wears } : {}), ...(opts.own ? { own: true as const } : {}) };
   if (kind === 'json') {
     const r = readPattern(source.replace(/^\uFEFF/, ''));
     doc.reading = r.diagnostics;
@@ -142,7 +145,7 @@ export function openDocument(fileName: string, source: string, opts: OpenOptions
 export function reopen(doc: PatternDocument, change: OpenOptions): PatternDocument {
   return { ...openDocument(doc.name, doc.source, { id: doc.id, size: doc.size, variant: doc.variant, ways: doc.ways, lengths: doc.lengths, lang: doc.lang, ...(doc.pages ? { pages: doc.pages } : {}),
     ...(doc.gauge === undefined ? {} : { rowsPer10: doc.gauge }), ...(doc.dyes ? { dyes: doc.dyes } : {}),
-    ...(doc.wears ? { wears: doc.wears } : {}), ...change }), name: doc.name };
+    ...(doc.wears ? { wears: doc.wears } : {}), ...(doc.own ? { own: true } : {}), ...change }), name: doc.name };
 }
 
 function knitted(doc: PatternDocument, pattern: Pattern, { fabrics, joins }: Assembly): PatternDocument {

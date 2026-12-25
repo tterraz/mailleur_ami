@@ -1,6 +1,6 @@
 // Application : en-tete (patron, piece, taille, fichiers) et mise en place des vues.
 
-import { EMPTY, nameOf, openDocument, openSaved, readLibrary, reopen, reread, saveWork, worksWithout } from '../app/index.ts';
+import { EMPTY, gift, nameOf, openDocument, openSaved, originOf, progressLine, readLibrary, reopen, reread, saveWork, worksWithout } from '../app/index.ts';
 import type { OpenOptions, PackedWork, PatternDocument, PdfData, SavedWork } from '../app/index.ts';
 import { newPattern } from '../base/index.ts';
 import { writePattern } from '../model/index.ts';
@@ -13,7 +13,8 @@ import { byId, h } from './dom.ts';
 import { Editor } from './editor.ts';
 import { MotifDialog } from './motif_dialog.ts';
 import { FabricView } from './fabric_view.ts';
-import { VOLUME_SIZE, exportFabricPng, exportFabricSvg, exportJson, exportLibrary, exportPhrases, exportPng, exportSvg, exportText, exportVolumePng } from './files.ts';
+import { VOLUME_SIZE, exportFabricPng, exportFabricSvg, exportJson, exportLibrary, exportPhrases, exportPng, exportSvg, exportText, exportVolumePng, shareWork, sharing } from './files.ts';
+import type { Send } from './files.ts';
 import { FollowView, wasFollowing } from './follow_view.ts';
 import { adoptLegacy, forgetLegacy } from './legacy.ts';
 import { Library } from './library.ts';
@@ -45,7 +46,7 @@ const book = new PhraseBook();
 const BLANK = { title: 'Sans titre', source: writePattern(newPattern('Sans titre', 20, 20, 'flat')) };
 /** Identifiant d'un ouvrage commence ici : deux projets vides ont la meme source. */
 const newId = (): string => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-const blank = (): PatternDocument => openDocument(BLANK.title, BLANK.source, { id: newId() });
+const blank = (): PatternDocument => openDocument(BLANK.title, BLANK.source, { id: newId(), own: true });
 const library = await Library.open();
 const earlier = await adoptLegacy(library, book.all);
 const [latest] = library.all;
@@ -233,7 +234,7 @@ window.addEventListener('drop', (e) => {
 });
 
 const create = new CreateDialog((p) => {
-  start(openDocument(p.title, writePattern(p), { id: newId() }));
+  start(openDocument(p.title, writePattern(p), { id: newId(), own: true }));
 });
 byId('new').onclick = () => create.open();
 
@@ -424,19 +425,41 @@ const printed = byId('print');
 const preparePrint = (s: State): void => fillPrint(s, printed, solids(s).flatMap((g) => volumeView.picture(g, PICTURE) ?? []));
 
 /** Le tricot tel que l'onglet le montre : ouvrage en volume, ou piece a plat. */
-async function exportKnitted(s: State): Promise<void> {
+async function exportKnitted(s: State, send?: Send): Promise<void> {
   const subject = solid(s);
-  if (!subject) return exportFabricPng(s);
+  if (!subject) return exportFabricPng(s, send);
   if (!await volumeView.shape(subject)) return;
   const picture = volumeView.picture(subject, VOLUME_SIZE);
   if (!picture) throw new Error('le navigateur refuse une image en volume de plus');
-  await exportVolumePng(s, subject, picture);
+  await exportVolumePng(s, subject, picture, send);
+}
+
+const SAVED = 'fichier téléchargé, à joindre à un message';
+/** Un ouvrage commence ici part en entier ; un patron publie reste chez qui l'a. */
+async function sharePattern({ doc }: State): Promise<void> {
+  const origin = originOf(doc);
+  if (origin === 'read') {
+    say('Patron tiré d\'un document publié : il n\'est pas partagé. « Partager mon avancement » envoie une image du tricot');
+    return;
+  }
+  if (origin === 'unknown' && !window.confirm('Ce patron vient d\'un fichier. Est-ce ta création, ou un patron que tu as le droit de donner ?')) return;
+  const sent = await shareWork(gift(doc, newId(), Date.now(), library.get(doc.id)?.label));
+  if (sent !== 'cancelled') say(sent === 'sent' ? 'Patron partagé' : `Patron : ${SAVED}`);
+}
+
+/** L'image du tricot, et ou il en est. */
+async function shareProgress(s: State): Promise<void> {
+  const line = progressLine(s.doc, s.works, s.piece, library.get(s.doc.id)?.label);
+  await exportKnitted(s, sharing(line, (r) => {
+    if (r !== 'cancelled') say(r === 'sent' ? 'Avancement partagé' : `${line} : image téléchargée, à joindre à un message`);
+  }));
 }
 
 const FLAT_SVG = 'Tricot SVG';
 const exports: [string, (s: State) => void | Promise<void>][] = [
+  ['Partager le patron…', sharePattern], ['Partager mon avancement…', shareProgress],
   ['Patron (JSON)', exportJson], ['Texte', exportText], ['Diagramme SVG', exportSvg], ['Diagramme PNG', exportPng],
-  [FLAT_SVG, exportFabricSvg], ['Tricot PNG', exportKnitted],
+  [FLAT_SVG, exportFabricSvg], ['Tricot PNG', (s) => exportKnitted(s)],
   ['Traductions (JSON)', () => exportPhrases(book.all)],
   ['Imprimer, PDF…', async () => {
     // Le patron peut changer pendant le calcul : on imprime celui qui est montre a la fin

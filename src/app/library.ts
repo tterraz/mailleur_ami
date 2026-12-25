@@ -52,7 +52,7 @@ function patternJson(pattern: Pattern): string {
 function saved(doc: PatternDocument): SavedWork['doc'] {
   const { name, source, size, variant, ways, lengths, lang, pages, gauge, dyes, wears } = doc;
   return { name, source, size, variant, ways, lengths, lang, ...(pages ? { pages } : {}), ...(gauge === undefined ? {} : { gauge }), ...(dyes ? { dyes } : {}),
-    ...(wears ? { wears } : {}), ...(doc.edited && doc.pattern ? { edited: patternJson(doc.pattern) } : {}) };
+    ...(wears ? { wears } : {}), ...(doc.own ? { own: true } : {}), ...(doc.edited && doc.pattern ? { edited: patternJson(doc.pattern) } : {}) };
 }
 
 export const nameOf = (work: SavedWork): string => work.label ?? work.title;
@@ -106,7 +106,7 @@ export function openSaved(v: SavedWork['doc'], phrases: readonly Phrase[], id?: 
       ...(Array.isArray(v['pages']) ? { pages: v['pages'] as number[] } : {}),
       ...(typeof v['gauge'] === 'number' ? { rowsPer10: v['gauge'] } : {}),
       dyes: entries<string>(v['dyes'], (_, x) => typeof x === 'string' && /^#[0-9a-f]{6}$/i.test(x)),
-      wears: entries<Wear>(v['wears'], (_, x) => WEARS.includes(x as Wear)) });
+      wears: entries<Wear>(v['wears'], (_, x) => WEARS.includes(x as Wear)), own: v['own'] === true });
     const edited = typeof v['edited'] === 'string' ? readPattern(v['edited']).pattern : undefined;
     return edited ? withPattern(doc, edited) : doc;
   } catch {

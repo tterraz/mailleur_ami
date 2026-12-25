@@ -60,11 +60,16 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
   fichier) ; le premier reste. **Supprimer** : « Rétablir » le rend tant que la fenêtre est ouverte.
 - **Tout exporter, Importer…** : un seul fichier JSON (ouvrages, PDF, traductions ; pas les motifs, `doc/MOTIFS.md`), à ouvrir sur un autre
   appareil. Du même ouvrage des deux côtés, l'état le plus récent reste entier : pas de fusion.
+- **Partager le patron…** (menu « Exporter ») : l'ouvrage, modifications comprises et sans avancement, au menu de partage de l'appareil
+  (messages, courriel) ou téléchargé s'il n'en a pas. L'ami l'ouvre avec « Ouvrir… » ; il s'ajoute à ses ouvrages sans rien remplacer.
+  **Seulement ce qui est à soi** (`originOf`) : un ouvrage commencé ici part ; un patron lu dans un PDF ou un texte publié, jamais ; pour
+  un fichier d'origine inconnue, la page demande. C'est une aide, pas une preuve : un patron recopié à la main passe pour une création.
+- **Partager mon avancement…** : l'image du tricot et « 12 rangs sur 40 (30 %) », pour tout ouvrage ; rien du patron.
 - **Stockage plein ou refusé** : dit en bas de la page tant que cela dure, et dans la fenêtre ; les ouvrages restent en mémoire, à exporter.
 - **Deux onglets** : chacun son ouvrage, sans gêne. Le même dans les deux : l'avancement suit, mais des modifications du patron, la dernière gagne.
 - Versions d'avant le 2026-12-25 : le dernier patron est repris ; l'avancement des autres attend que leur fichier soit rouvert (`legacy.ts`).
 
-Code : `src/app/library.ts` (ce qu'on retient, fichier), `src/web/library.ts` (stockage), `library_dialog.ts` (fenêtre), « Mes ouvrages » de
+Code : `src/app/library.ts` (ce qu'on retient, fichier), `src/app/share.ts` et la fin de `src/web/files.ts` (partage), `src/web/library.ts` (stockage), `library_dialog.ts` (fenêtre), « Mes ouvrages » de
 `main.ts`. La page lit les ouvrages avant de se construire : son script est un module. Tests : `tests/library.test.ts`, `tests/ui/ouvrages.ui.ts`.
 Mesuré dans Firefox : 41 ouvrages relus en 67 ms ; « Rang fait » sur Scarlet, 9 ms (28 au plus), deux autres scénarios tournant à côté.
 

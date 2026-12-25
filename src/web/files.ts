@@ -1,7 +1,7 @@
-// Fichiers : export du patron, du diagramme et des ouvrages gardes.
+// Fichiers : export du patron, du diagramme et des ouvrages gardes ; partage.
 
-import { stretchOf, writeLibrary } from '../app/index.ts';
-import type { PackedWork } from '../app/index.ts';
+import { nameOf, stretchOf, writeLibrary } from '../app/index.ts';
+import type { PackedWork, SavedWork } from '../app/index.ts';
 import { chartSvg } from '../chart/index.ts';
 import { writePattern } from '../model/index.ts';
 import { motifFile, writeMotifs } from '../motif/index.ts';
@@ -17,8 +17,13 @@ const PNG_SCALE = 2;
 /** Tricot exporte : largeur d'une maille, et plus grand cote du dessin, en pixels. */
 const FABRIC_SCALE = 24;
 const FABRIC_MAX = 6000;
+/** Page publique de l'application, pour qui recoit un ouvrage. */
+const HOME = 'https://tterraz.github.io/mailleur_ami/';
 /** Ouvrage en volume exporte : plus grand cote, en pixels (4096 est permis partout). */
 export const VOLUME_SIZE = 3000;
+
+/** Ou part un fichier : telecharge, ou donne a une autre application (`share`). */
+export type Send = (name: string, data: Blob) => void | Promise<void>;
 
 function download(name: string, data: Blob): void {
   const url = URL.createObjectURL(data);
@@ -75,14 +80,14 @@ export function exportSvg(s: State): void {
   if (svg !== '') download(`${chartName(s)}.svg`, new Blob([svg], { type: 'image/svg+xml' }));
 }
 
-async function savePng(name: string, canvas: HTMLCanvasElement): Promise<void> {
+async function savePng(name: string, canvas: HTMLCanvasElement, send: Send): Promise<void> {
   const png = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
   if (!png) throw new Error('dessin trop grand pour une image PNG');
-  download(`${name}.png`, png);
+  await send(`${name}.png`, png);
 }
 
 /** Image PNG d'un dessin SVG, agrandie. */
-async function downloadPng(name: string, svg: string): Promise<void> {
+async function sendPng(name: string, svg: string, send: Send): Promise<void> {
   if (svg === '') return;
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   try {
@@ -91,14 +96,14 @@ async function downloadPng(name: string, svg: string): Promise<void> {
     await image.decode();
     const canvas = h('canvas', { width: image.naturalWidth * PNG_SCALE, height: image.naturalHeight * PNG_SCALE });
     canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
-    await savePng(name, canvas);
+    await savePng(name, canvas, send);
   } finally {
     URL.revokeObjectURL(url);
   }
 }
 
 export async function exportPng(s: State): Promise<void> {
-  await downloadPng(chartName(s), fullChart(s, s.piece));
+  await sendPng(chartName(s), fullChart(s, s.piece), download);
 }
 
 /** Tricot dessine de la piece montree, sans depasser une taille d'image raisonnable. */
@@ -115,11 +120,40 @@ export function exportFabricSvg(s: State): void {
   if (svg !== '') download(`${chartName(s)}_tricot.svg`, new Blob([svg], { type: 'image/svg+xml' }));
 }
 
-export async function exportFabricPng(s: State): Promise<void> {
-  await downloadPng(`${chartName(s)}_tricot`, fullFabric(s));
+export async function exportFabricPng(s: State, send: Send = download): Promise<void> {
+  await sendPng(`${chartName(s)}_tricot`, fullFabric(s), send);
 }
 
 /** Ouvrage en volume, nomme d'apres le patron s'il en reunit toutes les pieces, sinon d'apres la piece montree. */
-export async function exportVolumePng(s: State, { pieces }: Solid, picture: HTMLCanvasElement): Promise<void> {
-  await savePng(`${pieces.length === s.doc.fabrics.length ? s.doc.name : chartName(s)}_tricot`, picture);
+export async function exportVolumePng(s: State, { pieces }: Solid, picture: HTMLCanvasElement, send: Send = download): Promise<void> {
+  await savePng(`${pieces.length === s.doc.fabrics.length ? s.doc.name : chartName(s)}_tricot`, picture, send);
 }
+
+// ----- Partage -----
+
+export type Shared = 'sent' | 'saved' | 'cancelled';
+
+/** Donne un fichier au menu de partage de l'appareil (messages, courriel…) ; le telecharge s'il n'en a pas, ou s'il le refuse. */
+async function share(file: File, text: string): Promise<Shared> {
+  const data = { files: [file], title: text, text };
+  if (typeof navigator.canShare === 'function' && navigator.canShare(data)) {
+    try {
+      await navigator.share(data);
+      return 'sent';
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'cancelled';
+    }
+  }
+  download(file.name, file);
+  return 'saved';
+}
+
+/** Un ouvrage a donner. En .txt : les menus de partage refusent le JSON, et « Ouvrir… » lit les deux. */
+export function shareWork(work: SavedWork): Promise<Shared> {
+  const name = nameOf(work);
+  return share(new File([writeLibrary([{ work }], [])], `${name.replace(/[^\p{L}\p{N}]+/gu, '_') || 'ouvrage'}_mailleur_ami.txt`, { type: 'text/plain' }),
+    `${name}, à ouvrir avec Mailleur ami : ${HOME}`);
+}
+
+/** Destination d'une image partagee avec `text` ; `then` recoit la suite donnee. */
+export const sharing = (text: string, then: (r: Shared) => void): Send => async (name, data) => then(await share(new File([data], name, { type: data.type }), text));
