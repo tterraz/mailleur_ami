@@ -114,7 +114,9 @@ export class LumpedSettling {
   }
 
   shape(): Shape {
-    return this.fine ?? this.spread();
+    const { fine } = this;
+    // Une copie : le dessin d'un moment la recentre, et le calcul continue
+    return fine ? { at: fine.at.slice(), u: fine.u.slice(), v: fine.v.slice() } : this.spread();
   }
 
   /** Mailles a leur place dans leur bloc. */

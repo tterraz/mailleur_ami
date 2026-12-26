@@ -716,6 +716,20 @@ test('gilet commence par les epaules : corps ouvert devant sous le dos et les de
   }
 });
 
+test('dessiner la forme du moment ne change pas la suite du calcul', () => {
+  // Assez de mailles pour chercher la forme par blocs ; leur derniere phase travaille sur la forme elle-meme
+  const p = made('cardigan', 'Enfant 8 ans');
+  const { fabrics } = assemble(p);
+  const job = new Dressing(p, fabrics, 'torso');
+  const { settling } = job as unknown as { settling: { rough?: { done: boolean }; shape(): Shape } };
+  assert.ok(settling.rough, 'grand ouvrage');
+  while (!settling.rough.done) job.step();
+  job.step();
+  const before = settling.shape().at.slice();
+  job.draw();
+  assert.equal(settling.shape().at.filter((x, i) => x !== before[i]).length, 0);
+});
+
 /** Gilet adulte commence par les epaules, tombantes, sans bande. */
 function dropped(): Pattern {
   const [k, purl, off] = [{ row: [{ st: 'k', until: 0 }] }, { row: [{ st: 'p', until: 0 }] }, { row: [{ st: 'bo', until: 0 }] }];
