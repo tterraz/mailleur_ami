@@ -41,7 +41,7 @@ function fullChart(s: State): string {
   if (!chart || !s.doc.pattern) return '';
   const { title } = s.doc.pattern;
   const yarns = shownYarns(s);
-  return chartSvg(chart, { cell: 20, lang: s.lang, title: [title, ...(chart.piece === '' ? [] : [chart.piece]), ...(seesBack(s) ? ['dos'] : [])].join(' — '),
+  return chartSvg(chart, { cell: 20, lang: s.lang, title: [title, ...(chart.piece === '' ? [] : [chart.piece]), ...(s.motif ? ['motif'] : []), ...(seesBack(s) ? ['dos'] : [])].join(' — '),
     ...(yarns ? { yarns } : {}) });
 }
 
@@ -49,6 +49,9 @@ function chartName(s: State): string {
   const piece = s.doc.charts[s.piece]?.piece ?? '';
   return `${s.doc.name}${piece === '' ? '' : `_${piece.replace(/[^\p{L}\p{N}]+/gu, '_')}`}${seesBack(s) ? '_dos' : ''}`;
 }
+
+/** Le meme, pour le diagramme : il peut ne montrer que le motif. */
+const drawnName = (s: State): string => `${chartName(s)}${s.motif ? '_motif' : ''}`;
 
 export function exportJson(s: State): void {
   if (s.doc.pattern) download(`${s.doc.name}.json`, new Blob([writePattern(s.doc.pattern)], { type: 'application/json' }));
@@ -78,7 +81,7 @@ export function exportLibrary(works: readonly PackedWork[], phrases: readonly Ph
 
 export function exportSvg(s: State): void {
   const svg = fullChart(s);
-  if (svg !== '') download(`${chartName(s)}.svg`, new Blob([svg], { type: 'image/svg+xml' }));
+  if (svg !== '') download(`${drawnName(s)}.svg`, new Blob([svg], { type: 'image/svg+xml' }));
 }
 
 async function savePng(name: string, canvas: HTMLCanvasElement, send: Send): Promise<void> {
@@ -104,7 +107,7 @@ async function sendPng(name: string, svg: string, send: Send): Promise<void> {
 }
 
 export async function exportPng(s: State): Promise<void> {
-  await sendPng(chartName(s), fullChart(s), download);
+  await sendPng(drawnName(s), fullChart(s), download);
 }
 
 /** Tricot dessine de la piece et de la face montrees, sans depasser une taille d'image raisonnable. */

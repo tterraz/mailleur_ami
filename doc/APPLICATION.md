@@ -19,7 +19,7 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
   et chaque choix a son propre suivi (`doc/PDF.md`, « Façons de faire au choix »).
 - **Texte** : patron réécrit en français ou en anglais (`FR`, `EN`), ou texte du fichier (`Original`, lignes signalées
   en rose).
-- **Diagramme** : zoom (−, +, Ctrl + molette), `Recadrer` à la largeur ; ouvert sur la première maille, en bas à droite.
+- **Diagramme** : zoom (−, +, Ctrl + molette), `Recadrer` à la largeur ; `Motif seul` : une répétition, ou le rectangle choisi (`doc/DIAGRAMME.md`) ; ouvert sur la première maille, en bas à droite.
 - **Tricot** : l'ouvrage en rond en volume, porté ou étalé au sol, ou la pièce à plat, maille à maille ; sélection et édition
   comprises ; menu du type d'ouvrage quand il est mal reconnu (`doc/RENDU.md`).
 - **Sélection partagée** entre le texte, le diagramme et le tricot (bleu), avec les mailles qu'une modification changerait en même
@@ -120,7 +120,3 @@ morceau, sur les 11 patrons justes, en FR et EN) ; `npm run test:ui` : scénario
 (67 rangs de 192 mailles, 12 900 cases) : changement de taille 0,15 s, zoom 0,07 s, sélection 5 ms.
 
 Non essayé : Chrome, Safari, vraie tablette (défilement et toucher), impression réelle.
-
-## Pas encore
-
-Diagramme d'un motif seul.

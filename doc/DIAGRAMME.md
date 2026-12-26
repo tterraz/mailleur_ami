@@ -68,7 +68,18 @@ rabattage, jacquard et mosaïque (fils), arrêt avant un rang en erreur, SVG (nu
 à l'œil : bonnet (calotte), tournant de talon, talon des chaussettes Galt, dos du Scarlet Cardigan en taille M
 (42 mailles glissées, escalier des rangs raccourcis, ligne de mailles élevées).
 
-## Pas encore
+## Motif seul
 
-Diagramme d'un motif seul (une répétition au lieu du tricot
-entier).
+Bouton « Motif seul » du diagramme (`src/chart/motif.ts`) : une répétition au lieu de la pièce entière. C'est un diagramme réduit (`cropChart`), aux mêmes mailles :
+sélection, modifications, « Dos », exports (`_motif` dans le nom, légende du motif seul) et impression suivent. Les rangs gardent leur numéro dans la pièce ; les
+colonnes se comptent depuis le bord droit du motif. Changer de pièce, ajouter ou retirer des rangs ou des colonnes, et le suivi rendent la pièce entière.
+
+Ce qui est montré (`motifPart`), dans l'ordre :
+
+1. les mailles choisies, si elles forment un rectangle de deux colonnes et deux rangs au moins ;
+2. le motif du rang de la maille choisie, sinon le plus grand de la pièce. **Couleurs** : rangs à plusieurs fils (au plus 4 rangs unis entre deux) ; largeur
+   d'après les mailles hors du fond, pareilles à 95 % d'une répétition à l'autre ; coupé là où le moins de couleurs se touchent ; un motif posé une fois est
+   montré entier. **Point**, s'il n'y a pas de couleurs : largeur des cadres de répétition, hauteur cherchée dans les mailles.
+
+Le bouton n'apparaît pas sans motif (jersey, rayures), ni si plus d'un quart des cases seraient vides : diminutions ou augmentations. Limites : jacquard d'un
+empiècement ou d'une manche qui change de largeur, points d'un patron sans répétition écrite (torsade isolée) ; choisir alors un rectangle.

@@ -75,7 +75,7 @@ export class ChartView {
 
   private update(s: State, p: State | undefined): void {
     const chart = shownChart(s);
-    const moved = !p || s.doc.source !== p.doc.source || s.piece !== p.piece;
+    const moved = !p || s.doc.source !== p.doc.source || s.piece !== p.piece || s.motif !== p.motif;
     const redraw = moved || s.doc !== p.doc || s.cell !== p.cell || seesBack(s) !== seesBack(p);
     if (redraw) {
       if (moved) this.anchor = this.drag = undefined;

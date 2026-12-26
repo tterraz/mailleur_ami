@@ -3,8 +3,8 @@
 
 import { EMPTY, carry, moveTo, nextCopy } from '../app/index.ts';
 import type { PatternDocument, Selection, Wear, Works } from '../app/index.ts';
-import { backChart } from '../chart/index.ts';
-import type { Chart } from '../chart/index.ts';
+import { backChart, cropChart } from '../chart/index.ts';
+import type { Chart, ChartPart } from '../chart/index.ts';
 import { backYarns } from '../model/index.ts';
 import type { Fabric, Pattern, Piece } from '../model/index.ts';
 import { garments } from '../render/index.ts';
@@ -43,6 +43,8 @@ export interface State {
   choosing: boolean;
   /** Dos d'une piece en tricot double (`seesBack`). */
   back: boolean;
+  /** « Motif seul » : partie du diagramme montree (`shownChart`) ; null : la piece entiere. */
+  motif: ChartPart | null;
   /** Cote d'une case du diagramme, en pixels. */
   cell: number;
   /** Largeur d'une maille du tricot dessine, en pixels. */
@@ -79,6 +81,8 @@ export class Store {
   set(change: Partial<State>): void {
     const previous = this.state;
     this.state = { ...previous, ...change };
+    // Autre piece, colonnes ou rangs changes, suivi : la partie montree n'a plus de sens
+    if (previous.motif && !sameGrid(this.state, previous)) this.state.motif = null;
     for (const f of this.listeners) f(this.state, previous);
   }
 
@@ -158,6 +162,11 @@ export class Store {
     this.set({ doc, works, pdf, piece: piece < doc.fabrics.length ? piece : 0, selection: EMPTY, text: doc.pattern ? 'pattern' : 'source',
       lang: doc.lang });
   }
+}
+
+function sameGrid(a: State, b: State): boolean {
+  const [x, y] = [currentChart(a), currentChart(b)];
+  return !a.follow && a.piece === b.piece && a.doc.id === b.doc.id && x?.width === y?.width && x?.rows.length === y?.rows.length;
 }
 
 /** Un doigt qui glisse choisit au lieu de faire defiler ; en suivi, il defile toujours. */
@@ -252,9 +261,19 @@ export function chartBehind(chart: Chart): Chart {
   return back;
 }
 
-/** Diagramme de la face montree. */
+const crops = new WeakMap<Chart, { part: ChartPart; chart: Chart }>();
+/** « Motif seul », ou le diagramme entier. */
+function framed(chart: Chart, part: ChartPart | null): Chart {
+  if (!part) return chart;
+  let crop = crops.get(chart);
+  if (crop?.part !== part) crops.set(chart, (crop = { part, chart: cropChart(chart, part) }));
+  return crop.chart;
+}
+
+/** Diagramme de la face et de la partie montrees. */
 export function shownChart(s: State): Chart | undefined {
-  const chart = currentChart(s);
+  const whole = currentChart(s);
+  const chart = whole && framed(whole, s.motif);
   return chart && seesBack(s) ? chartBehind(chart) : chart;
 }
 

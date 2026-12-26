@@ -50,3 +50,51 @@ test('telephone : les numeros gardent leur place contre la grille quand on arriv
   assert.ok((await box('#chart .ruler.bottom')).top >= grid.bottom - 2);
   await page.resize(1500, 830);
 });
+
+test('motif seul : une repetition, modifiable, exportee et imprimee ; l\'historique et le suivi rendent la piece', async () => {
+  const cells = '#chart .canvas > div:first-child rect:not([width="100%"])';
+  const rects = (): Promise<number> => count(cells);
+  const visible = (): Promise<boolean> => page.eval('[...document.querySelectorAll("#chart-tools .tab")].find((b) => b.textContent === "Motif seul").getClientRects().length > 0');
+  const base = (value: string): Promise<null> => page.eval(`(() => { const s = document.querySelector('#create [name=base]'); s.value = '${value}'; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); return null; })()`);
+  await click('#new');
+  await base('scarf');
+  await click('#create-ok');
+  assert.equal(await visible(), false, 'jersey : pas de motif');
+  await click('#new');
+  await base('hat');
+  await click('#create-ok');
+  await click('#jacquard');
+  await click('#motif-list button', 'Cœurs');
+  await page.eval('(() => { const s = document.querySelector("#place-form [name=layout]"); s.value = "band"; s.dispatchEvent(new Event("change", { bubbles: true })); return null; })()');
+  await click('#place-ok');
+  await page.eval('(() => { document.querySelector("#chart").scrollTo(0, 0); return null; })()');
+  const whole = await rects();
+  await click('#chart-tools .tab', 'Motif seul');
+  assert.match(await text('#status'), /^Motif seul : 6 m\. × 5 tours/);
+  assert.equal(await rects(), 30);
+  await capture('motif_seul');
+  // une maille du motif se choisit et se modifie, dans toutes les repetitions
+  await page.press(await page.eval(`(() => { const b = document.querySelectorAll(${JSON.stringify(cells)})[8].getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`));
+  assert.match(await text('#selection'), /^Tour \d+/);
+  // exports
+  await page.eval(`(() => { window.noms = []; const f = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { if (!this.download) return f.call(this); window.noms.push(this.download); window.sortie = fetch(this.href).then((r) => r.text()); }; return null; })()`);
+  await page.eval('([...document.querySelectorAll("button")].find((b) => /Diagramme.*SVG/.test(b.textContent)).click(), null)');
+  assert.match((await page.eval<string[]>('window.noms'))[0] ?? '', /_motif\.svg$/);
+  assert.match(await page.eval<string>('window.sortie'), /motif<\/text>/);
+  await page.eval('(() => { window.dispatchEvent(new Event("beforeprint")); return null; })()');
+  assert.match(await text('#print'), /Bonnet, motif seul/);
+  await click('#chart-tools .tab', 'Motif seul');
+  assert.equal(await rects(), whole);
+  await click('#chart-tools .tab', 'Motif seul');
+  await click('#follow-toggle');
+  assert.equal(await rects(), whole);
+  assert.equal(await visible(), false);
+  await click('#follow-toggle');
+  // au telephone
+  await click('#chart-tools .tab', 'Motif seul');
+  await page.resize(390, 780);
+  await wait(200);
+  await capture('motif_seul_telephone');
+  await page.resize(1500, 830);
+});

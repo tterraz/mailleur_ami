@@ -1,7 +1,7 @@
 // Page imprimee, ou enregistree en PDF par le navigateur : image de chaque ouvrage en volume, patron ecrit, puis diagramme et legende de chaque piece. Un
 // grand diagramme est decoupe en feuilles lisibles, numerotees comme l'original.
 
-import { chartParts, chartSvg, legendSvg } from '../chart/index.ts';
+import { chartParts, chartSvg, cropChart, legendSvg } from '../chart/index.ts';
 import type { Chart, ChartPart } from '../chart/index.ts';
 import { backYarns } from '../model/index.ts';
 import { writeText } from '../text/index.ts';
@@ -33,9 +33,11 @@ function sheet(chart: Chart, p: ChartPart): string {
 export function fillPrint(s: State, host: HTMLElement, pictures: readonly HTMLCanvasElement[] = []): void {
   const { pattern, charts, fabrics } = s.doc;
   if (!pattern) return;
-  host.replaceChildren(h('div', { className: 'pictures' }, ...pictures), h('pre', { textContent: writeText(pattern, s.lang).replace(/^#+ /gm, '') }), ...charts.flatMap((one, i) => {
+  host.replaceChildren(h('div', { className: 'pictures' }, ...pictures), h('pre', { textContent: writeText(pattern, s.lang).replace(/^#+ /gm, '') }), ...charts.flatMap((whole, i) => {
     const { double } = fabrics[i] ?? {};
-    const name = one.piece || pattern.title;
+    const alone = i === s.piece && s.motif;
+    const one = alone ? cropChart(whole, alone) : whole;
+    const name = `${one.piece || pattern.title}${alone ? ', motif seul' : ''}`;
     return [{ chart: one, title: name, yarns: pattern.yarns }, ...(double ? [{ chart: chartBehind(one), title: `${name}, dos`, yarns: backYarns(pattern.yarns, double) }] : [])];
   }).flatMap(({ chart, title, yarns }) => {
     if (chart.rows.length === 0) return [];

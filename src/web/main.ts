@@ -3,6 +3,7 @@
 import { EMPTY, gift, nameOf, openDocument, openSaved, originOf, progressLine, readLibrary, reopen, reread, saveWork, worksWithout } from '../app/index.ts';
 import type { OpenOptions, PackedWork, PatternDocument, PdfData, SavedWork } from '../app/index.ts';
 import { newPattern } from '../base/index.ts';
+import { motifPart } from '../chart/index.ts';
 import { writePattern } from '../model/index.ts';
 import { readMotifs } from '../motif/index.ts';
 import { pdfText } from '../pdf/index.ts';
@@ -25,7 +26,7 @@ import { PhraseBook } from './phrase_book.ts';
 import { PICTURE, fillPrint } from './print.ts';
 import { SheetDialog } from './sheet_dialog.ts';
 import { SideView } from './side_view.ts';
-import { Store, currentFabric, reversible, solid, solids, standOf } from './store.ts';
+import { Store, currentChart, currentFabric, reversible, shownChart, solid, solids, standOf } from './store.ts';
 import { KindMenu } from './kind_menu.ts';
 import type { PdfFile, State } from './store.ts';
 import { TextView } from './text_view.ts';
@@ -53,7 +54,7 @@ const [latest] = library.all;
 const last = latest && openSaved(latest.doc, book.all, latest.id);
 const store = new Store({
   doc: last ?? blank(),
-  piece: last && latest.piece < last.fabrics.length ? latest.piece : 0, lang: 'fr', text: 'pattern', pdf: null, view: 'chart', volume: true, worn: true, choosing: false, back: false, cell: CELL_USUAL, scale: CELL_USUAL, selection: EMPTY, origin: 'panel',
+  piece: last && latest.piece < last.fabrics.length ? latest.piece : 0, lang: 'fr', text: 'pattern', pdf: null, view: 'chart', volume: true, worn: true, choosing: false, back: false, motif: null, cell: CELL_USUAL, scale: CELL_USUAL, selection: EMPTY, origin: 'panel',
   works: { ...earlier, ...latest?.progress }, follow: wasFollowing(),
 });
 
@@ -87,11 +88,29 @@ const choosing = tool('Sélectionner', 'Glisser choisit les mailles d\'un rectan
 const byTouch = tool('Sélectionner', 'Glisser le doigt choisit un rectangle de cases ; deux doigts déplacent et agrandissent', () => store.set({ choosing: !store.state.choosing }));
 byTouch.classList.add('by-touch');
 const backs = [0, 1].map(() => tool('Dos', 'Tricot double : montrer l\'autre face, en couleurs inversées', () => store.set({ back: !store.state.back })));
-byId('chart-tools').append(byTouch, backs[0] as HTMLElement);
+const alone = tool('Motif seul', 'Une répétition du motif, sans le reste de la pièce ; ou les mailles choisies, si elles forment un rectangle', () => {
+  const { motif, selection } = store.state;
+  const chart = currentChart(store.state);
+  const part = motif || !chart ? undefined : motifPart(chart, selection.nodes);
+  store.set({ motif: part ?? null });
+  fitChart();
+  const crop = shownChart(store.state);
+  if (!part || !crop) {
+    say('');
+    return;
+  }
+  const word = crop.construction === 'round' ? 'tours' : 'rangs';
+  say(`Motif seul : ${crop.width} m. × ${crop.rows.length} ${word}, à partir du ${word.slice(0, -1)} ${crop.rows[0]?.number}. « Exporter » et l'impression le donnent aussi.`);
+});
+byId('chart-tools').append(byTouch, alone, backs[0] as HTMLElement);
 byId('fabric-tools').append(tool('−', 'Réduire', () => knitted().zoom(1 / 1.3)), tool('+', 'Agrandir', () => knitted().zoom(1.3)),
   tool('Recadrer', 'Voir toute la pièce', () => knitted().fit()), choosing, backs[1] as HTMLElement, worn, new KindMenu(store).select);
 store.subscribe((s) => {
   worn.hidden = !s.volume || !standOf(s);
+  const chart = currentChart(s);
+  alone.hidden = s.follow || !chart || (!s.motif && !motifPart(chart, s.selection.nodes));
+  alone.classList.toggle('on', s.motif !== null);
+  alone.setAttribute('aria-pressed', String(s.motif !== null));
   worn.classList.toggle('on', s.worn);
   for (const b of backs) {
     b.hidden = !currentFabric(s)?.double;
@@ -107,7 +126,10 @@ store.subscribe((s) => {
   byId('views').classList.toggle('choosing', s.choosing);
 });
 const editor = new Editor(store, say);
-const motifs = new MotifDialog(store, (plans, m, notes, technique) => editor.place(plans, m, notes, technique));
+const motifs = new MotifDialog(store, (plans, m, notes, technique) => {
+  store.set({ motif: null });
+  editor.place(plans, m, notes, technique);
+});
 byId('jacquard').onclick = () => motifs.open();
 const sheet = new SheetDialog(store, say);
 new ToolsView(store, editor, byId('tools'), { host: byId('jacquard-tools'), open: () => motifs.open(), take: () => {
@@ -168,8 +190,8 @@ function openSource(name: string, source: string, opts: OpenOptions = {}, pdf: P
 
 /** Toute la largeur si les cases restent lisibles, sans depasser la taille usuelle. */
 function fitChart(): void {
-  const { follow: following } = store.state;
-  chartView.zoom(Math.min(following ? CELL_FOLLOW : CELL_USUAL, Math.max(CELL_READABLE, chartView.fit())));
+  const { follow: following, motif } = store.state;
+  chartView.zoom(Math.min(following || motif ? CELL_FOLLOW : CELL_USUAL, Math.max(CELL_READABLE, chartView.fit())));
   if (!following) chartView.home();
 }
 
