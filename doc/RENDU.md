@@ -177,6 +177,10 @@ graphique ou sur tablette.
 - **Pièce à plat enroulée** (`roll`) : un rang rabattu en son milieu se reconnaît au tricot plus large que l'aiguille (`SPLIT`), pas à des mailles
   décalées : une grosse torsade en décale aussi, et la manche de DK847 ne s'élargissait plus au départ, sa couture ouverte de 30 mailles.
 - **Vérifier toutes les tailles** : un défaut peut n'en toucher qu'une ou deux.
+- **Vérifier que le reste n'a pas bougé** : même pose de départ et mêmes liaisons, même forme ; comparer les départs suffit, et c'est bien plus rapide que de tout draper.
+- **Une forme juste hors du navigateur, fausse dans la page** : la page dessine aussi des formes intermédiaires. `draw()` recentre et déplace ce qu'on lui
+  donne ; `shape()` doit donc rendre une copie. Dans la première phase, `shape()` met encore à jour la mémoire du contact avec le corps (`ground`) : l'image
+  prise en route change la forme finale de 0,06 maille au plus (mesuré sur un gilet), ce qu'on ne voit pas.
 - **Bras** : une maille n'est repoussée que par les parties du corps données par `meets`. Épaules tombantes : si le devant ignore le bras, il plisse
   contre la manche ou l'emmanchure bâille ; bras trop bas (moins de 0,8 rad), l'épaule fait des bosses.
 - **Grosseur du bras** (`wearer`) : estimée d'après le seul tour de buste, elle dépassait la manche dans les grandes tailles de A421 (36 cm pour un bras
