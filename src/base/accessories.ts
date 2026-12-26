@@ -4,7 +4,7 @@ import type { Item } from '../model/index.ts';
 import { GARTER, balanced, motifWidth } from './textures.ts';
 import { height, need, rowsIn, some, stitches, width } from './tools.ts';
 import type { Base, Gauge, Made } from './tools.ts';
-import { Work, zone } from './work.ts';
+import { Work, drawnIn, zone } from './work.ts';
 import type { Style } from './work.ts';
 
 /** Quartiers de la couronne d'un bonnet ; tous les motifs y tombent juste. */
@@ -52,7 +52,7 @@ export const HAT: Base = {
     return {
       pieces: [{ name: 'Bonnet', construction: 'round', castOn: { n }, rows: work.blocks }],
       facts: [`Dimensions finies : tour ${width(g, n)} ; hauteur ${height(g, ribbing + straight + crown)}, dont ${height(g, crown)} de couronne, en jersey.`,
-        `Pour finir : couper le fil, le passer dans les ${SECTIONS} mailles restantes et serrer.`],
+        `Pour finir : ${drawnIn(style, `les ${SECTIONS} mailles restantes`)}`],
     };
   },
 };

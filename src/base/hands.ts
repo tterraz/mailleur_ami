@@ -4,7 +4,7 @@ import type { Piece } from '../model/index.ts';
 import { JERSEY, centred, motifWidth } from './textures.ts';
 import { even, height, need, rowsIn, stitches, width } from './tools.ts';
 import type { Base, Field, Gauge, Made, Size, Values } from './tools.ts';
-import { GAIN, LOSE, Work, again, compress, zone } from './work.ts';
+import { GAIN, LOSE, Work, again, compress, drawnIn, zone } from './work.ts';
 import type { Style } from './work.ts';
 
 /** Mailles de depart du soufflet, et sa largeur finie en part du tour de main. */
@@ -25,11 +25,10 @@ const HANDS = [['Enfant 4 ans', 14, 5, 3.5, 7, 4], ['Enfant 8 ans', 16, 6, 4.5, 
 const sizes = (above: (x: number) => number, thumb: (x: number) => number): Size[] =>
   HANDS.map(([name, hand, cuff, gusset, a, t]) => ({ name, values: { hand, cuff, gusset, above: Math.round(above(a) * 2) / 2, thumb: Math.round(thumb(t) * 2) / 2 } }));
 
-/** Ce que deux epaisseurs changent : poignet sans cotes, pouce repris par paires, chaque face fermee avec son fil. */
+/** Ce que deux epaisseurs changent : poignet sans cotes, pouce repris par paires, bout greffe face par face. */
 const doubled = (closed: boolean): string[] => ['Poignet en jersey : il ne serre pas. Deux épaisseurs : l\'intérieur est un peu plus étroit ; entre deux tailles, prendre la plus grande.',
   'Pouce : sur les mailles montées, relever une maille avec chaque fil pour faire une paire.',
-  ...(closed ? ['Bout de la main : séparer les mailles des deux faces, greffer celles du dedans, puis celles du dehors, chacune avec son fil.',
-    'Bout du pouce : couper les deux fils, passer chacun dans les mailles de sa face et serrer, le dedans d\'abord.'] : [])];
+  ...(closed ? ['Bout de la main : séparer les mailles des deux faces, greffer celles du dedans, puis celles du dehors, chacune avec son fil.'] : [])];
 
 function mitt(v: Values, g: Gauge, style: Style, closed: boolean): Made {
   const at = (key: string): number => v[key] as number;
@@ -92,7 +91,7 @@ function mitt(v: Values, g: Gauge, style: Style, closed: boolean): Made {
     ...(closed ? { joins: [{ join: 'graft', a: { take: 'needle', of: name, n: last }, b: { take: 'needle', of: name, n: last, after: last } }] } : {}),
     facts: [`Dimensions finies : tour ${width(g, n)} ; hauteur ${height(g, cuff + gusset + above)}, dont ${height(g, cuff)} de ${style.double === undefined ? 'côtes' : 'poignet'} ; pouce ${width(g, around)} de tour.`,
       ...(texture === JERSEY ? [] : [`Le point choisi couvre la main ; pouce${closed ? ' et bout' : ''} en jersey.`]),
-      ...(style.double !== undefined ? doubled(closed) : closed ? ['Bout du pouce : couper le fil, le passer dans les mailles restantes et serrer.'] : []),
+      ...(style.double === undefined ? [] : doubled(closed)), ...(closed ? [`Bout du pouce : ${drawnIn(style)}`] : []),
       'En faire deux, pareilles : le pouce est sur le côté. Boucher le petit trou à sa base avec le bout du fil.'],
   };
 }

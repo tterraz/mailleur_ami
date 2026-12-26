@@ -134,6 +134,9 @@ test('moufle : poignet garde en jersey ; pouce mis en attente et repris par pair
   assert.match(lines, /Mailles montées : une paire par maille/);
   assert.match(p.notes ?? '', /de poignet ;[^]*greffer celles du dedans, puis celles du dehors[^]*couper les deux fils/);
   assert.doesNotMatch(p.notes ?? '', /couper le fil,/);
+  const [hat, plainHat] = [made('hat').notes ?? '', made('hat', PLAIN).notes ?? ''];
+  assert.match(hat, /Pour finir : couper les deux fils, passer chacun dans les mailles de sa face/);
+  assert.match(plainHat, /Pour finir : couper le fil, le passer dans les 8 mailles restantes et serrer\./);
   assert.doesNotMatch(made('mitts').notes ?? '', /greffer|couper/);
   assert.match(plain.notes ?? '', /de côtes ;[^]*couper le fil,/);
 });

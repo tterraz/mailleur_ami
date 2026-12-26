@@ -23,6 +23,10 @@ export interface Style {
   double?: string;
 }
 
+/** Fin d'un tube resserre sur ses dernieres mailles ; en tricot double, chaque face avec son fil. */
+export const drawnIn = (style: Style, left = 'les mailles restantes'): string => (style.double === undefined ? `couper le fil, le passer dans ${left} et serrer.`
+  : 'couper les deux fils, passer chacun dans les mailles de sa face et serrer, le dedans d\'abord.');
+
 export interface Zone {
   n: number;
   texture: Texture;
