@@ -134,8 +134,13 @@ Constructions posées : sans couture de haut en bas ou de bas en haut, commencé
 cousus ou montés sur un corps en rond (`panels`), gilet à deux devants (`cardigan`), fond de poche doublant un devant (`line`),
 bordure ou col relevé, ou cousu par son dernier rang, le long d'un bord (`edge` ; bordure d'emmanchure comprise, même tricotée à plat puis refermée), i-cord le long d'un bord (`thread`),
 col à plat fermé par une couture, dressé autour du cou depuis l'encolure (`fair`), gilet commencé par les épaules, comme Scarlet
-(`shoulders`), parementure tricotée le long d'un bord (`band` ; tricot double : une seule épaisseur est dessinée). Un haut ouvert se ferme au milieu : le côté droit de qui le porte passe
-sur le gauche (`laps`). Épaules tombantes (Scarlet) : les devants passent sur le haut du bras, un peu écarté (`DROPPED`).
+(`shoulders`), parementure ou bande de boutonnage tricotée le long d'un bord (`band`, quelle que soit la construction ; tricot double : une seule épaisseur est
+dessinée). Un haut ouvert se ferme au milieu : le côté droit de qui le porte passe sur le gauche (`laps`) ; bandes, col et mailles à moins de `MIDDLE` du
+milieu prennent le côté de la maille dont ils partent, leur place au départ pouvant déjà dépasser le milieu.
+Il est **boutonné** (`buttoned`) : là où les deux devants se recouvrent au départ, le milieu d'une bande tient à celui de l'autre, toutes les `BUTTONS` = 6 mailles.
+Sans cela, les côtes du bas, plus étroites que les hanches, écartaient les devants, et la poitrine aussi ; à chaque rang, les bandes se plissaient (57 mailles en
+creux contre 0 à 2). Restent libres : une encolure en V, et les bouts d'un col, qui se croisent d'abord plus que les bandes (`CROSSING`). La place des
+boutonnières du patron n'est pas lue. Épaules tombantes (Scarlet) : les devants passent sur le haut du bras, un peu écarté (`DROPPED`).
 
 Une manche décrite une seule fois (« faire deux fois ») est dessinée des deux côtés, avec son poignet ou sa bordure (`twin.ts`) : la
 copie reprend l'autre groupe de mailles en attente, ou se coud en miroir à l'autre emmanchure. Elle n'existe que dans le dessin :

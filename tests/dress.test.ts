@@ -716,6 +716,57 @@ test('gilet commence par les epaules : corps ouvert devant sous le dos et les de
   }
 });
 
+test('gilet de haut en bas : chaque bande en tricot double suit son devant, la droite de qui le porte passe sur la gauche', () => {
+  const p = structuredClone(made('cardigan', 'Enfant 4 ans')) as unknown as { pieces: object[] };
+  p.pieces.splice(3); // sans ses bandes relevees
+  const [body] = assemble(p as unknown as Pattern).fabrics as [Fabric];
+  const rows = body.rows.length - 1;
+  const pair = [{ row: [{ rep: [{ st: 'k' }, { st: 'sl-wyif' }], times: 4 }, { st: 'jssk' }] }, { row: [{ st: 'sl-wyif' }, { rep: [{ st: 'k' }, { st: 'sl-wyif' }], times: 4 }] }];
+  const n = Math.floor(0.75 * rows);
+  const band = (name: string, take: string): object => ({ name, construction: 'flat', castOn: { n: 9 }, beside: [{ take, of: body.piece, n, rows: [1, rows] }],
+    rows: [{ repeat: pair, times: n }, { row: [{ st: 'bo', until: 0 }] }] });
+  p.pieces.push(band('Bande droite', 'left-edge'), band('Bande gauche', 'right-edge'));
+  const pattern = p as unknown as Pattern;
+  const { fabrics } = assemble(pattern);
+  assert.deepEqual(fabrics.flatMap((f) => f.diagnostics.filter((d) => d.severity === 'error')), []);
+  const { lap, offset, meshes, start: { at, u, v } } = dress(pattern, fabrics, 'torso');
+  for (const [name, side] of [['Bande droite', -1], ['Bande gauche', 1]] as const) {
+    const i = fabrics.findIndex((f) => f.piece === name);
+    const own = meshes[i]!.points.map((_, q) => offset[i]! + q);
+    assert.ok(own.every((q) => lap![q] === side), `${name} : cote`);
+    // Couchee sur le devant : aucune maille ne montre son envers, ni ne s'ecarte du milieu
+    const front = own.filter((q) => at[3 * q + 2]! > 0);
+    const back = front.filter((q) => u[3 * q]! * v[3 * q + 1]! - u[3 * q + 1]! * v[3 * q]! < 0).length;
+    assert.ok(front.length === own.length && back === 0, `${name} : ${back} mailles retournees, ${own.length - front.length} derriere`);
+    for (const m of fabrics[i]!.nodes) for (const l of m.inputs.filter((q) => fabrics[i]!.beside.includes(q))) {
+      const o = fabrics[i]!.loops[l]!.origin!;
+      const [a, b] = [offset[i]! + meshes[i]!.ofLoop[m.outputs[0]!]!, offset[o.piece]! + meshes[o.piece]!.ofLoop[o.loop]!];
+      assert.ok(far(three(at, a), three(at, b)) < 2, `${name} : loin de son bord`);
+    }
+  }
+});
+
+test('gilet boutonne : les deux bandes se recouvrent de l\'encolure a l\'ourlet', () => {
+  const p = made('cardigan', 'Enfant 4 ans');
+  const { fabrics } = assemble(p);
+  const job = new Dressing(p, fabrics, 'torso');
+  for (let i = 0; i < MOST && !job.done; i++) job.step();
+  const { outfit: { lap, meshes, offset }, settling } = job as unknown as { outfit: Outfit; settling: { shape(): Shape } };
+  const { at } = settling.shape();
+  // A chaque hauteur, jusqu'ou chaque bande va vers l'autre cote
+  const past = new Map<number, [number, number]>();
+  for (const i of [3, 4]) {
+    for (let q = offset[i]!; q < offset[i]! + meshes[i]!.points.length; q++) {
+      const level = past.get(Math.round(at[3 * q + 1]! / 3)) ?? [-Infinity, -Infinity];
+      past.set(Math.round(at[3 * q + 1]! / 3), level);
+      const side = lap![q]! < 0 ? 0 : 1;
+      level[side] = Math.max(level[side], -lap![q]! * at[3 * q]!);
+    }
+  }
+  const open = [...past.values()].filter(([a, b]) => a + b < 0).length;
+  assert.ok(past.size > 20 && open <= 1, `${open} hauteurs ouvertes sur ${past.size}`);
+});
+
 test('dessiner la forme du moment ne change pas la suite du calcul', () => {
   // Assez de mailles pour chercher la forme par blocs ; leur derniere phase travaille sur la forme elle-meme
   const p = made('cardigan', 'Enfant 8 ans');

@@ -867,6 +867,10 @@ class Fitting {
       this.thread(part, pairs);
       return;
     }
+    if (banded(part)) {
+      this.band(part);
+      if (part.placed) return;
+    }
     const { offset, mesh } = part;
     const sheet = relax(part.f.construction === 'round' ? buildMesh(part.f) : mesh);
     const row = (i: number): number => part.f.nodes[mesh.points[i - offset]!.node]?.row ?? 0;
@@ -1224,15 +1228,16 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     }
   }
 
+  const lap = sewn && sewn.front.length > 1 || stand === 'torso' && (gathered(fabrics) || trunk(fabrics)?.construction === 'flat') ? laps(fit) : undefined;
   const seamed = facing(p, fabrics).flat();
   const links = [...parts.flatMap((q, piece) => {
     const open = opened(q, parts);
     const jumps = apart(q, new Set(seamed.flatMap(([of, l]) => (of === piece ? [l] : []))));
     return q.mesh.links.flatMap((l) => (open.get(l.a) === l.b || l.dy === 0 && jumps.has(l.b) ? [] : [{ ...l, a: l.a + q.offset, b: l.b + q.offset }]));
   }),
-    ...fit.ties.map(([a, b]) => ({ a, b, dx: 0, dy: 0 })), ...continued(parts)];
+    ...[...fit.ties, ...(lap ? buttoned(fit, lap) : [])].map(([a, b]) => ({ a, b, dx: 0, dy: 0 })), ...continued(parts)];
   return { above, meshes: parts.map((q) => q.mesh), offset: parts.map((q) => q.offset), links, ties: fit.ties, start: fit.shape, under: fit.under,
-    ...(sewn && sewn.front.length > 1 || stand === 'torso' && gathered(fabrics) ? { lap: laps(fit) } : {}),
+    ...(lap ? { lap } : {}),
     ground: (points, share) => ground(fit.body, k, points ? Int32Array.from(points, (i) => fit.meets[i]!) : fit.meets, weight * share,
       stand === 'torso' || stand === 'neck' ? 0.08 * share : 0.4) };
 
@@ -1302,7 +1307,15 @@ function continued(parts: readonly Part[]): Link[] {
   });
 }
 
-/** Cote de chaque maille d'un haut ouvert devant ; une bordure est du cote du bord le plus proche dont elle part. */
+/** Deux devants croises plus que cela, en part de l'ordinaire, ne sont pas encore a leur place. */
+const CROSSING = 1.3;
+/** Un bouton toutes les tant de largeurs de maille : a chaque rang, les bandes bridees se plissent. */
+const BUTTONS = 6;
+
+/** Trop pres du milieu du devant pour dire de quel cote est une maille : un rang monte d'un seul cote y passe. */
+const MIDDLE = 5;
+
+/** Cote de chaque maille d'un haut ouvert devant ; une bordure ou un col est du cote du bord le plus proche dont il part. */
 function laps({ parts, ties, shape: { at } }: Fitting): Int8Array {
   const side = new Int8Array(at.length / 3);
   const known = new Uint8Array(side.length);
@@ -1316,11 +1329,12 @@ function laps({ parts, ties, shape: { at } }: Fitting): Int8Array {
   };
   let edge: number[] = [];
   for (const { f, mesh, tube, offset } of parts) {
-    const band = !tube && f.construction === 'flat' && f.start.every((l) => !f.loops[l]?.origin);
-    if (band) for (const { a, b } of mesh.links) join(offset + a, offset + b);
-    else {
+    for (const { a, b } of mesh.links) join(offset + a, offset + b);
+    if (tube || f.construction !== 'flat') {
       for (let i = offset; i < offset + mesh.points.length; i++) {
-        [known[i], side[i]] = [1, at[3 * i + 2]! > 0 ? Math.sign(at[3 * i]!) : 0];
+        const front = at[3 * i + 2]! > 0;
+        if (front && Math.abs(at[3 * i]!) < MIDDLE) continue;
+        [known[i], side[i]] = [1, front ? Math.sign(at[3 * i]!) : 0];
         edge.push(i);
       }
     }
@@ -1340,11 +1354,75 @@ function laps({ parts, ties, shape: { at } }: Fitting): Int8Array {
   return side;
 }
 
+/**
+ * Haut boutonne : a chaque hauteur ou les deux devants se recouvrent au depart, le milieu d'une bande tient a celui de l'autre ; sans bandes,
+ * les mailles du milieu du devant. Sans ces boutons, une bordure en cotes ou une poitrine ecarte les devants. Rien ne tient une encolure en
+ * V, ni les bouts d'un col, qui se croisent d'abord bien plus que le reste.
+ */
+function buttoned({ parts, shape: { at } }: Fitting, lap: Int8Array): [number, number][] {
+  /** Mailles d'une piece a une hauteur, d'un cote ; `to` : jusqu'ou elles vont vers l'autre cote. */
+  interface Reach { part: Part; own: number[]; from: number; to: number }
+  const levels = new Map<number, Record<'right' | 'left', Reach | undefined>>();
+  for (const part of parts) {
+    const sides = { right: new Map<number, Reach>(), left: new Map<number, Reach>() };
+    for (let i = part.offset; i < part.offset + part.mesh.points.length; i++) {
+      if (lap[i] === 0 || at[3 * i + 2]! <= 0) continue;
+      const [y, past] = [Math.round(at[3 * i + 1]!), -lap[i]! * at[3 * i]!];
+      const side = lap[i]! < 0 ? sides.right : sides.left;
+      const reach = side.get(y) ?? { part, own: [], from: Infinity, to: -Infinity };
+      side.set(y, reach);
+      reach.own.push(i);
+      [reach.from, reach.to] = [Math.min(reach.from, past), Math.max(reach.to, past)];
+    }
+    for (const key of ['right', 'left'] as const) {
+      for (const [y, reach] of sides[key]) {
+        const level = levels.get(y) ?? { right: undefined, left: undefined };
+        levels.set(y, level);
+        if (!level[key] || reach.to > level[key].to) level[key] = reach;
+      }
+    }
+  }
+  const crossed = [...levels.values()].flatMap(({ right, left }) => (right && left && right.to + left.to >= 0 ? [{ both: [right, left] as const, by: right.to + left.to }] : []));
+  const most = CROSSING * median(crossed.map(({ by }) => by)) + 1;
+  // Partout les deux memes pieces : un col touche aussi le haut d'une bande
+  const pairs = new Map<string, (readonly [Reach, Reach])[]>();
+  for (const { both, by } of crossed) {
+    const key = both.map(({ part }) => part.offset).join();
+    if (by <= most) pairs.set(key, [...(pairs.get(key) ?? []), both]);
+  }
+  const closed = [...pairs.values()].reduce((a, b) => (b.length > a.length ? b : a), []);
+  const height = ([{ own }]: readonly [Reach, Reach]): number => at[3 * own[0]! + 1]!;
+  return closed.sort((a, b) => height(a) - height(b)).filter((_, i) => i % BUTTONS === 0 || i === closed.length - 1).map(([right, left]) => {
+    const nearest = ({ part, own, from, to }: Reach, y?: number): number => {
+      const middle = trim(part, parts) ? (from + to) / 2 : 0;
+      const off = (i: number): number => Math.abs(-lap[i]! * at[3 * i]! - middle) + Math.abs(at[3 * i + 1]! - (y ?? at[3 * i + 1]!));
+      return own.reduce((m, i) => (off(i) < off(m) ? i : m));
+    };
+    const a = nearest(right);
+    return [a, nearest(left, at[3 * a + 1]!)];
+  });
+}
+
+/** Bande ou bordure a plat, tricotee ou relevee le long d'un bord : elle ne continue pas les mailles d'une autre piece. */
+function trim(part: Part, parts: readonly Part[]): boolean {
+  const { f, tube } = part;
+  if (tube || f.construction !== 'flat') return false;
+  return banded(part) || f.start.length > 0 && f.start.every((l) => {
+    const o = f.loops[l]?.origin;
+    return !o || !parts[o.piece]?.f.live.includes(o.loop);
+  });
+}
+
+/** Bande a plat tricotee le long d'un bord, une maille du bord prise a la fin des rangs. */
+function banded({ f }: Part): boolean {
+  return f.construction === 'flat' && f.beside.length > 0;
+}
+
 /** Gilet commence par les epaules : le dos, le corps qui en part, les devants au-dessus de lui, les manches, puis la bande du devant. */
 function shoulders(fit: Fitting, { body: low, back, fronts }: Gathered): void {
   const { parts, k } = fit;
   const part = (f: Fabric): Part => parts.find((q) => q.f === f) as Part;
-  const band = parts.find((q) => q.f.construction === 'flat' && q.f.beside.length > 0 && fit.tied(q, (o) => o === part(low)).length > 0);
+  const band = parts.find((q) => banded(q) && fit.tied(q, (o) => o === part(low)).length > 0);
   const round = rings(low).most + (band ? relax(band.mesh).width : 0);
   const bust = girth(round / k / 1.07);
   const body = fit.body = mannequin(wearer(bust, parts.filter((q) => q.tube && ![low, back, ...fronts].includes(q.f)), k), DROPPED);
