@@ -115,3 +115,38 @@ test('bonnet double en volume : le dos dedans ; « Dos » le retourne ; les deux
   assert.ok(captions.some((c) => /, dos/.test(c)) && captions.some((c) => !/, dos/.test(c)), captions.join(' | '));
   await click('#view-tabs .tab', 'Diagramme');
 });
+
+test('moufle double : poignet garde, pouce explique au tour ou il se separe, motif et volume', async () => {
+  await click('#new');
+  await set('#create [name=base]', 'mittens');
+  await set('#create [name=layers]', 'double');
+  await set('#create [name=double-color]', '#803020');
+  assert.equal(await shown('#create [name=rib]'), false);
+  assert.equal(await shown('#create [name=base-cuff]'), true);
+  await wait(400);
+  await capture('double_moufle_nouveau');
+  await click('#create-ok');
+  await click('#jacquard');
+  await click('#motif-list button', 'Cœurs');
+  await set('#place-form [name=layout]', 'band');
+  await click('#place-ok');
+  assert.ok(await filled('#803020') > 20);
+  const written = await text('#text');
+  await click('#follow-toggle');
+  await set('#row-goto', /Tour (\d+) : \d+ m\. en attente/.exec(written)?.[1] ?? '');
+  await wait(100);
+  assert.match(await text('#follow'), /En attente : les 2 mailles de chaque paire/);
+  assert.match(await text('#follow'), /Mailles montées : une paire par maille/);
+  await capture('double_moufle_suivi');
+  await click('#follow-toggle');
+  await click('#view-tabs .tab', 'Tricot');
+  await wait(1000);
+  for (let i = 0; i < 100 && await page.eval('/prend sa forme/.test(document.querySelector("#status").textContent)'); i++) await wait(200);
+  await wait(300);
+  await capture('double_moufle_avant');
+  await click('#fabric-tools .tab', 'Dos');
+  await wait(400);
+  await capture('double_moufle_dos');
+  await click('#fabric-tools .tab', 'Dos');
+  await click('#view-tabs .tab', 'Diagramme');
+});

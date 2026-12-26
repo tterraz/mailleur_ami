@@ -31,15 +31,16 @@ function posed(p: Pattern, m: Motif, how = HOW): { fabrics: Fabric[]; pattern: P
 
 test('ouvrages reversibles : tout en jersey, sans cotes ni bordure, justes et relus dans les deux langues', () => {
   const able = BASES.filter((b) => b.reversible);
-  assert.deepEqual(able.map((b) => b.id), ['hat', 'headband', 'cowl', 'scarf', 'blanket']);
+  assert.deepEqual(able.map((b) => b.id), ['hat', 'headband', 'cowl', 'scarf', 'mitts', 'mittens', 'blanket']);
   for (const b of able) {
     for (const size of b.sizes) {
       const p = basePattern(b, size.values, GAUGE, {}, DOUBLE);
       assert.deepEqual(parsePattern(p).diagnostics, [], b.id);
-      const [f] = knitPattern(p);
-      assert.deepEqual(f?.diagnostics, [], b.id);
-      assert.deepEqual(f?.double, ['A', 'B']);
-      assert.ok(!layoutChart(f as Fabric).symbols.includes('p'), b.id);
+      for (const f of knitPattern(p)) {
+        assert.deepEqual(f.diagnostics, [], b.id);
+        assert.deepEqual(f.double, ['A', 'B']);
+        assert.ok(!layoutChart(f).symbols.includes('p'), b.id);
+      }
       assert.doesNotMatch(p.notes ?? '', /point mousse|côtes /i);
     }
     for (const lang of ['fr', 'en'] as const) {
@@ -120,6 +121,21 @@ test('suivi : la paire detaillee, dans l\'ordre ou elle se presente', () => {
   const [h] = knitPattern(scarf) as [Fabric];
   assert.match(lines(h, scarf, h.rows.length).join(' '), /^Rabattre : /);
   assert.deepEqual(pairLines({ ...h, double: undefined } as never, h.rows[0] as RowRecord, scarf), []);
+});
+
+test('moufle : poignet garde en jersey ; pouce mis en attente et repris par paires ; chaque face fermee avec son fil', () => {
+  const [p, plain] = [made('mittens'), made('mittens', PLAIN)];
+  const [hand, thumb] = knitPattern(p) as [Fabric, Fabric];
+  const single = knitPattern(plain);
+  assert.deepEqual([hand.rows.length, thumb.rows.length], single.map((f) => f.rows.length));
+  const split = hand.rows.find((r) => r.nodes.some((id) => hand.nodes[id]?.st === 'hold')) as RowRecord;
+  const lines = pairLines(hand, split, p).join('\n');
+  assert.match(lines, /En attente : les 2 mailles de chaque paire/);
+  assert.match(lines, /Mailles montées : une paire par maille/);
+  assert.match(p.notes ?? '', /de poignet ;[^]*greffer celles du dedans, puis celles du dehors[^]*couper les deux fils/);
+  assert.doesNotMatch(p.notes ?? '', /couper le fil,/);
+  assert.doesNotMatch(made('mitts').notes ?? '', /greffer|couper/);
+  assert.match(plain.notes ?? '', /de côtes ;[^]*couper le fil,/);
 });
 
 test('volume : une seconde epaisseur dans l\'autre fil, tournee vers l\'interieur ; retourne, le dos est dehors et en miroir', () => {

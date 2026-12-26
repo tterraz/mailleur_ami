@@ -8,6 +8,12 @@ const worded = (st: string): string => {
   return d?.category === 'base' ? `1 m. ${d.fr.abbr}` : d?.fr.abbr ?? st;
 };
 
+/** Mailles laissees ou montees au milieu d'un rang : le trou du pouce. */
+const ASIDE: Readonly<Record<string, string>> = {
+  hold: 'En attente : les 2 mailles de chaque paire, dans l\'ordre, sur le même fil d\'attente.',
+  co: 'Mailles montées : une paire par maille, une boucle de chaque fil, en alternant.',
+};
+
 /** La meme maille vue de l'autre face. */
 const reverse = (st: string): string | undefined => (st === 'm1l' || st === 'm1r' ? 'm1p' : stitch(st)?.wsEquivalent);
 
@@ -24,6 +30,8 @@ export function pairLines(f: Fabric, r: RowRecord, p: Pattern): string[] {
     if (!n || !d || d.category === 'marker') continue;
     if (d.closes) closing = true;
     if (d.category === 'edge' || d.category === 'slip') {
+      const aside = ASIDE[n.st];
+      if (aside !== undefined) lines.set(n.st, aside);
       if (d.closes) lines.set('closes', 'Rabattre : tricoter les 2 mailles de chaque paire ensemble, puis rabattre comme une seule maille.');
       continue;
     }

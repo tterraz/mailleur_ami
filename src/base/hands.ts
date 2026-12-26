@@ -13,7 +13,7 @@ const THUMB = 0.34;
 
 const FIELDS: Field[] = [
   { key: 'hand', label: 'Tour de main', min: 8, max: 35 },
-  { key: 'cuff', label: 'Côtes du poignet', min: 0, max: 25 },
+  { key: 'cuff', label: 'Hauteur du poignet', min: 0, max: 25 },
   { key: 'gusset', label: 'Du poignet au pouce', min: 2, max: 15 },
   { key: 'above', label: 'Du pouce au bout', min: 1, max: 20 },
   { key: 'thumb', label: 'Longueur du pouce', min: 0.5, max: 12 },
@@ -24,6 +24,12 @@ const HANDS = [['Enfant 4 ans', 14, 5, 3.5, 7, 4], ['Enfant 8 ans', 16, 6, 4.5, 
   ['Femme M', 19, 7, 6.5, 11, 6], ['Femme L', 20.5, 7, 7, 11.5, 6], ['Homme M', 21.5, 7, 7.5, 12.5, 6.5], ['Homme L', 23.5, 7, 8, 13.5, 7]] as const;
 const sizes = (above: (x: number) => number, thumb: (x: number) => number): Size[] =>
   HANDS.map(([name, hand, cuff, gusset, a, t]) => ({ name, values: { hand, cuff, gusset, above: Math.round(above(a) * 2) / 2, thumb: Math.round(thumb(t) * 2) / 2 } }));
+
+/** Ce que deux epaisseurs changent : poignet sans cotes, pouce repris par paires, chaque face fermee avec son fil. */
+const doubled = (closed: boolean): string[] => ['Poignet en jersey : il ne serre pas. Deux épaisseurs : l\'intérieur est un peu plus étroit ; entre deux tailles, prendre la plus grande.',
+  'Pouce : sur les mailles montées, relever une maille avec chaque fil pour faire une paire.',
+  ...(closed ? ['Bout de la main : séparer les mailles des deux faces, greffer celles du dedans, puis celles du dehors, chacune avec son fil.',
+    'Bout du pouce : couper les deux fils, passer chacun dans les mailles de sa face et serrer, le dedans d\'abord.'] : [])];
 
 function mitt(v: Values, g: Gauge, style: Style, closed: boolean): Made {
   const at = (key: string): number => v[key] as number;
@@ -84,14 +90,16 @@ function mitt(v: Values, g: Gauge, style: Style, closed: boolean): Made {
   return {
     pieces,
     ...(closed ? { joins: [{ join: 'graft', a: { take: 'needle', of: name, n: last }, b: { take: 'needle', of: name, n: last, after: last } }] } : {}),
-    facts: [`Dimensions finies : tour ${width(g, n)} ; hauteur ${height(g, cuff + gusset + above)}, dont ${height(g, cuff)} de côtes ; pouce ${width(g, around)} de tour.`,
+    facts: [`Dimensions finies : tour ${width(g, n)} ; hauteur ${height(g, cuff + gusset + above)}, dont ${height(g, cuff)} de ${style.double === undefined ? 'côtes' : 'poignet'} ; pouce ${width(g, around)} de tour.`,
       ...(texture === JERSEY ? [] : [`Le point choisi couvre la main ; pouce${closed ? ' et bout' : ''} en jersey.`]),
-      ...(closed ? ['Bout du pouce : couper le fil, le passer dans les mailles restantes et serrer.'] : []), 'En faire deux, pareilles : le pouce est sur le côté. Boucher le petit trou à sa base avec le bout du fil.'],
+      ...(style.double !== undefined ? doubled(closed) : closed ? ['Bout du pouce : couper le fil, le passer dans les mailles restantes et serrer.'] : []),
+      'En faire deux, pareilles : le pouce est sur le côté. Boucher le petit trou à sa base avec le bout du fil.'],
   };
 }
 
 export const MITTS: Base = {
   id: 'mitts',
+  reversible: true,
   title: 'Mitaines',
   family: 'Accessoires',
   ribbed: true,
@@ -102,6 +110,7 @@ export const MITTS: Base = {
 
 export const MITTENS: Base = {
   id: 'mittens',
+  reversible: true,
   title: 'Moufles',
   family: 'Accessoires',
   ribbed: true,
