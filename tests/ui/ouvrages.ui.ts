@@ -205,6 +205,49 @@ test('supprimer, retablir ; l\'ouvrage montre laisse un projet vide', async () =
   await enter();
 });
 
+test('faire de la place : tailles, PDF seul, puis plusieurs ouvrages a la fois ; retablir', async () => {
+  const tick = (title: string): Promise<null> => page.eval(`(() => {
+    [...document.querySelectorAll('.work-pick')].find((x) => x.querySelector('b').textContent.startsWith(${JSON.stringify(title)})).querySelector('input').click(); return null; })()`);
+  const pdfs = (): Promise<number> => page.eval(`new Promise((ok) => { indexedDB.open('mailleur-ami').onsuccess = (e) => { const db = e.target.result;
+    db.transaction('pdf').objectStore('pdf').count().onsuccess = (r) => { db.close(); ok(r.target.result); }; }; })`);
+  await click('#works');
+  const before = (await titles()).sort();
+  await click('#library-clean');
+  await until('document.querySelectorAll(".work-pick").length > 0');
+  assert.deepEqual((await titles()).sort(), before);
+  assert.match(await text('#library-note'), new RegExp(`^${before.length} ouvrages, [\\d,]+ [KM]o\\.`));
+  assert.equal(await page.eval('document.getElementById("library-drop").disabled'), true);
+  assert.equal(await count('#library-export:not([hidden])'), 0);
+  await tick('small jacket');
+  assert.match(await text('#library-drop-pdf'), /^Enlever 1 PDF \([\d,]+ [KM]o\)$/);
+  await capture('ouvrages_place');
+  // boutons visibles sans defiler, sur un petit ecran aussi
+  await page.resize(390, 600);
+  assert.deepEqual(await page.eval('[...document.querySelectorAll("#library .tools button")].filter((b) => b.checkVisibility() && b.getBoundingClientRect().bottom > innerHeight).map((b) => b.id)'), []);
+  await page.resize(1500, 830);
+  const kept = await pdfs();
+  await click('#library-drop-pdf');
+  await until('!document.getElementById("library-restore").hidden');
+  assert.deepEqual([(await titles()).sort(), await pdfs()], [before, kept - 1]);
+  assert.match(await text('#library-note'), /^1 PDF enlevé ;/);
+  await click('#library-restore');
+  await until('document.getElementById("library-restore").hidden');
+  await until('/dont PDF/.test(document.getElementById("library-list").textContent)');
+  assert.equal(await pdfs(), kept);
+  await click('#library-all');
+  assert.match(await text('#library-drop'), new RegExp(`^Supprimer ${before.length} ouvrages \\(`));
+  await tick('small jacket');
+  await click('#library-drop');
+  await until('document.querySelectorAll(".work-pick").length === 1');
+  await until('!document.getElementById("library-restore").hidden');
+  await click('#library-restore');
+  await until(`document.querySelectorAll('.work-pick').length === ${before.length}`);
+  await click('#library-done');
+  assert.deepEqual((await titles()).sort(), before);
+  assert.equal(await count('#library-export:not([hidden])'), 1);
+  await click('#library-close');
+});
+
 test('tout exporter, supprimer, importer : tout revient, PDF compris', async () => {
   await page.eval(`(() => { const f = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () { if (!this.download) return f.call(this); window.sortie = fetch(this.href).then((r) => r.text()); }; return null; })()`);
@@ -259,4 +302,19 @@ test('stockage plein : dit, et de nouveau garde ensuite', async () => {
   await page.eval('(IDBObjectStore.prototype.put = window.put, null)');
   await pick('Teinte du fil', '#aa5500');
   await until('document.getElementById("status").textContent === ""');
+});
+
+test('stockage plein, puis un ouvrage supprime : ce qui etait refuse est range', async () => {
+  await page.eval(`(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('plein', 'QuotaExceededError'); }; return null; })()`);
+  await drop('tardif.txt', '# Tardif\n\nMonter 4 m.\nRang 1 : m. end. jusqu\'à la fin.\n');
+  await page.eval('(IDBObjectStore.prototype.put = window.put, null)');
+  await click('#works');
+  await row('Neuf', 'Supprimer');
+  await until('!document.getElementById("library-restore").hidden');
+  assert.doesNotMatch(await text('#library-note'), /refuse de garder/);
+  await page.reload();
+  await click('#welcome-works');
+  assert.ok((await titles()).includes('Tardif'));
+  await click('#library-close');
+  await enter();
 });

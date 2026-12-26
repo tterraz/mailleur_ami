@@ -61,7 +61,7 @@ const status = byId('status');
 let hover = '';
 let message = '';
 function refreshStatus(): void {
-  status.textContent = hover || message || (library.kept ? '' : 'Ouvrages non gardés : ce navigateur refuse le stockage, ou il est plein. Les exporter avant de quitter la page.');
+  status.textContent = hover || message || (library.kept ? '' : 'Ouvrages non gardés : ce navigateur refuse le stockage, ou il est plein. Dans « Ouvrages… », faire de la place ou les exporter avant de quitter la page.');
 }
 function say(text: string): void {
   message = text;

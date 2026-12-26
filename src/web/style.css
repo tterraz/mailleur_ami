@@ -123,13 +123,19 @@ dialog fieldset[hidden], dialog label[hidden] { display: none; }
 #welcome-choices button { display: grid; gap: 3px; padding: 12px 14px; text-align: left; white-space: normal; }
 #welcome-choices span { font-size: 13px; opacity: 0.75; }
 #library { width: min(620px, 92vw); max-height: 92dvh; overflow: auto; }
+/* La liste defile seule : les boutons restent sous les yeux, si longue soit-elle */
+#library[open] { display: flex; flex-direction: column; }
+#library > * { flex: none; }
 #library h1 { margin: 0 0 14px; font-size: 20px; }
-#library-list { display: grid; gap: 8px; }
+#library > #library-list { display: grid; gap: 8px; flex: 0 1 auto; min-height: 130px; overflow: auto; padding: 3px; }
 #library-note { margin: 12px 0; }
 .work { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
 .work-open { flex: 1 1 260px; display: grid; gap: 3px; padding: 8px 12px; text-align: left; white-space: normal; }
 .work-open span { font-size: 13px; opacity: 0.75; }
-.work input { flex: 1 1 200px; font-weight: 600; }
+.work input:not([type]) { flex: 1 1 200px; font-weight: 600; }
+.work-pick { align-items: center; cursor: pointer; }
+.work-pick input { width: 20px; height: 20px; }
+.work-pick .work-open { border: 1px solid var(--line); border-radius: 4px; }
 .work.on .work-open { outline: 2px solid var(--pick); }
 #library-close { margin-left: auto; }
 #sheet { width: min(620px, 92vw); max-height: 92dvh; overflow: auto; }

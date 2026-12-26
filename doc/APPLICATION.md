@@ -58,6 +58,9 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
 - Un ouvrage se rouvre sur la pièce montrée en dernier.
 - **Recommencer à neuf** : un autre exemplaire du patron d'origine, sans modifications ni avancement (deuxième tricot, ou retour au
   fichier) ; le premier reste. **Supprimer** : « Rétablir » le rend tant que la fenêtre est ouverte.
+- **Faire de la place…** : taille de chaque ouvrage, le plus lourd d'abord ; en cocher plusieurs (« Tout choisir ») pour les supprimer, ou n'enlever que leurs PDF :
+  ce sont eux qui pèsent (autour de 1 Mo, un patron quelques Ko), et « Recommencer à neuf » ou une autre taille en garde une copie de plus. Sans son PDF, un
+  ouvrage garde patron, modifications et avancement ; rouvrir le fichier le remet. « Rétablir » annule la dernière suppression tant que la fenêtre est ouverte.
 - **Tout exporter, Importer…** : un seul fichier JSON (ouvrages, PDF, traductions ; pas les motifs, `doc/MOTIFS.md`), à ouvrir sur un autre
   appareil. Du même ouvrage des deux côtés, l'état le plus récent reste entier : pas de fusion.
 - **Partager le patron…** (menu « Exporter ») : l'ouvrage, modifications comprises et sans avancement, au menu de partage de l'appareil
@@ -65,7 +68,8 @@ environ 120 Ko, à ouvrir directement dans le navigateur ; non suivi par git).
   **Seulement ce qui est à soi** (`originOf`) : un ouvrage commencé ici part ; un patron lu dans un PDF ou un texte publié, jamais ; pour
   un fichier d'origine inconnue, la page demande. C'est une aide, pas une preuve : un patron recopié à la main passe pour une création.
 - **Partager mon avancement…** : l'image du tricot et « 12 rangs sur 40 (30 %) », pour tout ouvrage ; rien du patron.
-- **Stockage plein ou refusé** : dit en bas de la page tant que cela dure, et dans la fenêtre ; les ouvrages restent en mémoire, à exporter.
+- **Stockage plein ou refusé** : dit en bas de la page tant que cela dure, et dans la fenêtre ; les ouvrages restent en mémoire, à exporter ;
+  ceux qui avaient été refusés sont rangés dès qu'une suppression fait de la place.
 - **Deux onglets** : chacun son ouvrage, sans gêne. Le même dans les deux : l'avancement suit, mais des modifications du patron, la dernière gagne.
 - Versions d'avant le 2026-12-25 : le dernier patron est repris ; l'avancement des autres attend que leur fichier soit rouvert (`legacy.ts`).
 

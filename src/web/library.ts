@@ -75,12 +75,20 @@ export class Library {
   async put(work: SavedWork): Promise<boolean> {
     this.works.set(work.id, work);
     this.tell({ put: work });
-    const kept = await this.write(WORKS, (s) => s.put(work));
+    return this.note(await this.write(WORKS, (s) => s.put(work)));
+  }
+
+  private note(kept: boolean): boolean {
     if (kept !== this.kept) {
       this.kept = kept;
       this.onkept();
     }
     return kept;
+  }
+
+  /** De la place vient de se faire : range ce que le navigateur avait refuse. */
+  private async retry(): Promise<void> {
+    if (!this.kept) this.note(await this.write(WORKS, (s) => { for (const w of this.works.values()) s.put(w); }));
   }
 
   putPdf(id: string, pdf: PdfData): Promise<boolean> {
@@ -100,6 +108,33 @@ export class Library {
     if (pdf) await this.putPdf(to, pdf);
   }
 
+  /** Octets de chaque PDF garde, lus un a un. */
+  async pdfSizes(): Promise<Map<string, number>> {
+    const sizes = new Map<string, number>();
+    if (!this.db) return sizes;
+    const request = this.db.transaction(PDFS).objectStore(PDFS).openCursor();
+    return new Promise((end) => {
+      request.onerror = () => end(sizes);
+      request.onsuccess = () => {
+        const at = request.result;
+        if (!at) {
+          end(sizes);
+          return;
+        }
+        sizes.set(String(at.key), (at.value as PdfData).bytes.length);
+        at.continue();
+      };
+    });
+  }
+
+  /** L'ouvrage reste, sans son PDF ; rend de quoi le remettre. */
+  async removePdf(id: string): Promise<PdfData | undefined> {
+    const pdf = await this.pdf(id);
+    await this.write(PDFS, (s) => s.delete(id));
+    await this.retry();
+    return pdf;
+  }
+
   async pack(work: SavedWork): Promise<PackedWork> {
     return { work, pdf: await this.pdf(work.id) };
   }
@@ -116,6 +151,7 @@ export class Library {
     this.tell({ removed: work.id });
     await this.write(WORKS, (s) => s.delete(work.id));
     await this.write(PDFS, (s) => s.delete(work.id));
+    await this.retry();
     return packed;
   }
 
