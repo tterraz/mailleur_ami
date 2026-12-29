@@ -118,10 +118,28 @@ de même taille qui se touchent font la grille (3 colonnes et 4 rangs au moins) 
 suivent à côté, et s'il n'y a pas de texte dans ses cases. Numéros d'un seul côté : en rond ; impairs à droite et pairs à gauche : à
 plat. Une case absente n'est pas une maille ; une case blanche non plus, si les rangs ne s'enchaînent qu'ainsi. La légende (cases
 pareilles, leur nom à droite) donne le sens des symboles et le nom des fils, écrit après la couleur : « C1 #1a3380 (MC) ». Un symbole
-qui n'y est pas est laissé à nommer, comme dans une image. Non lus : les dessins faits avec une police de symboles, et les diagrammes
-de points en tracés, sans couleurs. Tests : `tests/pdf_traced.test.ts`.
+qui n'y est pas est laissé à nommer, comme dans une image. Tests : `tests/pdf_traced.test.ts`.
 
-Tests : `tests/pdf_charts.test.ts`, `tests/symbols.test.ts`, `tests/ui/symboles.ui.ts`, `tests/prose_yoke.test.ts` (jacquard), sur des diagrammes dessinés par `tests/chart_maker.ts`.
+**Diagrammes de points en tracés ou en police de symboles** (`ruled.ts`), avec ou sans texte à côté :
+
+- `paths.ts` donne les encres de la page : traits, formes, et contours des lettres (une police de symboles se lit comme un dessin) ;
+- `lattice.ts` : treillis de cases d'après les traits droits dont les deux bouts en touchent d'autres ; contour en escalier et cases
+  réunies compris, crochet « Repeat » accroché sous la grille écarté ;
+- `paint.ts` redessine chaque case en pixels ; le symbole est cherché **dans la légende**, sinon à sa forme habituelle (`shapeOf`) ;
+- **la légende est lue** (`src/text/caption.ts`) : une case seule et le texte à côté (« k on RS; p on WS », « sl 1, k2tog, psso »,
+  « no stitch »…), ou deux colonnes « Right side / Wrong side ». Une page sans légende prend celles des autres. Deux échelles sont
+  essayées (symbole de la même taille, ou agrandi avec sa case) ; deux dessins sont le même si moins de 20 % de leur encre diffère
+  (`unlike` : mesuré 16 % au plus pour le même, 21 % au moins entre voisins) ;
+- numéros des rangs : de un en un ou de deux en deux, gardés tels quels dans le texte. Un rang absent se tricote comme les mailles se
+  présentent, un jeté comptant pour une maille endroit ;
+- pas un diagramme : moins de 60 % de cases comprises (95 % sans numéros, avec deux symboles de légende au moins), cases plus de
+  deux fois plus longues que larges (tableau de tailles), ou grille vide.
+
+Ces symboles et ces numéros sont retirés du texte de la page. Vérifié sur un livret de dentelle du commerce (14 diagrammes ; les
+sept rangs aussi écrits en toutes lettres sont identiques). Le patron cite un tel diagramme par « Work Rows 1-12 of Leaf chart 6 times », « Work Chart A
+once », « Tricoter les rangs 1 à 12 du diagramme A 6 fois » (`chartRun`, sur toutes les mailles de la pièce).
+
+Tests : `tests/pdf_charts.test.ts`, `tests/pdf_ruled.test.ts` (tracés inventés ; `tests/pdf/feuille.pdf`, police de symboles, composé avec LaTeX), `tests/symbols.test.ts`, `tests/ui/symboles.ui.ts`, `tests/prose_yoke.test.ts` (jacquard), sur des diagrammes dessinés par `tests/chart_maker.ts`.
 
 ## Lecture (`src/text/prose.ts`)
 
@@ -602,7 +620,9 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 ## Limites
 
 - PDF numérisé ou en image : refusé (« aucun texte »). Diagrammes en image lus si 80 % de leurs cases au moins ont un symbole de la liste
-  de « Diagrammes en image » (sinon, rien ne les distingue d'une photo à carreaux) ; en tracés : le jacquard seulement ; en police : non lus.
+  de « Diagrammes en image » (sinon, rien ne les distingue d'une photo à carreaux) .
+- Diagrammes en tracés ou en police : seulement si le texte du patron parle d'un diagramme ; torsades dont les brins débordent des cases, à
+  nommer ; les fractions d'un titre se lisent « 32⁄2 » pour 32½. Un long livret prend du temps : ~10 s pour 36 pages.
 - Symboles inconnus : essayés sur des diagrammes dessinés par les tests ; un seul des vrais PDF en contient (A421, des cases grises).
 - Des comptes justes ne prouvent pas que la lecture est fidèle : relire les remarques violettes.
 - Une erreur de comptes dans un rang compris (« 3 mailles non tricotées ») ne renvoie pas à sa phrase : la retrouver dans le
@@ -612,4 +632,4 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 
 1. Autres patrons jamais vus : tous ceux essayés sont lus. Gilet ouvert des autres patrons (seuls ceux de marques françaises
    sont assemblés).
-2. Diagrammes de points en tracés, sans couleurs, ou en police de tricot (aucun dans les PDF essayés) ; le jacquard en tracés est lu.
+2. Diagrammes de points en tracés ou en police : d'autres patrons du commerce à essayer (un seul livret l'a été).

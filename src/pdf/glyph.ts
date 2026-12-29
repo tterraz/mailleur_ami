@@ -98,12 +98,43 @@ export function signOf(b: Bitmap, r: Box, cells: number): string {
   return writeSign(paper < 235, cells, new Set([...weight].flatMap(([i, w]) => (w > INKED ? [i] : []))));
 }
 
-/** Forme dessinee dans une case ; `cells` : cases reunies. */
-export function shapeOf(b: Bitmap, r: Box, cells: number): Shape {
+/** Encre d'une case, ramenee au milieu ; `sign` : son dessin. Le meme symbole se retrouve dans une case plus grande. */
+export interface Mark {
+  sign: string;
+  spots: Point[];
+}
+
+/** `w`, `h` : cote d'une case, en pixels. */
+export function markOf(b: Bitmap, r: Box, cells: number, w: number, h: number): Mark {
+  const { points, paper } = ink(b, r);
+  const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
+  const [mx, my] = [(Math.min(...xs) + Math.max(...xs) + 1) / 2, (Math.min(...ys) + Math.max(...ys) + 1) / 2];
+  const spots: Point[] = [];
+  const weight = new Map<number, number>();
+  for (const [x, y] of points) {
+    spots.push([(x + 0.5 - mx) / w, (y + 0.5 - my) / h]);
+    const [c, l] = [Math.floor(GRAIN * ((x + 0.5 - mx) / w + cells / 2)), Math.floor(GRAIN * ((y + 0.5 - my) / h + 0.5))];
+    if (c < 0 || l < 0 || c >= GRAIN * cells || l >= GRAIN) continue;
+    weight.set(l * GRAIN * cells + c, (weight.get(l * GRAIN * cells + c) ?? 0) + (GRAIN * GRAIN) / (w * h));
+  }
+  return { sign: writeSign(paper < 235, cells, new Set([...weight].flatMap(([i, n]) => (n > INKED ? [i] : [])))), spots };
+}
+
+/** Part de l'encre de l'un qui n'a pas la sienne dans l'autre, a un vingtieme de case pres : une petite patte en plus se voit. */
+export function unlike(a: Mark, b: Mark): number {
+  const lost = (from: readonly Point[], to: readonly Point[]): number => {
+    const near = new Set(to.flatMap(([x, y]) => [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => 1000 * (Math.floor(20 * y) + j) + Math.floor(20 * x) + i))));
+    return from.filter(([x, y]) => !near.has(1000 * Math.floor(20 * y) + Math.floor(20 * x))).length / Math.max(1, from.length);
+  };
+  return Math.max(lost(a.spots, b.spots), lost(b.spots, a.spots));
+}
+
+/** Forme dessinee dans une case ; `cells` : cases reunies ; `onGrey` : un symbole se lit aussi sur un fond gris. */
+export function shapeOf(b: Bitmap, r: Box, cells: number, onGrey = false): Shape {
   const { points, paper } = ink(b, r);
   const [w, h] = [r.x1 - r.x0, r.y1 - r.y0];
   if (points.length < 0.012 * w * h) return cells > 1 ? 'unknown' : paper > 235 ? 'blank' : paper < 150 ? 'dark' : 'shaded';
-  if (paper < 235) return 'unknown';
+  if (paper < 235 && !onGrey) return 'unknown';
   const xs = points.map((p) => p[0]);
   const ys = points.map((p) => p[1]);
   const [x0, y0] = [Math.min(...xs), Math.min(...ys)];

@@ -20,8 +20,8 @@ export interface PlacedImage {
   h: number;
 }
 
-/** PDF en ASCII (une page par liste) ; les accents passent en octal. */
-export function makePdf(pages: readonly (readonly Placed[])[], width = 600, height = 800, images: readonly (PlacedImage | undefined)[] = []): string {
+/** PDF en ASCII (une page par liste) ; les accents passent en octal. `drawings` : operateurs de dessin de chaque page. */
+export function makePdf(pages: readonly (readonly Placed[])[], width = 600, height = 800, images: readonly (PlacedImage | undefined)[] = [], drawings: readonly string[] = []): string {
   const objects: string[] = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${5 + 2 * i} 0 R`).join(' ')}] >>`,
@@ -33,7 +33,7 @@ export function makePdf(pages: readonly (readonly Placed[])[], width = 600, heig
   pages.forEach((page, i) => {
     const image = images[i];
     const draw = image ? `q ${image.w} 0 0 ${image.h} ${image.x} ${image.y} cm /Im Do Q\n` : '';
-    const body = draw + page.map((p) => `BT /F${p.bold ? 2 : 1} ${p.size ?? 10} Tf ${p.x} ${p.y} Td (${escape(p.text)}) Tj ET`).join('\n');
+    const body = (drawings[i] ?? '') + draw + page.map((p) => `BT /F${p.bold ? 2 : 1} ${p.size ?? 10} Tf ${p.x} ${p.y} Td (${escape(p.text)}) Tj ET`).join('\n');
     objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Contents ${6 + 2 * i} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${image ? ` /XObject << /Im ${first + images.slice(0, i).filter(Boolean).length} 0 R >>` : ''} >> >>`,
       `<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
   });

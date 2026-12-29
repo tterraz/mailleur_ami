@@ -8,3 +8,4 @@ export type { AskedLength, Choice, ReadOptions, Skipped, TextResult, Translated 
 export * from './repeats.ts';
 export * from './sources.ts';
 export * from './write.ts';
+export * from './caption.ts';

@@ -12,6 +12,8 @@ import { readDrawn } from './drawn.ts';
 import type { DrawnChart, DrawnItem } from './drawn.ts';
 import { pageImages } from './images.ts';
 import { tracedShapes } from './paths.ts';
+import { readRuled } from './ruled.ts';
+import type { Sheet } from './ruled.ts';
 import { readTraced } from './traced.ts';
 import { SymbolNames, detectLanguage, itemsText } from '../text/index.ts';
 import type { Lang } from '../text/index.ts';
@@ -64,14 +66,25 @@ export async function pdfPages(data: Uint8Array, charts?: PageChart[]): Promise<
   }
   // decoder les photos est long : seulement si le patron parle d'un diagramme
   if (charts && out.some((p) => p.items.some((i) => CHART.test(i.text)))) {
+    const sheets: (Sheet & { flat: { chart: DrawnChart; box: Box }[] })[] = [];
     for (const [k, { items }] of out.entries()) {
       const page = await doc.getPage(k + 1);
       const found = (await pageImages(page)).flatMap(({ image, box }) => {
         const chart = readColoured(image) ?? readDrawn(image);
         return chart ? [{ chart, box }] : [];
       });
-      for (const { chart, box } of [...found, ...readTraced(await tracedShapes(page), items)]) {
-        const title = titleOf(items, box);
+      const shapes = await tracedShapes(page);
+      const flat = [...found, ...readTraced(shapes, items)];
+      sheets.push({ shapes, items, flat, taken: flat.map((x) => x.box) });
+    }
+    const read = readRuled(sheets);
+    // les symboles d'une police, et les numeros des rangs, ne sont pas du texte
+    const signs = new Set(read.flat().flatMap((x) => x.drawn));
+    for (const [k, ruled] of read.entries()) {
+      const [sheet, { items, flat }] = [out[k] as PdfPage, sheets[k] as (typeof sheets)[number]];
+      sheet.items = items.filter((i) => !signs.has(i));
+      for (const { chart, box, title: over } of [...flat.map((x) => ({ ...x, title: undefined })), ...ruled]) {
+        const title = titleOf(items, box) ?? over;
         charts.push({ ...chart, page: k + 1, ...(title === undefined ? {} : { title }) });
       }
     }
@@ -117,7 +130,8 @@ export async function pdfText(data: Uint8Array, name: string): Promise<PdfText> 
     c.rows.forEach((r, k) => {
       const side = lang === 'en' ? r.side : r.side === 'RS' ? 'end.' : 'env.';
       const text = rows[i]?.[k] ?? '';
-      add(lang === 'en' ? `Row ${k + 1} (${side}): ${text}` : `Rang ${k + 1} (${side}) : ${text}`);
+      const n = c.numbers?.[k] ?? k + 1;
+      add(lang === 'en' ? `Row ${n} (${side}): ${text}` : `Rang ${n} (${side}) : ${text}`);
     });
   });
   return { text: `${lines.join('\n')}\n`, pages };

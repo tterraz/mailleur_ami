@@ -12,14 +12,18 @@ import { shapeOf, signOf } from './glyph.ts';
 import type { Shape } from './glyph.ts';
 import type { Unknown } from '../text/symbols.ts';
 
+/** Sens d'un symbole d'apres la legende : point de l'endroit, et de l'envers si elle le dit ; « none » : pas de maille. */
+export type Said = { rs: string; ws?: string } | 'none';
+
 /** Point dessine, vu de l'endroit ; `n` cases. */
-interface Cell {
+export interface Cell {
   shape: Shape;
   cells: number;
   /** Colonne de gauche. */
   at: number;
   /** Dessin, s'il n'a pas de sens habituel. */
   sign: string;
+  said?: Said;
 }
 
 /** Point ou symbole non reconnu, ou motif repete qui en contient. */
@@ -37,13 +41,15 @@ export interface DrawnChart {
   rows: DrawnRow[];
   /** Fils nommes par la legende. */
   names?: { colour: string; name: string }[];
+  /** Numero de chaque rang ; absent : ils se suivent depuis 1. */
+  numbers?: number[];
 }
 
 const POINT: Partial<Record<Shape, string>> = {
   blank: 'k', bar: 'k', dot: 'p', dash: 'p', ring: 'yo', slash: 'k2tog', backslash: 'ssk', vee: 'sl', arrow: 'sk2p', arc: 'bo',
 };
 
-const stitchOf = (c: Cell): string | undefined => {
+export const stitchOf = (c: Cell): string | undefined => {
   if (c.shape !== 'cross-right' && c.shape !== 'cross-left') return c.cells === 1 || c.shape === 'ring' ? POINT[c.shape] : undefined;
   const half = c.cells / 2;
   const id = `c${half}/${half}${c.shape === 'cross-right' ? 'R' : 'L'}C`;
@@ -51,7 +57,7 @@ const stitchOf = (c: Cell): string | undefined => {
 };
 
 /** Vrai si le point garde un sens sur l'envers ; sinon son dessin sert a demander lequel. */
-const wsKnown = (c: Cell): boolean => stitch(stitchOf(c) ?? '')?.wsEquivalent !== undefined;
+export const wsKnown = (c: Cell): boolean => stitch(stitchOf(c) ?? '')?.wsEquivalent !== undefined;
 
 /** Cases de la legende : petits cadres isoles sous la grille, de la taille d'une case. */
 function legend(b: Bitmap, g: Grid): Box[] {
@@ -142,17 +148,18 @@ const count = (items: readonly (Item | Unknown)[], what: 'consumes' | 'makes'): 
 function itemsOf(cells: readonly Cell[], side: Side, worked: boolean, shaded: boolean): (Item | Unknown)[] {
   const out: (Item | Unknown)[] = [];
   for (const c of side === 'RS' ? [...cells].reverse() : cells) {
-    if (c.shape === 'dark' || (shaded && c.shape === 'shaded')) continue;
-    const seen = stitchOf(c);
+    const { said } = c;
+    if (said === 'none' || (!said && (c.shape === 'dark' || (shaded && c.shape === 'shaded')))) continue;
+    const seen = side === 'WS' && said?.ws !== undefined ? undefined : said?.rs ?? stitchOf(c);
     // vu de l'endroit, tricote sur l'envers : un point sans equivalent n'est pas devine
-    const st = seen !== undefined && side === 'WS' && !worked ? stitch(seen)?.wsEquivalent : seen;
+    const st = seen === undefined ? (side === 'WS' ? said?.ws : undefined) : side === 'WS' && !worked ? stitch(seen)?.wsEquivalent : seen;
     const last = out[out.length - 1];
     if (st === undefined) {
       if (last && 'sign' in last && last.cells === c.cells && sameSign(last.sign, c.sign)) last.times++;
       else out.push({ sign: c.sign, cells: c.cells, times: 1, ws: side === 'WS' && !worked });
       continue;
     }
-    const n = c.shape === 'ring' ? c.cells : 1;
+    const n = st === 'yo' ? c.cells : 1;
     if (last && 'st' in last && last.st === st) last.n = (last.n ?? 1) + n;
     else out.push(n === 1 ? { st } : { st, n });
   }
@@ -181,18 +188,24 @@ export function readDrawn(b: Bitmap): DrawnChart | undefined {
   const all = rows.flat();
   const known = all.filter((c) => c.shape !== 'unknown').reduce((t, c) => t + c.cells, 0);
   if (known < 0.8 * columns * height || all.every((c) => c.shape === 'dark' || c.shape === 'shaded' || c.shape === 'blank')) return undefined;
-  const worked = asWorked(b, g);
-  const sides = sidesOf(b, g);
+  return { columns, rows: chartRows(rows, columns, sidesOf(b, g), asWorked(b, g), (k) => frames(b, g, height - 1 - k)) };
+}
+
+/**
+ * Rangs tricotes d'apres les cases, de bas en haut. `worked` : la legende donne le meme geste sur les deux faces ; `framed` : colonnes
+ * des deux bords du motif repete, sur un rang.
+ */
+export function chartRows(rows: readonly (readonly Cell[])[], columns: number, sides: readonly Side[], worked: boolean, framed: (row: number) => number[]): DrawnRow[] {
   // cases grises : « pas de maille » si tous les rangs s'enchainent alors, sinon non reconnues
   const counts = rows.map((cells, k) => {
     const items = itemsOf(cells, sides[k] as Side, worked, true);
     return { used: count(items, 'consumes'), made: count(items, 'makes') };
   });
   const shaded = counts.every((c, k) => k === 0 || (c.used !== undefined && c.used === counts[k - 1]?.made));
-  return { columns, rows: rows.map((cells, k) => {
+  return rows.map((cells, k) => {
     const side = sides[k] as Side;
     const row = (part: readonly Cell[]): (Item | Unknown)[] => itemsOf(part, side, worked, shaded);
-    const lines = frames(b, g, height - 1 - k);
+    const lines = framed(k);
     const [from, to] = lines as [number, number];
     // motif repete, entre deux traits de couleur
     const cut = lines.length === 2 && to > from && !cells.some((c) => (c.at < from && c.at + c.cells > from) || (c.at < to && c.at + c.cells > to));
@@ -208,5 +221,5 @@ export function readDrawn(b: Bitmap): DrawnChart | undefined {
     if (plain.size === 1 && only) return { side, items: [{ st: only, until: 0 }] };
     if (until === undefined || middle.length === 0) return { side, items: row(cells) };
     return { side, items: [...before, { rep: middle, until }, ...after] };
-  }) };
+  });
 }
