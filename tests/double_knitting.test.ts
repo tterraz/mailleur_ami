@@ -31,7 +31,7 @@ function posed(p: Pattern, m: Motif, how = HOW): { fabrics: Fabric[]; pattern: P
 
 test('ouvrages reversibles : tout en jersey, sans cotes ni bordure, justes et relus dans les deux langues', () => {
   const able = BASES.filter((b) => b.reversible);
-  assert.deepEqual(able.map((b) => b.id), ['hat', 'headband', 'cowl', 'scarf', 'mitts', 'mittens', 'blanket']);
+  assert.deepEqual(able.map((b) => b.id), ['hat', 'headband', 'cowl', 'scarf', 'mitts', 'mittens', 'sock', 'toe-up', 'blanket']);
   for (const b of able) {
     for (const size of b.sizes) {
       const p = basePattern(b, size.values, GAUGE, {}, DOUBLE);
@@ -139,6 +139,31 @@ test('moufle : poignet garde en jersey ; pouce mis en attente et repris par pair
   assert.match(plainHat, /Pour finir : couper le fil, le passer dans les 8 mailles restantes et serrer\./);
   assert.doesNotMatch(made('mitts').notes ?? '', /greffer|couper/);
   assert.match(plain.notes ?? '', /de côtes ;[^]*couper le fil,/);
+});
+
+test('chaussettes : memes comptes qu\'en simple, talon sans mailles glissees de renfort, tout repris et ferme par paires', () => {
+  for (const id of ['sock', 'toe-up']) {
+    const [p, plain] = [made(id), made(id, PLAIN)];
+    const [two, one] = [knitPattern(p), knitPattern(plain)];
+    assert.deepEqual(two.map((f) => f.rows.map((r) => r.count)), one.map((f) => f.rows.map((r) => r.count)), id);
+    assert.deepEqual(p.joins, plain.joins);
+    assert.match(p.notes ?? '', /elle ne serre pas[^]*relever une maille avec chaque fil[^]*greffer celles du dedans, puis celles du dehors/);
+    assert.doesNotMatch(p.notes ?? '', /côtes/);
+    assert.match(plain.notes ?? '', /côtes/);
+  }
+  const p = made('sock');
+  const heel = knitPattern(p)[1] as Fabric;
+  const lines = (row: number): string => pairLines(heel, heel.rows[row] as RowRecord, p).slice(1).join('\n');
+  for (const r of heel.rows) assert.ok(r.nodes.filter((id) => heel.nodes[id]?.st === 'sl').length <= 1);
+  assert.match(lines(0), /^Maille glissée : les 2 mailles de la paire ensemble[^]*\nDernière paire : /);
+  const turn = heel.rows.findIndex((r) => r.turned);
+  assert.ok(turn > 0);
+  assert.match(lines(turn + 1), /2 m\. ens\. end\. en second fil, 2 m\. ens\. env\. en fil principal/);
+  assert.doesNotMatch(lines(turn), /dernière paire/i);
+  const up = made('toe-up');
+  const sock = knitPattern(up)[1] as Fabric;
+  const marked = sock.rows.find((r) => r.nodes.some((id) => sock.nodes[id]?.st === 'waste')) as RowRecord;
+  assert.match(pairLines(sock, marked, up).join('\n'), /Fil de récupération : un fil par face/);
 });
 
 test('volume : une seconde epaisseur dans l\'autre fil, tournee vers l\'interieur ; retourne, le dos est dehors et en miroir', () => {

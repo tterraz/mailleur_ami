@@ -150,3 +150,26 @@ test('moufle double : poignet garde, pouce explique au tour ou il se separe, mot
   await click('#fabric-tools .tab', 'Dos');
   await click('#view-tabs .tab', 'Diagramme');
 });
+
+test('chaussette double : ni cotes ni point a choisir, talon explique au suivi, deux epaisseurs en volume', async () => {
+  await click('#view-tabs .tab', 'Diagramme');
+  await click('#new');
+  await set('#create [name=base]', 'sock');
+  await set('#create [name=layers]', 'double');
+  await set('#create [name=double-color]', '#803020');
+  for (const name of ['rib', 'base-rib', 'texture']) assert.equal(await shown(`#create [name=${name}]`), false, name);
+  await click('#create-ok');
+  assert.match(await text('#text'), /## Talon|Talon[^]*Tricot double avec B/);
+  await set('#pieces', '1');
+  await click('#follow-toggle');
+  await set('#row-goto', '1');
+  await wait(100);
+  assert.match(await text('#follow'), /Maille glissée : les 2 mailles de la paire ensemble/);
+  await capture('double_chaussette_suivi');
+  await click('#follow-toggle');
+  await click('#view-tabs .tab', 'Tricot');
+  await wait(1000);
+  for (let i = 0; i < 100 && await page.eval('/prend sa forme/.test(document.querySelector("#status").textContent)'); i++) await wait(200);
+  assert.equal(await page.eval('[...document.querySelectorAll("#fabric-tools .tab")].some((b) => b.textContent === "Dos" && b.getClientRects().length > 0)'), true);
+  await capture('double_chaussette_volume');
+});

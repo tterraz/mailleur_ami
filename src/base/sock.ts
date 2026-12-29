@@ -87,11 +87,16 @@ function close(work: Work, { times, slow }: Counts['toe']): void {
 
 const TOO_SHORT = 'Pied trop court pour ce tour de pied et cet échantillon.';
 const PATTERNED = 'Le point choisi couvre la jambe et le dessus du pied ; semelle, talon et pointe sont en jersey.';
+/** Ce que deux epaisseurs changent : ni cotes ni renfort, tout ce qui se reprend ou se ferme va par paires. */
+const doubled = (style: Style, end: string, ...more: string[]): string[] => (style.double === undefined ? [] : [
+  'Jambe en jersey : elle ne serre pas. Deux épaisseurs : l\'intérieur est un peu plus étroit ; entre deux tailles, prendre la plus grande.',
+  ...more, `${end} : séparer les mailles des deux faces, greffer celles du dedans, puis celles du dehors, chacune avec son fil.`]);
 const note = (style: Style): string[] => (style.texture === JERSEY ? [] : [PATTERNED]);
 
 export const SOCK: Base = {
   ...COMMON,
   id: 'sock',
+  reversible: true,
   title: 'Chaussette',
   build(v, g, style) {
     const { texture } = style;
@@ -100,8 +105,9 @@ export const SOCK: Base = {
     const work = new Work('round', style, [zone(texture, n, { phase: centred(texture, h) })]).onCastOn();
     work.ribbing(c.ribbing);
     work.steps(c.leg - c.ribbing);
-    // talon : autant de rangs que de mailles, une maille glissee a chaque bord
-    const flap: Row[] = Array.from({ length: h }, (_, i) => (i % 2 === 0 ? { row: [{ rep: [{ st: 'sl' }, { st: 'k' }], until: 0 }] } : { row: [{ st: 'sl' }, upTo('p', 0)] }));
+    // talon : autant de rangs que de mailles, une maille glissee a chaque bord ; deux epaisseurs se passent des mailles glissees du renfort
+    const right: Row = style.double === undefined ? { row: [{ rep: [{ st: 'sl' }, { st: 'k' }], until: 0 }] } : { row: [{ st: 'sl' }, upTo('k', 0)] };
+    const flap: Row[] = Array.from({ length: h }, (_, i) => (i % 2 === 0 ? right : { row: [{ st: 'sl' }, upTo('p', 0)] }));
     if (h % 2 === 1) flap.push({ row: [{ st: 'sl' }, upTo('p', 0)] });
     const turn = turned(h);
     const picked = h / 2;
@@ -130,6 +136,8 @@ export const SOCK: Base = {
       ],
       joins: [{ join: 'graft', a: { take: 'needle', of: 'Pied', n: toe.last }, b: { take: 'needle', of: 'Pied', n: toe.last, after: toe.last } }],
       facts: [`Dimensions finies : tour ${width(g, n)}, 10 % de moins que le pied ; jambe ${height(g, c.leg)} ; pied ${height(g, c.length)}.`, ...note(style),
+        ...doubled(style, 'Bout de la pointe', 'Monter très souplement : le talon doit passer.',
+          'Talon : glisser la première paire de chaque rang comme une seule maille. Le long de ses bords et dans les coins, relever une maille avec chaque fil pour faire une paire.'),
         'Pied : le tour commence au début du dessus du pied. En faire deux.'],
     };
   },
@@ -138,6 +146,7 @@ export const SOCK: Base = {
 export const TOE_UP: Base = {
   ...COMMON,
   id: 'toe-up',
+  reversible: true,
   title: 'Chaussette depuis la pointe',
   build(v, g, style) {
     const { texture } = style;
@@ -173,7 +182,9 @@ export const TOE_UP: Base = {
       ],
       joins: [{ join: 'graft', a: { take: 'needle', of: 'Talon', n: last }, b: { take: 'needle', of: 'Talon', n: last, after: last } }],
       facts: [`Dimensions finies : tour ${width(g, n)}, 10 % de moins que le pied ; jambe ${height(g, c.leg)} ; pied ${height(g, c.length)}.`, ...note(style),
-        'Continuer la jambe tant qu\'il reste du fil, en gardant de quoi faire le talon et les côtes. Rabattre très souplement. En faire deux.'],
+        ...doubled(style, 'Bout du talon', 'Montage provisoire : une paire par maille, une boucle de chaque fil, en alternant ; reprendre les paires dans le même ordre.',
+          'Talon : retirer le fil de récupération d\'une face, puis de l\'autre, et remettre les mailles par paires ; dans les coins, relever une maille avec chaque fil.'),
+        `Continuer la jambe tant qu'il reste du fil, en gardant de quoi faire le talon${style.double === undefined ? ' et les côtes' : ''}. Rabattre très souplement. En faire deux.`],
     };
   },
 };

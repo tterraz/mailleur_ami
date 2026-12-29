@@ -8,10 +8,12 @@ const worded = (st: string): string => {
   return d?.category === 'base' ? `1 m. ${d.fr.abbr}` : d?.fr.abbr ?? st;
 };
 
-/** Mailles laissees ou montees au milieu d'un rang : le trou du pouce. */
+/** Mailles laissees, montees, glissees ou marquees : le trou du pouce, le talon d'une chaussette. */
 const ASIDE: Readonly<Record<string, string>> = {
   hold: 'En attente : les 2 mailles de chaque paire, dans l\'ordre, sur le même fil d\'attente.',
   co: 'Mailles montées : une paire par maille, une boucle de chaque fil, en alternant.',
+  sl: 'Maille glissée : les 2 mailles de la paire ensemble, sans les tricoter.',
+  waste: 'Fil de récupération : un fil par face. Tricoter les paires avec eux, les remettre sur l\'aiguille gauche, puis les retricoter avec les deux fils de l\'ouvrage.',
 };
 
 /** La meme maille vue de l'autre face. */
@@ -45,6 +47,9 @@ export function pairLines(f: Fabric, r: RowRecord, p: Pattern): string[] {
       (r.side === 'WS' ? [back, front] : [front, back]).join(', ')}.`);
   }
   if (lines.size === 0) return [];
-  return ['Tricot double, une maille écrite = une paire. Les deux fils derrière pour une maille endroit, devant pour une maille envers.', ...lines.values(),
-    ...(f.construction === 'flat' && !closing ? ['Première et dernière paire : leurs 2 mailles ensemble, avec les deux fils.'] : [])];
+  // Une lisiere va d'un bout a l'autre : ni un rang raccourci, ni la paire glissee du debut
+  const slipped = f.nodes[r.nodes[0] ?? -1]?.st === 'sl';
+  const edge = f.construction !== 'flat' || closing || r.turned ? [] : [slipped ? 'Dernière paire : ses 2 mailles ensemble, avec les deux fils.'
+    : 'Première et dernière paire : leurs 2 mailles ensemble, avec les deux fils.'];
+  return ['Tricot double, une maille écrite = une paire. Les deux fils derrière pour une maille endroit, devant pour une maille envers.', ...lines.values(), ...edge];
 }

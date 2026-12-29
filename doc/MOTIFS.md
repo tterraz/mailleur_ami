@@ -118,10 +118,13 @@ vaut une paire** : elle-même sur l'avant, et derrière elle la maille du dos da
 diagramme, les diminutions, l'édition et la 3D restent donc ceux d'un tricot ordinaire ; seuls changent :
 
 - **Création** : « Tricot : double, réversible » dans « Nouveau… », pour le rectangle, le bonnet, le bandeau, le tour de cou, l'écharpe, la
-  couverture, les mitaines et les moufles (`Base.reversible`) : deux fils, tout en jersey, sans côtes ni bordure (`src/base/reversible.ts`).
+  couverture, les mitaines, les moufles et les deux chaussettes (`Base.reversible`) : deux fils, tout en jersey, sans côtes ni bordure (`src/base/reversible.ts`).
 - **Mitaines et moufles** (`src/base/hands.ts`, 2026-12-26) : le poignet garde sa hauteur, en jersey ; il ne serre donc pas, et c'est dit dans les notes, comme
   l'intérieur un peu plus étroit. Mailles du pouce mises en attente, montées et relevées par paires ; bout greffé face par face, le dedans d'abord.
   En 3D, au creux du pouce et au bout, quelques mailles des deux faces se traversent (17 au plus, sur 1 000 à 4 000).
+- **Chaussettes** (`src/base/sock.ts`, 2026-12-29) : mêmes comptes de mailles qu'en simple. Jambe en jersey, qui ne serre pas ; talon à rabat sans ses mailles glissées de renfort,
+  seule la première paire de chaque rang est glissée ; bords et coins relevés par paires ; fil de récupération et grafting face par face. Rien n'est changé au tour (90 % du pied) :
+  à essayer en tricotant. En 3D, portées : 2 à 6 mailles des deux faces se traversent, 47 sous le pied en « Homme grande » de haut en bas (`outils_mailleur/volume/epaisseurs.ts`).
 - **Pose** : technique « tricot double ». Une pièce déjà double garde ses deux fils, quelles que soient les couleurs du motif ; une pièce simple
   le devient. Plus de deux couleurs : refusé. Des côtes déjà là restent, et c'est signalé.
 - **Dos** : bouton « Dos » du diagramme et du tricot, à plat ou en volume (`src/chart/back.ts`, `backYarns`, `src/render/twofold.ts`). Il se regarde ; les
@@ -132,7 +135,7 @@ diagramme, les diminutions, l'édition et la 3D restent donc ceux d'un tricot or
   chaque paire rabattue comme une seule maille. C'est dit dans les notes et le suivi, pas dessiné.
 - **Fil** : chaque maille compte pour les deux fils, sans fil flottant.
 
-Non fait : motif différent sur chaque face, chaussettes et pulls à la création, lecture
+Non fait : motif différent sur chaque face, pulls à la création, lecture
 d'un patron de tricot double.
 
 ### Raccord en largeur des manches cousues
