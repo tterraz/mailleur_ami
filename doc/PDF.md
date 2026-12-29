@@ -351,6 +351,7 @@ autres motifs suivent les mailles comme elles se présentent. Des rangs numérot
 phrase qui commence la pièce suivante n'a pas été comprise. « Pick up and K10 sts… – 58 sts » : une pièce de 58 mailles.
 
 **Côté du premier rang** : « K 9 rows. Row 1 (RS): … » : les 9 rangs mousse commencent donc sur l'envers (violet, `first-side`).
+« Beg with a RS row, work 6 rows in St st », « En commençant par un rang endroit, … » : l'instruction est lue, et le côté comparé à celui du calcul (violet s'il diffère).
 
 **Rangs annoncés ensemble** (`prose_groups.ts`) : « Rows 1, 3 and 5: … Rows 2, 4 and 6: … », « 1st and 3rd rows », « Rangs 1 et 3 » :
 chaque rang attend que les précédents soient décrits ; un rang jamais décrit est une erreur. « Rows 7-10: rep rows 1-4 » : chaque

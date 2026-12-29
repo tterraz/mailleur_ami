@@ -202,10 +202,24 @@ class ProseReader extends ProseLengths {
     return s.replace(new RegExp(`\\b${prefix}\\s+`), '');
   }
 
+  /** « Beg with a WS row, work 5 rows… » : le cote du prochain rang, puis l'instruction, qui est rendue. */
+  private beginning(s: string): string {
+    const m = this.started ? SHAPE[this.lang].beginWith.exec(s) : null;
+    if (!m) return s;
+    const d = this.current();
+    const side = m[1] === undefined ? 'WS' : 'RS';
+    if (d.piece.construction === 'flat' && this.nextSide() !== side) {
+      if (d.spans.length === 0 && d.piece.castOn && !this.backward.has(d)) d.piece.firstSide = side;
+      else this.report('warning', 'first-side', `« ${d.piece.name} » : le patron annonce un rang ${side === 'RS' ? 'endroit' : 'envers'}, la lecture en est à un rang ${side === 'RS' ? 'envers' : 'endroit'}`);
+    }
+    const rest = m[2] as string;
+    return rest.charAt(0).toUpperCase() + rest.slice(1);
+  }
+
   /** Une phrase hors d'un rang ; faux si elle ne donne rien a tricoter. */
   protected sentence(s: string): void {
     const { p } = this;
-    s = this.ownRows(this.formed(s));
+    s = this.beginning(this.ownRows(this.formed(s)));
     if (p.verb.test(s) || this.re.rep.test(s)) this.sweep();
     if (this.yarnStep(s, (rest) => this.sentence(rest))) return;
     if (this.started && !this.re.rep.test(s) && this.along(s)) return;

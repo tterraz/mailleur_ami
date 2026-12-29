@@ -4,7 +4,7 @@ import { openDocument } from '../src/app/index.ts';
 import type { PatternDocument } from '../src/app/index.ts';
 import { knitPattern } from '../src/model/index.ts';
 import type { Pattern, Row } from '../src/model/index.ts';
-import { readText, writeText } from '../src/text/index.ts';
+import { readProse, readText, writeText } from '../src/text/index.ts';
 import { firstStitches, foldRows, merged, unfoldRows } from '../src/text/row_tools.ts';
 
 const errors = (d: PatternDocument): string[] => d.diagnostics.filter((x) => x.severity === 'error').map((x) => x.message);
@@ -177,4 +177,18 @@ Répétez les tours 1 et 2 jusqu’à ce que la manche mesure 15 cm, et en même
   assert.deepEqual([f?.rows.length, f?.live.length], [30, 22]);
   const row = f?.rows[6]?.nodes.map((n) => f.nodes[n]?.st) ?? [];
   assert.deepEqual([row.indexOf('k2tog'), row.length - 1 - row.indexOf('ssk')], [3, 1]);
+});
+
+test('« commencer par un rang endroit » : les rangs qui suivent sont lus, le cote compare', () => {
+  const read = (body: string, lang: 'en' | 'fr' = 'en') => {
+    const r = readProse(lang === 'en' ? `# T\n\n### Gauge\n\n20 sts and 28 rows = 10 cm\n\n### Back\n\nCast on 11 sts.\n\n${body}\n\nBind off all sts.\n`
+      : `# T\n\n### Échantillon\n\n20 m. et 28 rgs = 10 cm\n\n### Dos\n\nMonter 11 m.\n\n${body}\n\nRabattre toutes les m.\n`, lang);
+    assert.deepEqual(r.diagnostics.filter((d) => d.severity === 'error'), []);
+    return { rows: knitPattern(r.pattern!)[0]?.rows.length, first: r.pattern?.pieces[0]?.firstSide, said: r.diagnostics.some((d) => d.code === 'first-side') };
+  };
+  // le rabattage fait un rang de plus
+  assert.deepEqual(read('Beg with a RS row, work 6 rows in St st.'), { rows: 7, first: undefined, said: false });
+  assert.deepEqual(read('Beg with a P row, work 5 rows in St st.'), { rows: 6, first: 'WS', said: false });
+  assert.deepEqual(read('Work 6 rows in St st.\n\nBeg with a WS row, work 4 rows in St st.'), { rows: 11, first: undefined, said: true });
+  assert.equal(read('En commençant par un rang endroit, tricoter 6 rangs en jersey endroit.', 'fr').rows, 7);
 });
