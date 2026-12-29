@@ -221,3 +221,7 @@ test('parenthese d\'un en-tete : le cote est garde, une remarque est retiree', (
   assert.equal(rowLine('Next rnd, dec rnd (8 decs total): Knit.', 'en').text, 'Next rnd : Knit.');
   assert.match(rowLine('Rang suivant (sur l\'end de l\'ouvrage) : 3 m. end.', 'fr').text, /sur l'end/);
 });
+
+test('couleurs accentuees : « écru » et « bleu foncé » sont des mots entiers', () => {
+  assert.deepEqual(['2 pelotes écru', 'bleu foncé', 'dark blue', 'Noir chiné', 'bordure'].map((s) => saidColours(s).map((x) => x.word)), [['écru'], ['bleu foncé'], ['dark blue'], ['Noir'], []]);
+});

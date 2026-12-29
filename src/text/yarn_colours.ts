@@ -3,24 +3,27 @@
 
 type Colour = readonly [number, number, number];
 
+/** Un de ces mots entiers ; « \b » ne voit pas la fin de « foncé » ni le debut d'« écru ». */
+const named = (words: string): RegExp => new RegExp(String.raw`(?<!\p{L})(?:${words})(?!\p{L})`, 'iu');
+
 /** Couleur approchee de chaque mot, anglais et francais. */
 const WORDS: readonly [RegExp, Colour][] = [
-  [/\b(?:dark\s+blue|navy|bleu\s+(?:marine|fonc[ée]|nuit)|marine)\b/i, [25, 45, 110]],
-  [/\b(?:light\s+blue|sky|bleu\s+(?:ciel|clair)|ciel)\b/i, [140, 185, 225]],
-  [/\b(?:turquoise|teal|aqua|canard)\b/i, [30, 140, 150]],
-  [/\b(?:blue|bleue?)\b/i, [40, 90, 170]],
-  [/\b(?:gr[ea]y|silver|charcoal|grise?|argent|anthracite)\b/i, [150, 150, 150]],
-  [/\b(?:yellow|gold|mustard|jaune|or|moutarde)\b/i, [220, 185, 60]],
-  [/\b(?:orange|rust|rouille|coral|corail)\b/i, [215, 95, 45]],
-  [/\b(?:burgundy|wine|maroon|bordeaux)\b/i, [110, 25, 45]],
-  [/\b(?:red|rouge)\b/i, [190, 35, 40]],
-  [/\b(?:pink|rose)\b/i, [230, 140, 165]],
-  [/\b(?:purple|violet|lavender|violette?|lavande|prune)\b/i, [115, 65, 140]],
-  [/\b(?:green|olive|verte?)\b/i, [85, 135, 65]],
-  [/\b(?:brown|chocolate|brune?|marron|chocolat)\b/i, [105, 70, 45]],
-  [/\b(?:beige|tan|camel|sand|sable)\b/i, [205, 180, 145]],
-  [/\b(?:black|noire?)\b/i, [25, 25, 25]],
-  [/\b(?:white|cream|ecru|ivory|natural|blanc(?:he)?|[ée]cru|ivoire|naturel)\b/i, [240, 235, 220]],
+  [named(String.raw`dark\s+blue|navy|bleu\s+(?:marine|fonc[ée]|nuit)|marine`), [25, 45, 110]],
+  [named(String.raw`light\s+blue|sky|bleu\s+(?:ciel|clair)|ciel`), [140, 185, 225]],
+  [named(String.raw`turquoise|teal|aqua|canard`), [30, 140, 150]],
+  [named(String.raw`blue|bleue?`), [40, 90, 170]],
+  [named(String.raw`gr[ea]y|silver|charcoal|grise?|argent|anthracite`), [150, 150, 150]],
+  [named(String.raw`yellow|gold|mustard|jaune|or|moutarde`), [220, 185, 60]],
+  [named(String.raw`orange|rust|rouille|coral|corail`), [215, 95, 45]],
+  [named(String.raw`burgundy|wine|maroon|bordeaux`), [110, 25, 45]],
+  [named(String.raw`red|rouge`), [190, 35, 40]],
+  [named(String.raw`pink|rose`), [230, 140, 165]],
+  [named(String.raw`purple|violet|lavender|violette?|lavande|prune`), [115, 65, 140]],
+  [named(String.raw`green|olive|verte?`), [85, 135, 65]],
+  [named(String.raw`brown|chocolate|brune?|marron|chocolat`), [105, 70, 45]],
+  [named(String.raw`beige|tan|camel|sand|sable`), [205, 180, 145]],
+  [named(String.raw`black|noire?`), [25, 25, 25]],
+  [named(String.raw`white|cream|ecru|ivory|natural|blanc(?:he)?|[ée]cru|ivoire|naturel`), [240, 235, 220]],
 ];
 
 const parsed = (h: string): Colour => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as unknown as Colour;
