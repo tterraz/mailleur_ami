@@ -5,6 +5,7 @@
 import { facing, stitchesPer10 } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
 import { turnUp } from './brim.ts';
+import { heightsOf, holesIn } from './buttonholes.ts';
 import { raise } from './collar.ts';
 import type { Beside, Raised } from './collar.ts';
 import { Settling, centred, stack, upright } from './inflate.ts';
@@ -1315,7 +1316,7 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
     const jumps = apart(q, new Set(seamed.flatMap(([of, l]) => (of === piece ? [l] : []))));
     return q.mesh.links.flatMap((l) => (open.get(l.a) === l.b || l.dy === 0 && jumps.has(l.b) ? [] : [{ ...l, a: l.a + q.offset, b: l.b + q.offset }]));
   }),
-    ...[...fit.ties, ...(lap ? buttoned(fit, lap) : [])].map(([a, b]) => ({ a, b, dx: 0, dy: 0 })), ...continued(parts)]
+    ...[...fit.ties, ...(lap ? buttoned(p, fit, lap) : [])].map(([a, b]) => ({ a, b, dx: 0, dy: 0 })), ...continued(parts)]
     .filter(({ a, b }) => !apartFrom.has(a) && !apartFrom.has(b));
   return { above, meshes: parts.map((q) => q.mesh), offset: parts.map((q) => q.offset), links, ties: fit.ties, start: fit.shape, under: fit.under,
     ...(lap ? { lap } : {}), ...(raised.length > 0 ? { raised } : {}),
@@ -1390,8 +1391,10 @@ function continued(parts: readonly Part[]): Link[] {
 
 /** Deux devants croises plus que cela, en part de l'ordinaire, ne sont pas encore a leur place. */
 const CROSSING = 1.3;
-/** Un bouton toutes les tant de largeurs de maille : a chaque rang, les bandes bridees se plissent. */
+/** Une attache au moins toutes les tant de largeurs de maille : moins, les devants baillent a la poitrine ; a chaque rang, les bandes bridees se plissent. */
 const BUTTONS = 6;
+/** Une boutonniere jusqu'a tant au-dela de la partie fermee la ferme encore : la derniere, au pied d'une encolure en V. */
+const PAST_CLOSED = 7;
 /** Dans un col droit, deux attaches par bouton, a cette part de la largeur de chaque lisiere : sur la lisiere meme, elles la tirent en pointe. */
 const SELVEDGE = 0.2;
 
@@ -1437,12 +1440,24 @@ function laps({ parts, ties, shape: { at } }: Fitting): Int8Array {
   return side;
 }
 
+/** Hauteur au depart de chaque boutonniere des devants, de bas en haut. */
+function buttonholes(p: Pattern, { parts, shape: { at } }: Fitting, lap: Int8Array): number[] {
+  return heightsOf(parts.flatMap((part, i) => {
+    const point = new Map(part.mesh.points.map(({ node }, q) => [node, part.offset + q]));
+    return holesIn(p.pieces[i]!, part.f, trim(part, parts)).flatMap((nodes) => {
+      const own = nodes.flatMap((n) => point.get(n) ?? []).filter((q) => lap[q] !== 0 && at[3 * q + 2]! > 0);
+      return own.length > 0 ? [at[3 * own.reduce((a, b) => (Math.abs(at[3 * b]!) < Math.abs(at[3 * a]!) ? b : a)) + 1]!] : [];
+    });
+  }));
+}
+
 /**
- * Haut boutonne : a chaque hauteur ou les deux devants se recouvrent au depart, le milieu d'une bande tient a celui de l'autre ; sans bandes,
- * les mailles du milieu du devant. Sans ces boutons, une bordure en cotes ou une poitrine ecarte les devants. Rien ne tient une encolure en
- * V, ni les bouts d'un col, qui se croisent d'abord bien plus que le reste.
+ * Haut boutonne, de la premiere a la derniere boutonniere : a la hauteur de chacune, et a intervalles egaux entre elles, le milieu d'une bande tient a celui
+ * de l'autre ; sans bandes, les mailles du milieu du devant. Sans boutonniere lue, partout ou les deux devants se recouvrent au depart. Si rien ne les
+ * tenait, une bordure en cotes ou une poitrine ecarterait les devants. Rien ne tient une encolure en V, ni les bouts d'un col, qui se croisent d'abord
+ * bien plus que le reste.
  */
-function buttoned(fit: Fitting, lap: Int8Array): [number, number][] {
+function buttoned(p: Pattern, fit: Fitting, lap: Int8Array): [number, number][] {
   const { parts, shape: { at } } = fit;
   /** Mailles d'une piece a une hauteur, d'un cote ; `to` : jusqu'ou elles vont vers l'autre cote. */
   interface Reach { part: Part; own: number[]; from: number; to: number }
@@ -1479,7 +1494,20 @@ function buttoned(fit: Fitting, lap: Int8Array): [number, number][] {
   const collar = parts.filter((q) => fit.stands(q)).flatMap(({ offset, mesh }) => mesh.points.map((_, i) => offset + i))
     .reduce((low, i) => (at[3 * i + 2]! > 0 ? Math.min(low, at[3 * i + 1]!) : low), Infinity);
   const height = ([{ own }]: readonly [Reach, Reach]): number => at[3 * own[0]! + 1]!;
-  return closed.sort((a, b) => height(a) - height(b)).filter((_, i) => i % BUTTONS === 0 || i === closed.length - 1).flatMap(([right, left]) => {
+  closed.sort((a, b) => height(a) - height(b));
+  const [low, high] = [closed[0], closed[closed.length - 1]].map((level) => (level ? height(level) : 0)) as [number, number];
+  const holes = buttonholes(p, fit, lap).filter((y) => y >= low - PAST_CLOSED && y <= high + PAST_CLOSED);
+  // Libre au-dela de sa boutonniere, le haut des bandes d'un col droit se retourne
+  if ((holes[holes.length - 1] ?? -Infinity) >= collar) holes.push(high);
+  const between = (y: number, i: number): number[] => {
+    const gap = (holes[i + 1] ?? y) - y;
+    const n = Math.max(1, Math.ceil(gap / BUTTONS));
+    return Array.from({ length: n }, (_, k) => y + (gap * k) / n);
+  };
+  const near = (y: number): readonly [Reach, Reach] => closed.reduce((a, b) => (Math.abs(height(b) - y) < Math.abs(height(a) - y) ? b : a));
+  const held = closed.length === 0 ? [] : holes.length > 0 ? [...new Set(holes.flatMap(between).map(near))]
+    : closed.filter((_, i) => i % BUTTONS === 0 || i === closed.length - 1);
+  return held.flatMap(([right, left]) => {
     const nearest = ({ part, own, from, to }: Reach, y?: number, share = 0.5): number => {
       const middle = trim(part, parts) ? from + (to - from) * share : 0;
       const off = (i: number): number => Math.abs(-lap[i]! * at[3 * i]! - middle) + Math.abs(at[3 * i + 1]! - (y ?? at[3 * i + 1]!));

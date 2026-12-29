@@ -7,6 +7,7 @@ import { assemble, facing, gaugeNote, knitPattern } from '../src/model/index.ts'
 import type { Fabric, Pattern } from '../src/model/index.ts';
 import { Dressing, buildMesh, garments, relax, roll, standFor, standsFor, dress } from '../src/render/index.ts';
 import type { Mesh, Stand, Volume } from '../src/render/index.ts';
+import { heightsOf, holesIn } from '../src/render/buttonholes.ts';
 import { ground } from '../src/render/dress.ts';
 import type { Outfit } from '../src/render/dress.ts';
 import type { Shape } from '../src/render/inflate.ts';
@@ -832,6 +833,60 @@ test('gilet boutonne : les deux bandes se recouvrent de l\'encolure a l\'ourlet'
   }
   const open = [...past.values()].filter(([a, b]) => a + b < 0).length;
   assert.ok(past.size > 20 && open <= 1, `${open} hauteurs ouvertes sur ${past.size}`);
+});
+
+/** Hauteurs de depart ou un devant tient a l'autre, de bas en haut. */
+function buttons(p: Pattern): number[] {
+  const { ties, links, lap, start: { at } } = dress(p, assemble(p).fabrics, 'torso');
+  const tied = new Set(ties.map((t) => t.join()));
+  return links.filter(({ a, b, dx, dy }) => dx === 0 && dy === 0 && !tied.has(`${a},${b}`) && lap![a] === -1 && lap![b] === 1)
+    .map(({ a }) => at[3 * a + 1]!).sort((a, b) => a - b);
+}
+
+test('gilet boutonne : les devants tiennent de la premiere a la derniere boutonniere, a chacune et entre elles', () => {
+  const p = made('cardigan', 'Enfant 4 ans');
+  const { fabrics } = assemble(p);
+  const index = fabrics.findIndex((f) => f.piece === 'Bande à boutonnières');
+  const { meshes, offset, start } = dress(p, fabrics, 'torso');
+  const holes = meshes[index]!.points.flatMap(({ node }, i) => (fabrics[index]!.nodes[node]!.st === 'yo' ? [start.at[3 * (offset[index]! + i) + 1]!] : [])).sort((a, b) => a - b);
+  assert.ok(holes.length > 2);
+  const own = buttons(p);
+  for (const y of holes) assert.ok(own.some((q) => Math.abs(q - y) < 1.5), `boutonniere a ${y.toFixed(1)} : ${own.map((q) => q.toFixed(1)).join(' ')}`);
+  assert.ok(Math.abs(own[0]! - holes[0]!) < 1.5 && Math.abs(own.at(-1)! - holes.at(-1)!) < 1.5, 'libre au-dela des boutonnieres');
+  assert.ok(own.every((y, i) => i === 0 || y - own[i - 1]! < 8), 'rien ne baille entre deux boutons');
+  // La meme bande sans trou : attachee jusqu'en haut
+  const bare = buttons({ ...p, pieces: p.pieces.map((q, i) => (i === index ? { ...p.pieces[index + 1]!, name: q.name, start: q.start! } : q)) });
+  assert.ok(bare.at(-1)! > own.at(-1)! + 1.5 && bare[0]! < own[0]!, `${bare[0]} a ${bare.at(-1)}`);
+});
+
+test('gilet a col droit : attache jusqu\'en haut si le col porte une boutonniere, libre au-dela sinon', () => {
+  const plain = upstanding();
+  /** Boutonnieres de la bande droite, qui monte de l'ourlet au bout du col, apres tant de paires de rangs. */
+  const top = (...after: number[]): number => {
+    const p = structuredClone(plain) as unknown as { pieces: { name: string; rows: { repeat: object[]; times: number }[] }[] };
+    const band = p.pieces.find((q) => q.name === 'Bande droite')!;
+    const { repeat, times } = band.rows[0]!;
+    const noted = [{ ...repeat[0], note: 'boutonnière' }, repeat[1]!];
+    band.rows.splice(0, 1, ...Array.from({ length: times }, (_, i) => ({ repeat: after.includes(i) ? noted : repeat, times: 1 })));
+    return buttons(p as unknown as Pattern).at(-1)!;
+  };
+  const pairs = (plain.pieces.find((q) => q.name === 'Bande droite')!.rows[0] as { times: number }).times;
+  const whole = buttons(plain).at(-1)!;
+  assert.ok(Math.abs(top(4, pairs - 6) - whole) < 1.5, 'une boutonniere dans le col');
+  assert.ok(top(4, 20) < whole - 5, 'la derniere au-dessous');
+});
+
+test('boutonnieres : notees sur un rang du devant, tricotees sur plusieurs rangs ; pas un point ajoure', () => {
+  assert.deepEqual(heightsOf([30, 10, 12, 11, 50]), [11, 30, 50]);
+  assert.deepEqual(heightsOf([10, 12, 14, 16, 18, 20]), []);
+  const k = { row: [{ st: 'k', until: 0 }] };
+  const lace = { row: [{ st: 'k', n: 3 }, { st: 'yo' }, { st: 'k2tog' }, { st: 'k', until: 0 }] };
+  const p = { ...bonnet, title: '', notes: '', joins: [], pieces: [{ name: 'Devant', construction: 'flat', castOn: { n: 10 },
+    rows: [k, { ...k, note: 'boutonnière à former après coup' }, k, lace, k] }] } as unknown as Pattern;
+  const f = assemble(p).fabrics[0]!;
+  const rows = (band: boolean): number[] => holesIn(p.pieces[0]!, f, band).map(([n]) => f.nodes[n!]!.row);
+  assert.deepEqual(rows(false), [f.rows[1]!.number]);
+  assert.deepEqual(rows(true), [f.rows[1]!.number, f.rows[3]!.number]);
 });
 
 test('dessiner la forme du moment ne change pas la suite du calcul', () => {

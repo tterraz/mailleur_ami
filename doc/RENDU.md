@@ -137,10 +137,14 @@ col à plat fermé par une couture, dressé autour du cou depuis l'encolure (`fa
 (`shoulders`), parementure ou bande de boutonnage tricotée le long d'un bord (`band`, quelle que soit la construction ; tricot double : une seule épaisseur est
 dessinée). Un haut ouvert se ferme au milieu : le côté droit de qui le porte passe sur le gauche (`laps`) ; bandes, col et mailles à moins de `MIDDLE` du
 milieu prennent le côté de la maille dont ils partent, leur place au départ pouvant déjà dépasser le milieu.
-Il est **boutonné** (`buttoned`) : là où les deux devants se recouvrent au départ, le milieu d'une bande tient à celui de l'autre, toutes les `BUTTONS` = 6 mailles.
-Sans cela, les côtes du bas, plus étroites que les hanches, écartaient les devants, et la poitrine aussi ; à chaque rang, les bandes se plissaient (57 mailles en
-creux contre 0 à 2). Restent libres : une encolure en V, et les bouts d'un col, qui se croisent d'abord plus que les bandes (`CROSSING`). La place des
-boutonnières du patron n'est pas lue. Épaules tombantes (Scarlet) : les devants passent sur le haut du bras, un peu écarté (`DROPPED`).
+Il est **boutonné** (`buttoned`) de la première à la dernière boutonnière du patron (`buttonholes.ts`) : à chacune, et entre elles au moins toutes les `BUTTONS` = 6 mailles,
+le milieu d'une bande tient à celui de l'autre. Au-delà, les devants sont libres,
+sauf un col droit qui porte une boutonnière, attaché jusqu'en haut (le bout de ses bandes se retournait). Boutonnière reconnue : jeté d'une bande, mailles remontées au milieu d'un de ses rangs, ou rang
+d'un devant dont la note l'annonce (« à former après coup »). Aucune : attaches partout où les deux devants se recouvrent au départ. Restent libres : une encolure en V, et les bouts
+d'un col, qui se croisent d'abord plus que les bandes (`CROSSING`).
+Essayé sans suffire : sans attache, les côtes du bas, plus étroites que les hanches, écartaient les devants, et la poitrine aussi ; attachées aux seules boutonnières, les bandes
+bâillent à la poitrine (3 mailles), et une attache large comme un bouton les plisse (jusqu'à 29 mailles en creux contre 3) ; à chaque rang, elles se plissent.
+Épaules tombantes (Scarlet) : les devants passent sur le haut du bras, un peu écarté (`DROPPED`).
 
 Une manche décrite une seule fois (« faire deux fois ») est dessinée des deux côtés, avec son poignet ou sa bordure (`twin.ts`) : la
 copie reprend l'autre groupe de mailles en attente, ou se coud en miroir à l'autre emmanchure. Elle n'existe que dans le dessin :
