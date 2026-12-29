@@ -27,6 +27,8 @@ export const PANEL = {
     rowRef: /(?<=(?:^|[,[(;])\s*)(?:row|rnd|round)\s+(\d+)(?=\s*(?:$|[\],);.]))/gi,
     /** Repetition de rangs qui citent un diagramme : (1) premier, (2) dernier, (3) fois. */
     replay: /^rep(?:eat)?\s+(?:[\w ]+?\s+)?(?:rows?|rnds?|rounds?)\s+(\d+)\s*(?:-|–|to|and)\s*(\d+)\b.*?\b(\w+)\s+(?:more\s+)?times?\b/i,
+    /** Diagramme tricote sur toute la piece : `a` a `b`, ses rangs (tous sinon) ; `name` ; `times`, fois. */
+    run: /^(?:then\s+)?(?:work|knit|rep(?:eat)?)\s+(?:(?:in\s+)?(?:rows?|rnds?|rounds?)\s+(?<a>\d+)(?:\s*(?:-|–|to|through)\s*(?<b>\d+))?\s+(?:of|from)\s+)?(?:the\s+)?(?<name>(?:[\w'’-]+\s+){0,4}?chart(?:\s+(?!once|twice)\w{1,2})?)(?:,?\s+(?:a\s+total\s+of\s+)?(?:(?<times>once|twice)|(?<many>\w+)\s+(?:more\s+)?times?))?\.?$/i,
     /** Rang d'augmentations ou de diminutions a tricoter dans les motifs : (1) lisiere, (2) point. */
     shaped: /^k\s*(\d+),\s*(make 1|m1|inc 1|dec 1|k2tog|ssk|skp|p2tog)\b[^,]*,\s*work\s+(?:[\w ]+?\s+)?to\s+(?:the\s+)?last\s+\d+\s+(?:sts?|stitches),\s*(?:make 1|m1|inc 1|dec 1|k2tog|ssk|skp|p2tog)\b[^,]*,\s*(?:end\s+)?k\s*\d+/i,
     inc: /^(?:make|m1|inc)/i,
@@ -52,6 +54,7 @@ export const PANEL = {
     filler: /\b(?:panneaux?|motifs?|torsades?|diagrammes?|points?|du|de|des|la|le|les)\b/gi,
     rowRef: /(?<=(?:^|[,[(;])\s*)(?:rang|rg|tour)\s+(\d+)(?=\s*(?:$|[\],);.]))/gi,
     replay: /^r[ée]p[ée]t(?:er|ez)\s+(?:les\s+)?(?:rangs|rgs|tours)\s+(\d+)\s*(?:-|–|à|et)\s*(\d+)\b.*?\b(\w+)\s+fois\b/i,
+    run: /^(?:puis\s+)?(?:tricot|travaill|r[ée]p[ée]t)(?:er|ez)\s+(?:les?\s+)?(?:(?:rangs?|rgs?|tours?)\s+(?<a>\d+)(?:\s*(?:-|–|à)\s*(?<b>\d+))?\s+du\s+)?(?<name>diagramme(?:\s+(?!\w+\s+fois)[\p{L}\d'’-]+){0,4}?)(?:,?\s+(?:(?<times>une\s+seule\s+fois)|(?<many>\p{L}+|\d+)\s+(?:autres\s+)?fois)(?:\s+en\s+tout)?)?\.?$/iu,
     shaped: /^(\d+)\s*m\.?\s*end\w*\.?,\s*(1\s*aug\w*|2\s*m\.?\s*ens\w*)[^,]*,\s*(?:continuer|tricoter)\b[^,]*?jusqu['’]aux\s+\d+\s+derni[èe]res\s+m(?:ailles)?\.?,\s*(?:1\s*aug|2\s*m\.?\s*ens)[^,]*,\s*(?:terminer\s+par\s+)?\d+\s*m\.?\s*end/i,
     inc: /aug/i,
     repShaped: /\bcontinuer\s+droit\s+(?:pendant\s+)?(\d+)\s+(?:rangs?|rgs?),\s*puis\s+r[ée]p[ée]ter\s+le\s+rang\s+(?:d['’]augmentations?|de\s+diminutions?)\s+au\s+(?:rang|rg)\s+suivant\s+et\s+tous\s+les\s+(\d+)\s+(?:rangs|rgs)\b.*?\b(\d+)\s+fois\s+en\s+tout\b/i,

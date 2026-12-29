@@ -114,7 +114,7 @@ export function made(items: readonly Item[]): number | undefined {
 
 /**
  * Rang qui tricote chaque maille comme elle se presente apres `items` : a l'endroit celles qui montrent l'endroit. A
- * plat (`turned`), on lit le rang d'avant a l'envers et de l'autre cote. Undefined si un point ne le permet pas.
+ * plat (`turned`), on lit le rang d'avant a l'envers et de l'autre cote. Un jete compte pour une maille endroit. Undefined si un point ne le permet pas.
  */
 export function asTheyAppear(items: readonly Item[], turned: boolean): Item[] | undefined {
   const out = appearing(items, turned);
@@ -137,7 +137,7 @@ function appearing(items: readonly Item[], turned: boolean): Item[] | undefined 
         if (it.st !== 'rm') out.push({ st: 'sm' });
         continue;
       }
-      const faces = d.outputs.map((o) => (o.kind === 'knit' ? 'k' : o.kind === 'purl' ? 'p' : undefined));
+      const faces = d.outputs.map((o) => (o.kind === 'knit' || o.kind === 'yarnover' ? 'k' : o.kind === 'purl' ? 'p' : undefined));
       if (faces.includes(undefined)) return undefined;
       inner = merged((turned ? faces.reverse().map((f) => (f === 'k' ? 'p' : 'k')) : faces).map((st) => ({ st: st as string })));
     }

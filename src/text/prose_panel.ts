@@ -577,6 +577,45 @@ export abstract class ProsePanel extends ProseShape {
     return true;
   }
 
+  /** « Work Rows 1-12 of Leaf chart 6 times » : ses rangs, sur toutes les mailles ; un rang absent se tricote comme elles se presentent. */
+  private chartRun(s: string): boolean {
+    const { a, b, name, times, many } = this.q.run.exec(s)?.groups ?? {};
+    const panel = name === undefined ? undefined : this.panelNamed(name);
+    const n = many === undefined ? (times?.toLowerCase() === 'twice' ? 2 : 1) : readNumber(many.toLowerCase());
+    if (!panel || n === undefined) return false;
+    let width = this.live();
+    const fail = (why: string): boolean => {
+      this.report('error', 'panel', `« ${panel.name} » : ${why}`);
+      return true;
+    };
+    if (width === undefined) return fail('nombre de mailles inconnu, le diagramme ne peut pas être placé');
+    const all = this.rowsOfPanel(panel);
+    const first = a === undefined ? all.findIndex((r) => r.items !== undefined) + 1 : Number(a);
+    const last = b === undefined ? (a === undefined ? all.length : first) : Number(b);
+    if (first < 1 || last < first || last > all.length) return fail(`pas de rangs ${first} à ${last}`);
+    const flat = this.current().piece.construction === 'flat';
+    const done = this.rowsIn(this.current());
+    const missing = all.slice(a === undefined ? 0 : first - 1, last).flatMap((r, i) => (r.items === undefined ? [(a === undefined ? 1 : first) + i] : []));
+    if (missing.length > 0) this.report('warning', 'panel', `« ${panel.name} » : rangs ${missing.join(', ')} absents du diagramme, ${missing[0] as number < first ? `ceux d'avant le rang ${first} laissés, les autres ` : ''}tricotés comme les mailles se présentent (un jeté compte pour une maille endroit)`);
+    const out: Row[] = [];
+    for (let t = 1; t <= n; t++) {
+      for (let k = first; k <= last; k++) {
+        const items = all[k - 1]?.items;
+        const before = (out[out.length - 1] ?? done[done.length - 1])?.row;
+        const plain = before ? asTheyAppear(before, flat) : [{ st: 'k', until: 0 }];
+        const fitted = Array.isArray(items) ? fit(items, width) : plain && fit(plain, width);
+        if (!fitted) {
+          this.add(out);
+          return fail(`le rang ${k} ne tombe pas juste sur ${width} mailles${n > 1 ? ` (${t}e fois)` : ''} ; la suite n'est pas tricotée`);
+        }
+        out.push({ row: fitted });
+        width = madeBy(fitted);
+      }
+    }
+    this.add(out);
+    return true;
+  }
+
   /**
    * Rang deja ecrit en toutes lettres (« Set up ») sous le meme numero : pas refait, le motif reprend au suivant. `place` :
    * le rang entier, le diagramme remplace par ces points.
@@ -683,6 +722,6 @@ export abstract class ProsePanel extends ProseShape {
   }
 
   protected override shapeStep(s: string): boolean {
-    return this.replay(s) || this.repShaped(s) || this.sameAs(s) || super.shapeStep(s);
+    return this.replay(s) || this.chartRun(s) || this.repShaped(s) || this.sameAs(s) || super.shapeStep(s);
   }
 }

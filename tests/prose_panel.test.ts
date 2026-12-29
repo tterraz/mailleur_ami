@@ -160,6 +160,34 @@ Rang 2 : env.
   assert.equal(points(first(d), 2), 'k k p p p k p p p k p p p k k');
 });
 
+test('diagramme tricote sur toute la piece : tant de fois, ses rangs ou tous, rangs absents comme les mailles se presentent', () => {
+  const chart = 'Row 1: K1, *YO, SK2P, YO, K1; rep from * to last 2 sts, K2\nRow 3: K to end';
+  const twice = openDocument('d.txt', LACE('Work Rows 1-3 of Chart 1 two times.\nWork Chart 1 once.\nBO.', chart));
+  assert.deepEqual(errors(twice), []);
+  assert.deepEqual(counts(first(twice)).slice(0, 9), Array.from({ length: 9 }, () => 15));
+  assert.equal(points(first(twice), 2), SIDE(15));
+  assert.equal(points(first(twice), 7), points(first(twice), 1));
+  // le premier rang cite manque : d'apres le rang deja tricote
+  const later = openDocument('d.txt', LACE('Row 1: K15\nWork Rows 2-3 of Chart 1 once.\nBO.', chart));
+  assert.deepEqual(errors(later), []);
+  assert.equal(points(first(later), 2), SIDE(15));
+  assert.ok(later.reading.some((x) => x.message.includes('rangs 2 absents du diagramme')));
+  const wide = openDocument('d.txt', LACE('Work Row 1 of Chart 1.', chart).replace('CO 15', 'CO 16'));
+  assert.match(errors(wide)[0] as string, /le rang 1 ne tombe pas juste sur 16 mailles/);
+  const french = openDocument('d.txt', `Bande ajourée
+Échantillon : 20 m x 30 rangs = 10 cm
+Explications :
+Monter 15 m.
+Tricoter les rangs 1 à 2 du diagramme 1 3 fois.
+Rabattre toutes les mailles.
+Explications du diagramme 1 :
+Rang 1 : 6 m. end., 1 jeté, 1 surjet double, 1 jeté, 6 m. end.
+Rang 2 : env.
+`);
+  assert.deepEqual(errors(french), []);
+  assert.deepEqual(counts(first(french)).slice(0, 6), Array.from({ length: 6 }, () => 15));
+});
+
 test('bandes : ajustement, sens du rang, augmentation refusee contre un motif', () => {
   assert.deepEqual(fit([{ st: 'p' }, { rep: [{ st: 'k', n: 2 }, { st: 'p' }], until: 2 }, { st: 'k', n: 2 }], 9),
     [{ st: 'p' }, { rep: [{ st: 'k', n: 2 }, { st: 'p' }], times: 2 }, { st: 'k', n: 2 }]);
