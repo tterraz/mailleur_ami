@@ -240,7 +240,8 @@ graphique ou sur tablette.
   dans l'autre sens. Le calcul reste celui du tricot déplié ; seul le dessin couche chaque maille sur celle qu'elle recouvre. Il faut autant de mailles sur
   tous ces rangs, sinon rien n'est replié.
 - **Tricot double** (`twofold.ts`) : une seconde épaisseur, image de la première dans un miroir placé entre les deux, dans l'autre fil. « Dos » montre l'ouvrage retourné
-  comme un gant. Dans un pli très serré, quelques brins du dos peuvent percer.
+  comme un gant. Dans un pli très serré, quelques brins du dos peuvent percer. Étalé au sol, l'ouvrage est trop mince pour quatre épaisseurs, le dedans perçait tout le long des bords :
+  l'avant s'écarte alors de `APART`, et le dedans prend la place d'un tricot simple. Il reste quelques brins aux bords et au talon des chaussettes.
 - **Col tricoté avec l'empiècement** (`collarOf` : les tours sans changement de nombre de mailles, au bout de l'encolure) : c'est l'encolure qui se pose au
   cou, et le col monte de là. Accroché par son bord libre, un col roulé de 20 cm faisait partir tout le pull 18 cm trop bas, les bras hors des
   manches. Étirement le plus grand, homme M : 22 → 1,1 (deux raglans et empiècement rond). Le pli se compte en tours, non en distance à

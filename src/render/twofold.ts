@@ -6,7 +6,7 @@ import type { TwoYarns } from '../model/double.ts';
 import type { Volume } from './tube.ts';
 
 /** Ecart entre les deux epaisseurs, en largeurs de maille : leurs fils ne se traversent pas. */
-const APART = 0.7;
+export const APART = 0.7;
 
 /** Ajoute l'epaisseur du dos ; ses mailles suivent celles de l'avant, dans le meme ordre. */
 export function twofold(v: Volume, two: TwoYarns): Volume {

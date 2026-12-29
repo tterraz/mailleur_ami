@@ -196,6 +196,25 @@ test('volume : une seconde epaisseur dans l\'autre fil, tournee vers l\'interieu
   assert.equal(one.draw().patches.length, one['outfit'].meshes[0]?.points.length);
 });
 
+test('moufle double etalee : l\'epaisseur du dedans ne perce pas', () => {
+  const b = base('mittens');
+  const p = basePattern(b, b.sizes[0]?.values ?? {}, GAUGE, {}, DOUBLE);
+  const job = new Dressing(p, knitPattern(p), 'hand', true);
+  while (!job.done) job.step();
+  const v = job.draw();
+  const middle = (i: number): number[] => [0, 1, 2].map((k) => [0, 3, 6, 9].reduce((s, c) => s + (v.corners[12 * i + c + k] as number), 0) / 4);
+  // Pieces l'une apres l'autre, chacune son avant puis son dos
+  const own = [0, 1].map((piece) => v.patches.flatMap((q, i) => (q.piece === piece ? [i] : [])));
+  const front = own.flatMap((x) => x.slice(0, x.length / 2)).map((i) => ({ i, at: middle(i) }));
+  const through = own.flatMap((x) => x.slice(x.length / 2)).filter((i) => {
+    const c = middle(i);
+    const far = (at: number[]): number => at.reduce((s, x, k) => s + (x - c[k]!) ** 2, 0);
+    const near = front.reduce((a, q) => (far(q.at) < far(a.at) ? q : a));
+    return near.at.reduce((s, x, k) => s + (c[k]! - x) * v.normal[3 * near.i + k]!, 0) > 0;
+  });
+  assert.ok(front.length > 1000 && through.length < 0.02 * front.length, `${through.length} mailles sur ${front.length}`);
+});
+
 test('dessin du dos : le meme, en miroir', () => {
   const { fabrics: [f] } = posed(newPattern('Carré', 7, 6, 'flat', undefined, '#3f6f8f'), ELL);
   const d = renderFabric(f as Fabric);

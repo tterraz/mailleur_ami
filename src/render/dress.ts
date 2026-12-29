@@ -20,7 +20,7 @@ import { drawVolume, gather } from './tube.ts';
 import type { Volume } from './tube.ts';
 import { twin } from './twin.ts';
 import type { Seam } from './twin.ts';
-import { twofold } from './twofold.ts';
+import { APART, twofold } from './twofold.ts';
 
 export const STANDS = ['torso', 'head', 'neck', 'hand', 'foot'] as const;
 export type Stand = typeof STANDS[number];
@@ -1854,8 +1854,11 @@ export class Dressing {
     if (this.flat) lie(shape);
     const apart = this.fabrics.map((f, i) => turnUp(f, meshes[i]!, slice(i)));
     if (apart.some((x) => x)) centred(shape);
+    // Au sol, un tricot double est trop mince pour quatre epaisseurs : l'avant s'ecarte, le dedans prend la place d'un tricot simple
+    const thick = new Float64Array(shape.at.length / 3);
+    if (this.flat) this.fabrics.forEach((f, i) => { if (f.double) thick.fill(APART, offset[i]!, offset[i]! + meshes[i]!.points.length); });
     for (let i = 0; i < shape.at.length / 3; i++) {
-      const d = (under?.[i] ?? 0) + (lapped?.[i] ?? 0);
+      const d = (under?.[i] ?? 0) + (lapped?.[i] ?? 0) - thick[i]!;
       if (d === 0) continue;
       const n = cross(...([shape.u, shape.v].map((m) => [...m.subarray(3 * i, 3 * i + 3)]) as [V, V]));
       for (let k = 0; k < 3; k++) shape.at[3 * i + k]! -= d * n[k]!;
