@@ -13,8 +13,9 @@ export interface Rising {
 }
 
 /**
- * Point d'une bande : a `across` (vers la droite) de `onto`, maille du bout du col, et a `share` du chemin de `foot`, au dernier rang de la bande
- * qui tient au devant, jusqu'en haut du col, `over` au-dessus de `onto` ; `way` : 1 si la bande se tricote vers le haut.
+ * Point d'une bande : a `share` du chemin de `foot`, maille de sa colonne au dernier rang qui tient au devant, jusqu'en haut du col : a `across`
+ * (vers la droite) de `onto`, maille du bout du col, et `over` au-dessus d'elle. Ce dernier rang est penche : la pente se perd en montant.
+ * `way` : 1 si la bande se tricote vers le haut.
  */
 export interface Beside {
   i: number;
@@ -57,8 +58,8 @@ export function raise({ at, u, v }: Shape, { rim, collar, bands }: Raised): void
     v.set([0, 1, 0], 3 * i);
   }
   for (const { i, onto, foot, across, share, over, way } of bands) {
-    const [low, high] = [at[3 * foot + 1]!, at[3 * onto + 1]! + over];
-    at.set([at[3 * onto]! + across, low + share * (high - low), at[3 * onto + 2]!], 3 * i);
+    const [x, y] = [at[3 * foot]!, at[3 * foot + 1]!];
+    at.set([x + share * (at[3 * onto]! + across - x), y + share * (at[3 * onto + 1]! + over - y), at[3 * onto + 2]!], 3 * i);
     u.set([way, 0, 0], 3 * i);
     v.set([0, way, 0], 3 * i);
   }

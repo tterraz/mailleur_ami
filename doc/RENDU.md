@@ -231,7 +231,7 @@ graphique ou sur tablette.
   tenues par leur seul milieu, les bandes pivotaient en X.
 - **Col droit étalé au sol** (`collar.ts`, `raised`) : le calcul garde à chaque maille sa largeur ; le col, bande raide cousue sur une encolure creusée, s'y couchait à 45°,
   ses bouts croisés en V et ses bandes froissées dessous. De vraies côtes se resserrent et montent droit. Le col et le haut des bandes sont donc laissés hors du calcul ;
-  au dessin, chaque colonne monte de l'encolure en place. Essayés sans suffire : départ dressé, attaches à chaque rang ou aux lisières (des plis).
+  au dessin, chaque colonne monte de l'encolure en place, et celles des bandes de leur propre maille au dernier rang tenu (partir du même point étirait un rang). Essayés sans suffire : départ dressé, attaches à chaque rang ou aux lisières (des plis).
 - **Bord replié** (`brim.ts`) : `hem` rabat l'ourlet à l'intérieur ; `reversed` relève le revers par-dessus la suite, colonnes en miroir puisqu'on repart
   dans l'autre sens. Le calcul reste celui du tricot déplié ; seul le dessin couche chaque maille sur celle qu'elle recouvre. Il faut autant de mailles sur
   tous ces rangs, sinon rien n'est replié.

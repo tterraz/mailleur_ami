@@ -800,8 +800,16 @@ test('gilet a col droit, etale : chaque bout du col monte droit, les bandes jusq
   }
   const top = Math.max(high[0]!.p[1], high.at(-1)!.p[1]);
   for (const name of ['Bande droite', 'Bande gauche']) {
-    const reach = Math.max(...spots(fabrics.findIndex((f) => f.piece === name)).map(({ p }) => p[1]));
+    const band = spots(fabrics.findIndex((f) => f.piece === name));
+    const reach = Math.max(...band.map(({ p }) => p[1]));
     assert.ok(Math.abs(reach - top) < 2.5, `${name} : ${reach.toFixed(1)}, col ${top.toFixed(1)}`);
+    // Au milieu de la bande, aucun rang etire la ou elle quitte le devant pour le col
+    const height = new Map<number, number[]>();
+    for (const { row, p } of band) height.set(row, [...(height.get(row) ?? []), p[1]]);
+    const levels = [...height].sort(([a], [b]) => a - b).map(([, all]) => all.sort((a, b) => a - b)[all.length >> 1]!);
+    const steps = levels.slice(3, -2).map((y, i) => Math.abs(y - levels[i + 2]!));
+    const usual = [...steps].sort((a, b) => a - b)[steps.length >> 1]!;
+    assert.ok(Math.max(...steps) < 2 * usual, `${name} : un rang de ${Math.max(...steps).toFixed(2)}, les autres ${usual.toFixed(2)}`);
   }
 });
 

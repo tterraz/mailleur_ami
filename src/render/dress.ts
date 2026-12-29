@@ -739,7 +739,8 @@ class Fitting {
       });
       // Etalee, la bande de cotes se courbe : tout un rang est a la meme hauteur
       const rows = new Map<number, number[]>();
-      const rowOf = (k: number): number => part.f.nodes[part.mesh.points[k]!.node]?.row ?? 0;
+      const rowIn = ({ f, mesh }: Part, k: number): number => f.nodes[mesh.points[k]!.node]?.row ?? 0;
+      const rowOf = (k: number): number => rowIn(part, k);
       columns.forEach(({ high }, k) => rows.set(rowOf(k), [...(rows.get(rowOf(k)) ?? []), high]));
       const heights = new Map([...rows].map(([row, all]) => [row, Math.max(0, median(all))]));
       const collar = columns.map((q, k) => ({ ...q, high: heights.get(rowOf(k))! }));
@@ -752,12 +753,19 @@ class Fitting {
         // Du dernier rang qui tient au devant, au pied du col, jusqu'au bout de la bande, en haut : des rangs egaux
         const under = down.reduce((a, b) => (way * b.y > way * a.y ? b : a));
         const foot = way * under.y;
+        const lowest = rowIn(band, under.i - band.offset);
+        const base = [...sheet.x.keys()].filter((k) => rowIn(band, k) === lowest);
         const long = sheet.y.reduce((m, y) => Math.max(m, way * y), -Infinity) - foot;
         const onto = up.reduce((a, b) => (collar[b.j - part.offset]!.high > collar[a.j - part.offset]!.high ? b : a)).j;
         const side = x[onto - part.offset]! > (first + last) / 2 ? 1 : -1; // vers l'autre bout du col
         const edge = median(up.map((q) => q.x));
-        return [...sheet.y].flatMap((y, k): Beside[] => (way * y <= foot ? []
-          : [{ i: band.offset + k, onto, across: side * Math.abs(sheet.x[k]! - edge), foot: under.i, share: (way * y - foot) / long, over: top - collar[onto - part.offset]!.high, way }]));
+        const over = top - collar[onto - part.offset]!.high;
+        return [...sheet.y].flatMap((y, k): Beside[] => {
+          if (way * (rowIn(band, k) - lowest) <= 0) return [];
+          const away = (b: number): number => Math.abs(sheet.x[b]! - sheet.x[k]!);
+          const below = base.reduce((a, b) => (away(b) < away(a) ? b : a));
+          return [{ i: band.offset + k, onto, foot: band.offset + below, across: side * Math.abs(sheet.x[k]! - edge), share: (way * y - foot) / long, over, way }];
+        });
       });
       return [{ rim: seam.map(([, j]) => j), collar, bands: beside }];
     });
