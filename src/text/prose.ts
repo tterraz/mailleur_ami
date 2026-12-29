@@ -20,6 +20,7 @@ import { allSizes, bustSizes, countedSizes, onlySentences, onlySizes, statedSize
 import { YARNS } from './prose_yarns_lexicon.ts';
 import { SLIP_FIRST, sizeLabels } from './read.ts';
 import { unfoldRows } from './row_tools.ts';
+import { isColoured, saidTechniques, techniques } from './technique.ts';
 import type { Draft, ReadOptions, TextResult, Translated } from './read.ts';
 
 class ProseReader extends ProseLengths {
@@ -56,7 +57,7 @@ class ProseReader extends ProseLengths {
 
   /** Un rang : une seule erreur s'il est surtout incompris ; un rang sans rien de lu est tricote uni, a corriger. */
   protected row(raw: string): void {
-    raw = this.toLastMarker(raw);
+    raw = this.coded(this.toLastMarker(raw));
     const ring = this.ringRow(raw);
     if (ring) {
       this.row(ring.row);
@@ -152,7 +153,22 @@ class ProseReader extends ProseLengths {
       return false;
     });
     this.dyeAll();
+    this.techniques();
     for (const [k, name] of this.dyeNames) if (this.yarns[k]) this.yarns[k].name = name;
+  }
+
+  /** Pieces en intarsia : ce que dit leur section, sinon le reste du patron ; les deux techniques a la fois ne tranchent rien. */
+  private techniques(): void {
+    const coloured = this.drafts.filter((d) => isColoured(d.piece, d.spans.map((s) => s.block)));
+    if (coloured.length === 0) return;
+    const said = techniques(this.lines, this.lang, new Set(this.drafts.map((d) => key(d.piece.name))));
+    for (const d of coloured) {
+      const mine = said.get(key(d.piece.name)) ?? said.get('');
+      if (!mine?.has('intarsia')) continue;
+      if (!mine.has('stranded')) d.piece.intarsia = true;
+      else this.report('warning', 'colour-technique', `« ${d.piece.name} » : le patron parle de jacquard et d'intarsia, lu en jacquard`);
+    }
+    if (coloured.some((d) => d.piece.intarsia)) this.skipped.splice(0, Infinity, ...this.skipped.filter((x) => !saidTechniques(x.phrase, this.lang).has('intarsia')));
   }
 
   /** Rangs ranges dans une piece deja rabattue : l'instruction qui commence la suivante n'a pas ete comprise. */

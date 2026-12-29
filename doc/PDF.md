@@ -464,6 +464,13 @@ bout de chaque rang endroit en prend une. Les boutonnières, que le patron laiss
 - jacquard cité (`prose_colour.ts`) : « beg at right of … chart, rep 6 sts of rnd 1… », « Work even until 12 rnds of
   chart… », « work Rnds 13-17 of Chart over 42 sts » entre des mailles de bord ; les rangs écrits au milieu comptent parmi
   ceux du diagramme ; erreur si le motif ne tombe pas juste ;
+- dessin en couleurs sur une partie des mailles (`prose_colour.ts`, 2026-12-29) : « Work Rows 1-20 of Chart over center 35 sts », « Continuer en suivant le diagramme sur les
+  35 m. centrales », ou un rang écrit, « K10, work Row 1 of Chart over next 35 sts, knit to end », dont la place est gardée jusqu'à « until all 20 rows of chart are complete ».
+  Jersey uni de chaque côté seulement ; si le nombre de mailles a changé entre-temps, erreur ;
+- fil dit avant ou après les mailles : « With MC k10, with CC k9 », « K10 MC, k9 CC », « 10 m. end. A » (`coded`), pour les lettres de la liste des fils ;
+- intarsia (`technique.ts`, 2026-12-29) : la pièce passe en intarsia (`Piece.intarsia`) si le patron nomme la technique ou la décrit (« a separate ball for each block of color »,
+  « 1 peloton par motif », « do not carry yarn across the back ») et si un de ses rangs a deux couleurs. La section de la pièce passe avant le reste du patron. Jacquard et intarsia tous deux
+  cités : lu en jacquard (violet, `colour-technique`). « Croiser les fils » ou « separate balls » seuls ne suffisent pas ;
 - empiècement rond (`prose_yoke.ts`) : mailles du dessous de bras laissées de côté, tour qui réunit dos, manche, devant et manche
   (nombres vérifiés ; seconde manche copiée si une seule est décrite), rangs raccourcis du dos comptés depuis ses mailles du milieu,
   au-delà du début du tour s'il le faut, « Weave underarm sts tog » : quatre grafting. « to 30 sts after wrapped st » est lu depuis
@@ -628,6 +635,9 @@ Un échantillon mal lu ne se voit pas dans les comptes de mailles, seulement dan
 - Des comptes justes ne prouvent pas que la lecture est fidèle : relire les remarques violettes.
 - Une erreur de comptes dans un rang compris (« 3 mailles non tricotées ») ne renvoie pas à sa phrase : la retrouver dans le
   patron écrit.
+
+- Intarsia : tournures essayées sur des patrons inventés, aucun vrai patron lu. Diagramme pendant des diminutions (emmanchures), ou entre des mailles qui ne sont pas du jersey : à traduire.
+  L'outil ne devine pas l'intarsia d'un dessin dont le patron ne dit pas la technique.
 
 ## Suite
 

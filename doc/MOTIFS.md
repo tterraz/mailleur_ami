@@ -109,7 +109,9 @@ jacquard remet la pièce en jacquard. Les mailles et le diagramme sont les même
 - le suivi donne les pelotes du rang, dans l'ordre où on les prend, et rappelle de croiser les fils ;
 - les fils flottants et les rangs à plus de deux couleurs ne sont plus signalés dans la fenêtre.
 
-Non fait : la reconnaissance de l'intarsia dans un patron lu ; les rangs raccourcis au milieu d'un motif en rond.
+Dans un patron lu, la technique est reconnue d'après ce qu'il en dit (`src/text/technique.ts`, `doc/PDF.md`).
+
+Non fait : les rangs raccourcis au milieu d'un motif en rond.
 
 ### Tricot double
 
