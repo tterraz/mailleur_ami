@@ -1,6 +1,6 @@
 // Tricot double : ce que veut dire chaque maille d'un rang, une fois la paire detaillee.
 
-import { behind, stitch } from '../model/index.ts';
+import { behind, frontOf, onlyYarn, stitch, yarnNamed } from '../model/index.ts';
 import type { Fabric, Pattern, RowRecord } from '../model/index.ts';
 
 const worded = (st: string): string => {
@@ -23,7 +23,7 @@ const reverse = (st: string): string | undefined => (st === 'm1l' || st === 'm1r
 export function pairLines(f: Fabric, r: RowRecord, p: Pattern): string[] {
   const { double } = f;
   if (!double) return [];
-  const name = (yarn: string): string => p.yarns?.[yarn]?.name ?? yarn;
+  const name = (yarn: string): string => yarnNamed(p.yarns, yarn)?.name ?? frontOf(yarn);
   const lines = new Map<string, string>();
   let closing = false;
   for (const id of r.nodes) {
@@ -40,11 +40,12 @@ export function pairLines(f: Fabric, r: RowRecord, p: Pattern): string[] {
     const yarn = f.loops[n.outputs[0] ?? -1]?.yarn ?? double[0];
     const key = `${n.st} ${yarn}`;
     if (lines.has(key)) continue;
+    const only = onlyYarn(yarn) !== undefined;
     const other = reverse(n.st);
     const front = `${worded(n.st)} en ${name(yarn)}`;
     const back = `${other === undefined ? 'la même diminution à l\'envers' : worded(other)} en ${name(behind(double, yarn))}`;
-    lines.set(key, `${d.category === 'base' ? `Maille en ${name(yarn)}` : front} : ${d.consumes > 1 ? 'mettre côte à côte les mailles de chaque face, puis ' : ''}${
-      (r.side === 'WS' ? [back, front] : [front, back]).join(', ')}.`);
+    lines.set(key, `${d.category === 'base' ? `Maille en ${name(yarn)}${only ? ` sur les deux faces (« ${yarn} »)` : ''}` : front} : ${d.consumes > 1 ? 'mettre côte à côte les mailles de chaque face, puis ' : ''}${
+      (r.side === 'WS' ? [back, front] : [front, back]).join(', ')}${only ? ' ; l\'autre fil passe entre les deux épaisseurs' : ''}.`);
   }
   if (lines.size === 0) return [];
   // Une lisiere va d'un bout a l'autre : ni un rang raccourci, ni la paire glissee du debut

@@ -1,6 +1,7 @@
 // Pieces en tricot double, ou de nouveau a une seule epaisseur.
 
-import type { Pattern, Piece } from '../model/index.ts';
+import { frontOf, isItemRepeat, isRepeat } from '../model/index.ts';
+import type { Item, Pattern, Piece, RowBlock } from '../model/index.ts';
 
 /** Facon de monter les mailles : chaque boucle a deux brins, un par face. */
 const TOGETHER = 'les deux fils ensemble, une paire par maille';
@@ -15,8 +16,13 @@ export function makeDouble(p: Pattern, piece: number, other: string): Pattern {
   return q.notes?.includes(NOTE) ? q : { ...q, notes: [...(q.notes ? [q.notes] : []), NOTE].join('\n') };
 }
 
+/** Mailles de l'avant seules : une paire d'un seul fil redevient une maille de ce fil. */
+const frontItem = (it: Item): Item => (isItemRepeat(it) ? { ...it, rep: it.rep.map(frontItem) } : it.yarn === undefined ? it : { ...it, yarn: frontOf(it.yarn) });
+const frontRows = (b: RowBlock): RowBlock => (isRepeat(b) ? { ...b, repeat: b.repeat.map(frontRows) } : { ...b, row: b.row.map(frontItem) });
+
 export function makeSingle(p: Pattern, piece: number): Pattern {
-  const q = change(p, piece, ({ double: _, ...x }) => {
+  const q = change(p, piece, ({ double, ...y }) => {
+    const x = double === undefined ? y : { ...y, rows: y.rows.map(frontRows) };
     if (x.castOn?.method !== TOGETHER) return x;
     const { method: __, ...castOn } = x.castOn;
     return { ...x, castOn };

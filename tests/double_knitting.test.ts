@@ -4,11 +4,11 @@ import { floatsByYarn, stitchesByYarn } from '../src/app/index.ts';
 import { BASES, BORDERS, PLAIN, basePattern, newPattern } from '../src/base/index.ts';
 import type { Base, Style } from '../src/base/index.ts';
 import { backChart, layoutChart } from '../src/chart/index.ts';
-import { addYarn, applyEdit, makeSingle, recolorStitches } from '../src/edit/index.ts';
-import { backYarns, behind, knitPattern, parsePattern } from '../src/model/index.ts';
+import { addYarn, applyEdit, copyBlock, makeSingle, pasteBlock, recolorStitches } from '../src/edit/index.ts';
+import { backYarns, behind, frontOf, knitPattern, onlyYarn, ownFaces, pairOf, parsePattern } from '../src/model/index.ts';
 import type { Fabric, Pattern, RowRecord } from '../src/model/index.ts';
 import { blank, placeAll, planMotif, techniqueNotes } from '../src/motif/index.ts';
-import type { Motif, Placing } from '../src/motif/index.ts';
+import type { Face, Motif, Placing } from '../src/motif/index.ts';
 import { Dressing, fabricSvg, renderFabric, turnedOut } from '../src/render/index.ts';
 import { readText, writeText } from '../src/text/index.ts';
 import { pairLines } from '../src/web/double_text.ts';
@@ -221,4 +221,121 @@ test('dessin du dos : le meme, en miroir', () => {
   const [front, back] = [fabricSvg(d), fabricSvg(d, { mirror: true })];
   assert.match(back, /<g fill="none" transform="matrix\(-1 0 0 1 \d+ 0\)">/);
   assert.equal(back.replace(/ transform="[^"]*"/, ''), front);
+});
+
+/** Motif pose sur une face, son plan fait sur le diagramme de cette face. */
+function posedOn(p: Pattern, m: Motif, face: Face, how = HOW): { fabrics: Fabric[]; pattern: Pattern; notes: string[] } {
+  const fabrics = knitPattern(p);
+  const charts = fabrics.map((f) => (face === 'back' ? backChart(layoutChart(f)) : layoutChart(f)));
+  const plans = [{ piece: 0, plan: planMotif(charts[0] as (typeof charts)[0], m, how, new Set()) }];
+  const r = applyEdit(p, fabrics, 0, new Set(), (q) => placeAll(q, fabrics, m, plans, 'double', face), { keep: 'none', strict: false });
+  return { fabrics: r.fabrics as Fabric[], pattern: r.pattern, notes: techniqueNotes(charts, plans, 'double', face) };
+}
+/** Mailles du second fil, vues de chaque face. */
+function faces(f: Fabric): { front: string[]; back: string[] } {
+  const front = layoutChart(f);
+  const second = (c: typeof front, of: (yarn: string) => string): string[] => c.rows.map((r) => r.cells.map((x) => (x.kind === 'stitch' && of(x.yarn ?? 'A') === 'B' ? 'x' : '.')).join(''));
+  return { front: second(front, frontOf), back: second(backChart(front), (y) => behind(['A', 'B'], y)) };
+}
+const BAR: Motif = { ...blank('Barre', 2, 2, ['#ffffff', '#c03030']), cells: [1, 1, 1, 1] };
+const SMALL = (): Pattern => newPattern('Carré', 7, 6, 'flat', undefined, '#3f6f8f');
+
+test('paire d\'un seul fil : son nom, ses deux faces', () => {
+  assert.deepEqual([pairOf('A', 'B'), pairOf('B', 'A'), pairOf('B', 'B')], ['A', 'B', 'B/B']);
+  assert.deepEqual([onlyYarn('B'), onlyYarn('B/B'), frontOf('B/B'), behind(['A', 'B'], 'B/B'), behind(['A', 'B'], 'A/A')], [undefined, 'B', 'B', 'B', 'A']);
+  const yarns = { A: { color: '#111111' }, B: { color: '#222222' } };
+  assert.deepEqual(backYarns(yarns, ['A', 'B']), { A: yarns.B, B: yarns.A, 'A/A': yarns.A, 'B/B': yarns.B });
+});
+
+test('un motif par face : chacun ne change que la sienne, relu dans les deux langues', () => {
+  const p = SMALL();
+  const plain = faces(knitPattern(p)[0] as Fabric);
+  const one = posedOn(p, ELL, 'front');
+  const f1 = faces(one.fabrics[0] as Fabric);
+  assert.deepEqual(f1.front.slice(2, 5), ['xxx....', 'x......', 'x......']);
+  assert.deepEqual(f1.back, plain.back);
+  const two = posedOn(one.pattern, BAR, 'back');
+  const f2 = faces(two.fabrics[0] as Fabric);
+  assert.deepEqual(f2.front, f1.front);
+  assert.deepEqual(f2.back.slice(2, 5), ['..xxxxx', '..xxxxx', 'xxxxxxx']); // dessin dans le fil principal, a gauche vu du dos
+  assert.ok(ownFaces(two.fabrics[0] as Fabric) && !ownFaces(knitPattern(p)[0] as Fabric));
+  assert.match(two.notes.join(' '), /Au dos, le dessin est dans le fil principal[^]*un seul fil/);
+  for (const lang of ['fr', 'en'] as const) {
+    const text = writeText(two.pattern, lang);
+    assert.match(text, lang === 'fr' ? /« A\/A » ou « B\/B » : les deux mailles dans ce fil/ : /"A\/A" or "B\/B": both stitches in that yarn/);
+    const r = readText(text, lang);
+    assert.deepEqual(r.diagnostics, [], lang);
+    assert.deepEqual(r.pattern?.pieces[0]?.rows, two.pattern.pieces[0]?.rows, lang);
+    assert.doesNotMatch(writeText(p, lang), /both stitches|les deux mailles/);
+  }
+  // sur les deux faces, le motif reprend toute la paire
+  const both = faces(posed(two.pattern, ELL).fabrics[0] as Fabric);
+  assert.deepEqual(both.back.slice(2, 5).map((r) => r.slice(-3)), ['...', 'xx.', 'xx.']);
+});
+
+test('piece simple : elle devient double par le motif d\'une seule face', () => {
+  const p = newPattern('Carré', 7, 6, 'flat');
+  const { fabrics: [f], pattern } = posedOn(p, ELL, 'back');
+  assert.deepEqual([pattern.pieces[0]?.double, parsePattern(pattern).diagnostics], ['B', []]);
+  const { front, back } = faces(f as Fabric);
+  assert.ok(front.every((r) => !r.includes('x')));
+  assert.deepEqual(back.slice(2, 5), ['...xxxx', '.xxxxxx', '.xxxxxx']);
+  const single = makeSingle(pattern, 0);
+  assert.deepEqual([parsePattern(single).diagnostics, JSON.stringify(single).includes('/A"')], [[], false]);
+});
+
+test('paire d\'un seul fil : seulement en tricot double, avec un de ses fils', () => {
+  const { pattern } = posedOn(SMALL(), ELL, 'front');
+  const codes = (q: unknown): string[] => [...new Set(parsePattern(q).diagnostics.map((d) => d.code))];
+  assert.deepEqual(codes(pattern), []);
+  assert.deepEqual(codes({ ...pattern, pieces: pattern.pieces.map(({ double: _, ...x }) => x) }), ['pair-yarn']);
+  const third = JSON.parse(JSON.stringify(pattern).replaceAll('B/B', 'C/C'));
+  assert.deepEqual(codes({ ...third, yarns: { ...third.yarns, C: { color: '#00aa00' } } }), ['pair-yarn']);
+});
+
+test('un motif par face : recolorer l\'avant garde le dos ; fil compte par face, l\'autre passe entre les epaisseurs', () => {
+  const { pattern, fabrics } = posedOn(SMALL(), ELL, 'front');
+  const f = fabrics[0] as Fabric;
+  const n = stitchesByYarn(fabrics);
+  assert.deepEqual([[...n.keys()].sort(), n.get('A'), n.get('B')], [['A', 'B'], 7 * 7 - 5, 7 * 7 + 5]);
+  assert.equal(floatsByYarn(fabrics, 100).size, 0); // le motif touche le bord : rien n'est a rejoindre
+  const node = f.rows[4]?.nodes[3] as number;
+  const more = recolorStitches(pattern, f, new Set([node]), 'B');
+  const after = faces(knitPattern(more)[0] as Fabric);
+  assert.deepEqual(after.back, faces(f).back);
+  assert.equal(after.front.join('').split('x').length - 1, 6);
+  assert.ok((floatsByYarn(knitPattern(more), 100).get('A') ?? 0) > 0);
+  assert.deepEqual(faces(knitPattern(recolorStitches(more, knitPattern(more)[0] as Fabric, new Set([node]), undefined))[0] as Fabric), faces(f));
+});
+
+test('un motif par face : volume et suivi', () => {
+  const { pattern, fabrics } = posedOn(SMALL(), ELL, 'front');
+  const f = fabrics[0] as Fabric;
+  assert.match(pairLines(f, f.rows[2] as RowRecord, pattern).join('\n'),
+    /Maille en second fil sur les deux faces \(« B\/B »\) : 1 m\. end\. en second fil, 1 m\. env\. en second fil ; l'autre fil passe entre les deux épaisseurs\./);
+  const round = posedOn(newPattern('Tube', 24, 12, 'round', undefined, '#3f6f8f'), ELL, 'front', { ...HOW, layout: 'band' });
+  const job = new Dressing(round.pattern, round.fabrics, undefined);
+  while (!job.done) job.step();
+  const v = job.draw();
+  const half = v.patches.length / 2;
+  assert.ok(v.patches.every((x) => x.yarn === undefined || x.yarn === 'A' || x.yarn === 'B'));
+  assert.ok(v.patches.slice(half).every((x) => x.yarn === 'B'));
+  assert.ok(v.patches.slice(0, half).some((x) => x.yarn === 'B'));
+  assert.ok(turnedOut(v).patches.slice(0, half).every((x) => x.yarn === 'B'));
+});
+
+test('bloc copie : la paire d\'un seul fil reste dans une piece double, une maille de ce fil ailleurs', () => {
+  const { pattern, fabrics: [f] } = posedOn(SMALL(), ELL, 'front');
+  const chart = layoutChart(f as Fabric);
+  const clip = copyBlock(pattern, f as Fabric, chart, new Set(f?.rows[2]?.nodes.slice(4)));
+  const pasted = (q: Pattern): string => {
+    const g = knitPattern(q)[0] as Fabric;
+    const out = pasteBlock(q, g, layoutChart(g), new Set([g.rows[0]?.nodes[0] as number]), clip);
+    assert.deepEqual(parsePattern(out).diagnostics, []);
+    return JSON.stringify(out.pieces);
+  };
+  assert.match(pasted(SMALL()), /"B\/B"/);
+  const simple = pasted(newPattern('Carré', 7, 6, 'flat'));
+  assert.match(simple, /"yarn":"B"/);
+  assert.doesNotMatch(simple, /B\/B/);
 });

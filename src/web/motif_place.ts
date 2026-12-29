@@ -2,9 +2,13 @@
 
 import type { Chart } from '../chart/index.ts';
 import { planGarment, planMotif, plainRows, techniqueNotes } from '../motif/index.ts';
-import type { Align, GarmentPlan, Layout, Motif, PiecePlan, Placing, Technique } from '../motif/index.ts';
+import type { Align, Face, GarmentPlan, Layout, Motif, PiecePlan, Placing, Technique } from '../motif/index.ts';
+import { backYarns, behind } from '../model/index.ts';
+import type { Pattern } from '../model/index.ts';
+import { yarnColor } from '../render/index.ts';
 import { byId, h } from './dom.ts';
 import { drawPlaced } from './motif_draw.ts';
+import { chartBehind, seesBack } from './store.ts';
 import type { Store } from './store.ts';
 
 /** Attente avant de redessiner la piece, pour ne pas le faire a chaque maille dessinee (ms). */
@@ -16,7 +20,7 @@ const SIDE = 220;
 const EVERY = 'every';
 
 /** Pose le motif ; `notes` : ce qu'il faut en dire. Rend la raison d'un refus. */
-export type Place = (plans: readonly PiecePlan[], m: Motif, notes: readonly string[], technique: Technique) => string | undefined;
+export type Place = (plans: readonly PiecePlan[], m: Motif, notes: readonly string[], technique: Technique, face: Face) => string | undefined;
 
 export class PlacePanel {
   private readonly store: Store;
@@ -35,7 +39,7 @@ export class PlacePanel {
     this.form.onsubmit = (e) => {
       e.preventDefault();
       const plan = this.plan();
-      const refused = plan && this.motif ? place(plan.plans, this.motif, plan.notes, this.technique) : 'Aucune pièce.';
+      const refused = plan && this.motif ? place(plan.plans, this.motif, plan.notes, this.technique, this.face) : 'Aucune pièce.';
       if (refused === undefined) done();
       else this.tell(refused, true);
     };
@@ -53,12 +57,23 @@ export class PlacePanel {
     return this.input('technique').value as Technique;
   }
 
+  /** Face d'un tricot double ou va le motif. */
+  private get face(): Face {
+    return this.technique === 'double' ? this.input('face').value as Face : 'both';
+  }
+
+  /** Diagrammes de la face ou va le motif. */
+  private get charts(): readonly Chart[] {
+    const { charts } = this.store.state.doc;
+    return this.face === 'back' ? charts.map(chartBehind) : charts;
+  }
+
   private get every(): boolean {
     return this.piece.value === EVERY;
   }
 
   private get chart(): Chart | undefined {
-    return this.store.state.doc.charts[Number(this.piece.value)];
+    return this.charts[Number(this.piece.value)];
   }
 
   /** Mailles choisies sur le diagramme, si c'est celui de cette piece. */
@@ -76,6 +91,7 @@ export class PlacePanel {
     this.piece.value = every ? EVERY : String(piece);
     const now = doc.fabrics.filter((_, i) => every || i === piece);
     this.input('technique').value = now.some((f) => f.double) ? 'double' : now.some((f) => f.intarsia) ? 'intarsia' : 'stranded';
+    this.input('face').value = seesBack(this.store.state) ? 'back' : 'both';
     this.start();
   }
 
@@ -127,6 +143,7 @@ export class PlacePanel {
     const layout = this.layout.value;
     const { every } = this;
     const show = (name: string, on: boolean): void => { (this.input(name).closest('label') as HTMLElement).hidden = !on; };
+    show('face', this.technique === 'double');
     show('gap', every);
     show('first', !every && layout !== 'selection');
     show('last', !every && layout === 'all');
@@ -140,7 +157,7 @@ export class PlacePanel {
 
   private plan(): GarmentPlan | undefined {
     const plan = this.placed();
-    return plan && { ...plan, notes: [...plan.notes, ...techniqueNotes(this.store.state.doc.charts, plan.plans, this.technique)] };
+    return plan && { ...plan, notes: [...plan.notes, ...techniqueNotes(this.store.state.doc.charts, plan.plans, this.technique, this.face)] };
   }
 
   private placed(): GarmentPlan | undefined {
@@ -149,7 +166,7 @@ export class PlacePanel {
     const { doc } = this.store.state;
     const number = (name: string): number => this.input(name).valueAsNumber || 0;
     const layout = this.layout.value as Layout;
-    if (this.every) return planGarment(doc.fabrics, doc.charts, motif, layout === 'band' ? 'band' : 'all', Math.max(0, number('gap')), doc.pattern?.joins);
+    if (this.every) return planGarment(doc.fabrics, this.charts, motif, layout === 'band' ? 'band' : 'all', Math.max(0, number('gap')), doc.pattern?.joins);
     if (!chart) return undefined;
     const align = this.input('align').value;
     const how: Placing = { layout, first: number('first'), last: number('last'), edge: Math.max(0, number('edge')),
@@ -158,13 +175,24 @@ export class PlacePanel {
     return { plans: [{ piece: Number(this.piece.value), plan }], notes: plan.warnings };
   }
 
+  /** Teintes de l'apercu : au dos, le fond est dans le second fil et le dessin dans le fil principal. */
+  private dyes(m: Motif, piece: number): { yarns: Pattern['yarns']; motif: Motif } {
+    const { pattern, fabrics } = this.store.state.doc;
+    if (this.face !== 'back') return { yarns: pattern?.yarns, motif: m };
+    const two = fabrics[piece]?.double;
+    const main = pattern?.pieces[piece]?.yarn;
+    // Une piece encore simple devient double avec les couleurs du motif : son dos est tout dans la seconde
+    const colors = two ? [behind(two), two[0]].map((k) => yarnColor(pattern?.yarns, k)) : [m.colors[1] ?? '', main === undefined ? m.colors[0] ?? '' : yarnColor(pattern?.yarns, main)];
+    return { yarns: two && backYarns(pattern?.yarns, two), motif: { ...m, colors: m.colors.map((c, i) => colors[i] ?? c) } };
+  }
+
   private draw(): void {
     const plan = this.plan();
     if (!plan || !this.motif || !this.form.closest('dialog')?.open) return;
-    const { doc } = this.store.state;
     const colors = new Map(plan.plans.map((x) => [x.piece, x.plan.colors]));
-    const shown = doc.charts.flatMap((chart, i) => ((this.every || colors.has(i)) && chart.width > 0 && chart.rows.length > 0 ? [{ chart, colors: colors.get(i) ?? new Map<number, number>() }] : []));
-    drawPlaced(byId('place-preview') as HTMLCanvasElement, shown, doc.pattern?.yarns, this.motif, this.gauge, this.form.clientWidth, SIDE);
+    const shown = this.charts.flatMap((chart, i) => ((this.every || colors.has(i)) && chart.width > 0 && chart.rows.length > 0 ? [{ chart, colors: colors.get(i) ?? new Map<number, number>() }] : []));
+    const { yarns, motif } = this.dyes(this.motif, plan.plans[0]?.piece ?? 0);
+    drawPlaced(byId('place-preview') as HTMLCanvasElement, shown, yarns, motif, this.gauge, this.form.clientWidth, SIDE);
     this.tell(plan.notes.join(' '), plan.plans.every((x) => x.plan.colors.size === 0));
   }
 

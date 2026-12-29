@@ -2,6 +2,7 @@
 // couche par couche, l'ombre portee du brin sur ce qu'il recouvre, son contour, sa couleur et un reflet. Les brins d'une
 // meme couche et d'un meme fil forment un seul trace.
 
+import { yarnNamed } from '../model/double.ts';
 import type { Pattern } from '../model/pattern.ts';
 import { LAYER, THICKNESS, WASTE } from './yarn.ts';
 import type { Drawing, Spot, Strand } from './yarn.ts';
@@ -26,7 +27,7 @@ export function mix(color: string, other: number, part: number): string {
 
 export function yarnColor(yarns: Pattern['yarns'], yarn: string | undefined): string {
   if (yarn === WASTE) return WASTE_COLOR;
-  return (yarn === undefined ? undefined : yarns?.[yarn]?.color) ?? DEFAULT_YARN;
+  return (yarn === undefined ? undefined : yarnNamed(yarns, yarn)?.color) ?? DEFAULT_YARN;
 }
 
 /** Part de noir des brins au dos du tricot. */

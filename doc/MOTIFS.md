@@ -113,7 +113,7 @@ Non fait : la reconnaissance de l'intarsia dans un patron lu ; les rangs raccour
 
 ### Tricot double
 
-Deux épaisseurs tricotées ensemble, le dos en miroir et en couleurs inversées, à plat ou en rond (2026-12-25). **Une maille du patron
+Deux épaisseurs tricotées ensemble, le dos en miroir et en couleurs inversées ou avec son propre motif, à plat ou en rond (2026-12-25). **Une maille du patron
 vaut une paire** : elle-même sur l'avant, et derrière elle la maille du dos dans l'autre fil (`src/model/double.ts`). Le modèle, le
 diagramme, les diminutions, l'édition et la 3D restent donc ceux d'un tricot ordinaire ; seuls changent :
 
@@ -127,16 +127,20 @@ diagramme, les diminutions, l'édition et la 3D restent donc ceux d'un tricot or
   à essayer en tricotant. En 3D, portées : 2 à 6 mailles des deux faces se traversent, 47 sous le pied en « Homme grande » de haut en bas (`outils_mailleur/volume/epaisseurs.ts`).
 - **Pose** : technique « tricot double ». Une pièce déjà double garde ses deux fils, quelles que soient les couleurs du motif ; une pièce simple
   le devient. Plus de deux couleurs : refusé. Des côtes déjà là restent, et c'est signalé.
+- **Un motif par face** (2026-12-29) : à la pose, « Face » : les deux (dos en négatif), l'avant seulement, le dos seulement ; la face laissée garde ses mailles.
+  Poser un motif sur l'avant, puis un autre sur le dos. Au dos, le motif se place comme on le voit de ce côté ; son dessin est dans le fil principal, sur un fond du second fil.
+  Là où les deux faces ont la même couleur, la paire est d'un seul fil, écrite « 3 m. end. en B/B » (avant/dos) dans le modèle comme dans le texte ; l'autre fil passe entre les
+  épaisseurs et compte dans « Fil à prévoir ». Une paire ordinaire garde son écriture d'un seul nom : les patrons d'avant ne changent pas. Recolorer des mailles
+  de l'avant ne touche plus au dos dès qu'une paire d'un seul fil existe dans la pièce.
 - **Dos** : bouton « Dos » du diagramme et du tricot, à plat ou en volume (`src/chart/back.ts`, `backYarns`, `src/render/twofold.ts`). Il se regarde ; les
   modifications se font sur l'avant. Les exports donnent la face montrée (`_dos` dans le nom du fichier) ; l'impression donne les deux.
 - **Suivi** : chaque sorte de maille du rang est détaillée (`src/web/double_text.ts`), dans l'ordre où la paire se présente : la maille de l'avant
   d'abord sur l'endroit, celle du dos d'abord sur l'envers. Diminution : remettre côte à côte les mailles de chaque face, puis diminuer sur chacune.
 - **Montage, lisières, fin** : montage les deux fils ensemble ; première et dernière paire de chaque rang à plat tricotées avec les deux fils ;
   chaque paire rabattue comme une seule maille. C'est dit dans les notes et le suivi, pas dessiné.
-- **Fil** : chaque maille compte pour les deux fils, sans fil flottant.
+- **Fil** : chaque paire compte une maille de chaque fil, sans fil flottant, ou deux du même.
 
-Non fait : motif différent sur chaque face, pulls à la création, lecture
-d'un patron de tricot double.
+Non fait : modifier les mailles depuis le dos (poser un motif « le dos seulement »), pulls à la création, lecture d'un patron de tricot double.
 
 ### Raccord en largeur des manches cousues
 

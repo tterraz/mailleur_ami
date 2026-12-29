@@ -1,6 +1,7 @@
 // Lecture d'un patron au format natif : verification de la structure, des points et des fils.
 
 import type { Diagnostic } from './diagnostics.ts';
+import { onlyYarn, pairOf } from './double.ts';
 import type { Path } from './path.ts';
 import { FORMAT, VERSION } from './pattern.ts';
 import type { Pattern } from './pattern.ts';
@@ -11,6 +12,8 @@ type Obj = Record<string, unknown>;
 class Checker {
   readonly diagnostics: Diagnostic[] = [];
   readonly yarnRefs: { key: string; path: Path }[] = [];
+  /** Paires de tricot double d'un seul fil. */
+  readonly pairs: { key: string; path: Path }[] = [];
 
   error(path: Path, code: string, message: string): void {
     this.diagnostics.push({ severity: 'error', code, message, path });
@@ -64,9 +67,13 @@ class Checker {
     }
   }
 
-  yarn(o: Obj, path: Path): void {
+  /** `pairs` : « B/B » est permis, la piece le verifie (`checkPiece`). */
+  yarn(o: Obj, path: Path, pairs = false): void {
     this.string(o, 'yarn', path, false);
-    if (typeof o['yarn'] === 'string') this.yarnRefs.push({ key: o['yarn'], path: [...path, 'yarn'] });
+    if (typeof o['yarn'] !== 'string') return;
+    const both = pairs ? onlyYarn(o['yarn']) : undefined;
+    if (both !== undefined) this.pairs.push({ key: both, path: [...path, 'yarn'] });
+    this.yarnRefs.push({ key: both ?? o['yarn'], path: [...path, 'yarn'] });
   }
 
   array(v: unknown, path: Path, what: string, nonEmpty: boolean): unknown[] | undefined {
@@ -106,7 +113,7 @@ function checkItem(c: Checker, v: unknown, path: Path): void {
       c.error(path, 'n-and-until', '« n » et « until » ensemble');
     }
     checkBefore(c, o, path);
-    c.yarn(o, path);
+    c.yarn(o, path, true);
   } else if ('rep' in o) {
     c.keys(o, path, ['rep', 'times', 'until', 'before']);
     checkBefore(c, o, path);
@@ -234,7 +241,13 @@ function checkPiece(c: Checker, v: unknown, path: Path, names: Set<string>): voi
     c.warn([...path, 'firstSide'], 'round-ws', 'en rond, le premier tour se fait sur l\'endroit');
   }
   c.yarn(o, path);
+  const known = c.pairs.length;
   checkBlocks(c, o['rows'], [...path, 'rows']);
+  for (const r of c.pairs.slice(known)) {
+    if (o['double'] === undefined || (r.key !== o['yarn'] && r.key !== o['double'])) {
+      c.error(r.path, 'pair-yarn', `« ${pairOf(r.key, r.key)} » : seulement dans une pièce en tricot double, avec un de ses deux fils`);
+    }
+  }
 }
 
 export interface ParseResult {

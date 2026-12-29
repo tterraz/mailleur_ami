@@ -57,7 +57,7 @@ Un patron est un fichier JSON :
   (`src/render/brim.ts`).
 - **Répétition de rangs** `{"repeat": [...], "times": n}` (« rangs 3 à 10 : répéter 4 fois »), imbricable.
 - **Point** `{"st": "k", "n": 3}` (3 fois) ou `{"st": "k", "until": 2}` (jusqu'à 2 mailles de la fin du rang ;
-  `until: 0` = jusqu'à la fin), `yarn` (jacquard). Avec `"before": "gap"`, `until` compte depuis le trou du
+  `until: 0` = jusqu'à la fin), `yarn` (jacquard ; « B/B » dans une pièce en tricot double : les deux mailles de la paire dans ce fil, erreur `pair-yarn` ailleurs). Avec `"before": "gap"`, `until` compte depuis le trou du
   dernier tournant fait dans ce sens (tournant de talon : « p to 1 st before gap » ; négatif au-delà du trou,
   rangs raccourcis à l'allemande : « jusqu'à 2 m. après le dernier tour » = `until: -2`), erreur `no-gap` s'il
   n'y en a pas ; avec `"before": "marker"`, jusqu'au marqueur suivant dans le sens du travail (`no-marker`).

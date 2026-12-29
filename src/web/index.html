@@ -157,8 +157,10 @@
         <label>Pièce <select name="piece"></select></label>
         <label>Pose <select name="layout"><option value="once">une fois</option><option value="band">frise, un seul tour</option>
           <option value="all">partout</option><option value="selection">dans la sélection</option></select></label>
-        <label title="Jacquard : les fils passent derrière. Intarsia : une pelote par plage de couleur. Tricot double : deux épaisseurs, le dos en couleurs inversées. Vaut pour toutes les couleurs de la pièce.">Technique <select name="technique"><option value="stranded">jacquard</option>
+        <label title="Jacquard : les fils passent derrière. Intarsia : une pelote par plage de couleur. Tricot double : deux épaisseurs, le dos en couleurs inversées ou avec son propre motif. Vaut pour toutes les couleurs de la pièce.">Technique <select name="technique"><option value="stranded">jacquard</option>
           <option value="intarsia">intarsia</option><option value="double">tricot double</option></select></label>
+        <label title="Une seule face : l'autre garde ses mailles. Poser un motif sur l'avant, puis un autre sur le dos, donne une image par face.">Face <select name="face">
+          <option value="both">les deux, dos en négatif</option><option value="front">l'avant seulement</option><option value="back">le dos seulement</option></select></label>
         <label title="Rangs laissés unis entre les côtes et le motif">Unis après les côtes <input name="gap" type="number" min="0" max="500" value="0" required></label>
         <label>Du rang <input name="first" type="number" min="1" required></label>
         <label>Au rang <input name="last" type="number" min="1" required></label>

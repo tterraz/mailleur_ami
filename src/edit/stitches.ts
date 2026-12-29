@@ -2,7 +2,7 @@
 // transformee, puis refermee. Une modification garde le nombre de mailles prises au rang d'en dessous, sauf
 // `removeStitches` et `duplicateStitches`, qui retirent ou ajoutent des colonnes.
 
-import { getAt, isItemRepeat, knitPiece, pathKey, setAt, stitch } from '../model/index.ts';
+import { behind, getAt, isItemRepeat, knitPiece, ownFaces, pairOf, pathKey, setAt, stitch } from '../model/index.ts';
 import type { Fabric, Item, ItemRepeat, Path, Pattern, Row, Side, StitchItem } from '../model/index.ts';
 import { EditRefused } from './refused.ts';
 import { consumedBy, related, slotsOf } from './slots.ts';
@@ -196,14 +196,20 @@ export function replaceStitches(p: Pattern, f: Fabric, nodes: ReadonlySet<number
   });
 }
 
-/** Change le fil des mailles ; `yarn` absent : celui de la piece, meme dans un rang de rayure. */
+/**
+ * Change le fil des mailles ; `yarn` absent : celui de la piece, meme dans un rang de rayure. Dans un tricot double dont chaque face a
+ * son motif, le dos ne change pas.
+ */
 export function recolorStitches(p: Pattern, f: Fabric, nodes: ReadonlySet<number>, yarn: string | undefined): Pattern {
   const main = p.pieces[f.rows[0]?.source.path[1] as number]?.yarn;
+  const two = ownFaces(f) ? f.double : undefined;
   return rewriteRows(p, f, nodes, 0, (_side, row) => eachRun((run) => run.map((e) => {
-    const wanted = yarn ?? main;
-    const own = wanted === (row.yarn ?? main) ? undefined : wanted;
+    if (e.kind !== 'unit' && e.kind !== 'open') return e;
+    const usual = row.yarn ?? main;
+    const now = (e.kind === 'unit' ? e.unit.yarn : e.item.yarn) ?? usual;
+    const wanted = two ? pairOf(yarn ?? two[0], behind(two, now)) : yarn ?? main;
+    const own = wanted === usual ? undefined : wanted;
     if (e.kind === 'unit') return { ...e, unit: unit(e.unit.st, own) };
-    if (e.kind !== 'open') return e;
     const { yarn: _, ...item } = e.item;
     return { ...e, item: own === undefined ? item : { ...item, yarn: own } };
   })));

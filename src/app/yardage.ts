@@ -1,7 +1,7 @@
 // Longueur de fil d'un ouvrage : estimation d'apres le nombre de mailles et l'echantillon.
 
 import { MAIN_YARN } from '../edit/index.ts';
-import { PASSED, behind, traceBobbins, rowsPer10, stitchesPer10 } from '../model/index.ts';
+import { PASSED, behind, frontOf, traceBobbins, rowsPer10, stitchesPer10 } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
 import { rowStretch } from '../render/index.ts';
 
@@ -24,7 +24,7 @@ export function stitchesByYarn(fabrics: readonly Fabric[], times?: readonly numb
   for (const [i, f] of fabrics.entries()) {
     const one = (yarn: string): void => void out.set(yarn, (out.get(yarn) ?? 0) + (times?.[i] ?? 1));
     const add = (yarn = MAIN_YARN): void => {
-      one(yarn);
+      one(frontOf(yarn));
       if (f.double) one(behind(f.double, yarn));
     };
     for (const n of f.nodes) {
@@ -41,7 +41,6 @@ export function stitchesByYarn(fabrics: readonly Fabric[], times?: readonly numb
 export function floatsByYarn(fabrics: readonly Fabric[], most: number, times?: readonly number[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const [at, f] of fabrics.entries()) {
-    if (f.double) continue; // entre les deux epaisseurs, rien ne flotte
     const limit = f.intarsia ? PASSED : most;
     for (const r of f.rows) {
       const seen = new Map<string, number>(); // derniere maille de chaque fil
@@ -49,10 +48,13 @@ export function floatsByYarn(fabrics: readonly Fabric[], most: number, times?: r
         const n = f.nodes[id];
         const loop = f.loops[n?.outputs[0] ?? -1];
         if (!n || !loop || loop.kind === 'slip' || FREE.has(n.st)) return;
-        const yarn = loop.yarn ?? MAIN_YARN;
-        const passed = i - (seen.get(yarn) ?? i) - 1;
-        if (passed > 0 && passed <= limit) out.set(yarn, (out.get(yarn) ?? 0) + passed * (times?.[at] ?? 1));
-        seen.set(yarn, i);
+        const own = loop.yarn ?? MAIN_YARN;
+        // En tricot double un fil ne passe, entre les epaisseurs, que le long des paires de l'autre
+        for (const yarn of f.double ? new Set([frontOf(own), behind(f.double, own)]) : [own]) {
+          const passed = i - (seen.get(yarn) ?? i) - 1;
+          if (passed > 0 && passed <= limit) out.set(yarn, (out.get(yarn) ?? 0) + passed * (times?.[at] ?? 1));
+          seen.set(yarn, i);
+        }
       });
     }
   }

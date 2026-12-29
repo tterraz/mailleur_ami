@@ -2,8 +2,8 @@
 
 import type { Cell, Chart } from '../chart/index.ts';
 import { EditRefused, MAIN_YARN, addYarn, dyeYarns, isPaintable, makeDouble, makeSingle, paintStitches } from '../edit/index.ts';
-import { busiest, stitch, strands } from '../model/index.ts';
-import type { Fabric, Pattern } from '../model/index.ts';
+import { behind, busiest, frontOf, pairOf, stitch, strands, yarnsIn } from '../model/index.ts';
+import type { Fabric, Pattern, TwoYarns } from '../model/index.ts';
 import { colorAt } from './motif.ts';
 import type { Motif } from './motif.ts';
 
@@ -186,10 +186,28 @@ function yarnsFor(p: Pattern, piece: number, m: Motif, used: ReadonlySet<number>
 /** Ce que deviennent les fils d'un rang a plusieurs couleurs : tendus derriere, une pelote par plage, ou une maille au dos. */
 export type Technique = 'stranded' | 'intarsia' | 'double';
 
+/** Tricot double : le motif sur l'avant et en negatif au dos, ou sur une seule face, l'autre gardant la sienne. */
+export type Face = 'both' | 'front' | 'back';
+
 const ONLY_TWO = 'Tricot double : deux couleurs seulement, le fond et une autre.';
 
-/** Patron ou la piece `piece` porte le motif, d'apres `plan`. Un patron sans fil nomme prend le fond du motif. */
-export function placeMotif(p: Pattern, f: Fabric, piece: number, m: Motif, plan: Plan, technique: Technique = 'stranded'): Pattern {
+/**
+ * Paires qui portent le motif sur une face : l'autre face garde ses mailles. Au dos, le fond est dans le second fil et le dessin dans
+ * le fil principal, pour ne pas detonner sur le reste du dos.
+ */
+function facePairs(f: Fabric, plan: Plan, two: TwoYarns, face: 'front' | 'back'): Map<number, string | undefined> {
+  return new Map([...plan.colors].map(([node, c]) => {
+    const now = f.loops[f.nodes[node]?.outputs[0] ?? -1]?.yarn ?? two[0];
+    const pair = face === 'front' ? pairOf(c === 0 ? two[0] : two[1], behind(two, now)) : pairOf(frontOf(now), c === 0 ? two[1] : two[0]);
+    return [node, pair === two[0] ? undefined : pair];
+  }));
+}
+
+/**
+ * Patron ou la piece `piece` porte le motif, d'apres `plan`. Un patron sans fil nomme prend le fond du motif. `face` : pour un tricot
+ * double ; le plan d'un motif au dos est fait sur le diagramme du dos (`backChart`).
+ */
+export function placeMotif(p: Pattern, f: Fabric, piece: number, m: Motif, plan: Plan, technique: Technique = 'stranded', face: Face = 'both'): Pattern {
   if (![...plan.colors.values()].some((c) => c !== 0)) throw new EditRefused(plan.warnings[0] ?? 'Le motif est vide : rien à poser.');
   const used = new Set(plan.colors.values());
   const ink = [...used].filter((c) => c !== 0);
@@ -197,9 +215,12 @@ export function placeMotif(p: Pattern, f: Fabric, piece: number, m: Motif, plan:
   const kept = technique === 'double' && other !== undefined; // une piece deja double garde ses deux fils
   if (technique === 'double' && ink.length > 1) throw new EditRefused(ONLY_TWO);
   const { pattern, keys } = kept ? { pattern: p, keys: m.colors.map((_, i) => (i === 0 ? undefined : other)) } : yarnsFor(p, piece, m, used);
-  const q = worked(paintStitches(pattern, f, new Map([...plan.colors].map(([node, c]) => [node, keys[c]]))), piece, technique, keys[ink[0] as number]);
+  const [main, second] = [pattern.pieces[piece]?.yarn ?? MAIN_YARN, keys[ink[0] as number]];
+  const yarns = technique === 'double' && face !== 'both' && second !== undefined ? facePairs(f, plan, [main, second], face)
+    : new Map([...plan.colors].map(([node, c]) => [node, keys[c]]));
+  const q = worked(paintStitches(pattern, f, yarns), piece, technique, second);
   const two = q.pieces[piece];
-  if (technique === 'double' && yarnsIn(two?.rows).some((y) => y !== two?.yarn && y !== two?.double)) {
+  if (technique === 'double' && yarnsIn(two?.rows).some((y) => frontOf(y) !== two?.yarn && frontOf(y) !== two?.double)) {
     throw new EditRefused(`${ONLY_TWO} Cette pièce en a déjà d'autres.`);
   }
   return q;
@@ -209,13 +230,6 @@ export function placeMotif(p: Pattern, f: Fabric, piece: number, m: Motif, plan:
 export interface PiecePlan {
   piece: number;
   plan: Plan;
-}
-
-/** Fils nommes dans des rangs, a toute profondeur. */
-function yarnsIn(x: unknown): string[] {
-  if (Array.isArray(x)) return x.flatMap(yarnsIn);
-  if (typeof x !== 'object' || x === null) return [];
-  return Object.entries(x).flatMap(([k, v]) => (k === 'yarn' ? [v as string] : yarnsIn(v)));
 }
 
 /** Piece dont toutes les couleurs se tricotent selon `technique` ; `other` : l'autre fil d'un tricot double. */
@@ -230,12 +244,14 @@ function worked(p: Pattern, piece: number, technique: Technique, other: string |
 }
 
 /** Ce qu'il faut dire d'une pose selon sa technique. */
-export function techniqueNotes(charts: readonly Chart[], plans: readonly PiecePlan[], technique: Technique): string[] {
+export function techniqueNotes(charts: readonly Chart[], plans: readonly PiecePlan[], technique: Technique, face: Face = 'both'): string[] {
   if (technique !== 'double') return technique === 'intarsia' ? intarsiaNotes(charts, plans) : [];
   const used = plans.filter(({ plan }) => plan.colors.size > 0);
   const purled = used.some(({ piece }) => charts[piece]?.symbols.includes('p'));
   return [...(used.some(({ plan }) => new Set([...plan.colors.values()].filter((c) => c !== 0)).size > 1) ? [ONLY_TWO] : []),
-    ...(purled ? ['Les côtes et les mailles envers restent telles quelles, sur les deux faces ; pour un tricot double tout en jersey, le choisir dans « Nouveau… ».'] : [])];
+    ...(purled ? ['Les côtes et les mailles envers restent telles quelles, sur les deux faces ; pour un tricot double tout en jersey, le choisir dans « Nouveau… ».'] : []),
+    ...(face === 'back' ? ['Au dos, le dessin est dans le fil principal, sur un fond du second fil.'] : []),
+    ...(face === 'both' ? [] : ['Là où les deux faces ont la même couleur, la paire se tricote avec un seul fil : l\'autre passe entre les épaisseurs.'])];
 }
 
 /** Ce qu'une pose en intarsia demande : les pelotes du rang qui en a le plus, et la facon de faire en rond. */
@@ -252,8 +268,8 @@ function intarsiaNotes(charts: readonly Chart[], plans: readonly PiecePlan[]): s
 }
 
 /** Pose le motif sur plusieurs pieces ; celles ou il n'a rien a colorer sont laissees. */
-export function placeAll(p: Pattern, fabrics: readonly Fabric[], m: Motif, plans: readonly PiecePlan[], technique: Technique = 'stranded'): Pattern {
+export function placeAll(p: Pattern, fabrics: readonly Fabric[], m: Motif, plans: readonly PiecePlan[], technique: Technique = 'stranded', face: Face = 'both'): Pattern {
   const useful = plans.filter(({ plan }) => [...plan.colors.values()].some((c) => c !== 0));
   if (useful.length === 0) throw new EditRefused(plans[0]?.plan.warnings[0] ?? 'Le motif est vide : rien à poser.');
-  return useful.reduce((q, { piece, plan }) => placeMotif(q, fabrics[piece] as Fabric, piece, m, plan, technique), p);
+  return useful.reduce((q, { piece, plan }) => placeMotif(q, fabrics[piece] as Fabric, piece, m, plan, technique, face), p);
 }

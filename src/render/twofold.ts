@@ -1,7 +1,7 @@
 // Tricot double en volume : derriere chaque maille, celle du dos, dans l'autre fil. La seconde epaisseur est l'image de la premiere
 // dans un miroir pose entre les deux ; l'ouvrage retourne comme un gant est l'image de l'ouvrage, fils echanges.
 
-import { behind } from '../model/double.ts';
+import { behind, frontOf } from '../model/double.ts';
 import type { TwoYarns } from '../model/double.ts';
 import type { Volume } from './tube.ts';
 
@@ -42,7 +42,7 @@ export function twofold(v: Volume, two: TwoYarns): Volume {
       normal[3 * (n + i) + k]! *= -1;
     }
   }
-  const front = v.patches.map((p) => ({ ...p, other: behind(two, p.yarn) }));
+  const front = v.patches.map((p) => ({ ...p, ...(p.yarn === undefined ? {} : { yarn: frontOf(p.yarn) }), other: behind(two, p.yarn) }));
   return { tubes: { at, normal: side, patch }, corners, normal, radius: v.radius,
     patches: [...front, ...front.map((p) => ({ ...p, yarn: p.other, other: p.yarn ?? two[0] }))] };
 }

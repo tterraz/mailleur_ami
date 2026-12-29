@@ -1,6 +1,7 @@
 // Diagramme en SVG : grille vue de l'endroit, premier rang en bas ; a plat, numeros des rangs endroit a droite et des
 // rangs envers a gauche (cote ou l'on commence le rang) ; en rond, a droite, sauf un tour d'intarsia au retour. Couleur de fond = fil de la maille.
 
+import { yarnNamed } from '../model/double.ts';
 import type { Pattern } from '../model/pattern.ts';
 import { stitch } from '../model/stitches.ts';
 import type { Lang } from '../text/lexicon.ts';
@@ -157,7 +158,7 @@ export function chartSvg(chart: Chart, opts: SvgOptions = {}): string {
   // Une torsade coupee par le bord d'une feuille est dessinee entiere et rognee.
   if (opts.part) out.push(`<svg x="${partX}" y="${partY}" width="${partW}" height="${partH}" viewBox="${partX} ${partY} ${partW} ${partH}">`);
   const labels: string[] = [];
-  const yarnFill = (y: string | undefined): string => (y !== undefined ? opts.yarns?.[y]?.color ?? '#ffffff' : '#ffffff');
+  const yarnFill = (y: string | undefined): string => (y === undefined ? undefined : yarnNamed(opts.yarns, y)?.color) ?? '#ffffff';
 
   if (opts.title && !opts.part) {
     out.push(`<text x="${left}" y="${s}" font-size="${s * 0.8}" font-family="sans-serif" font-weight="bold">${esc(opts.title)}</text>`);

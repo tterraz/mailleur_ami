@@ -120,6 +120,7 @@ export interface StitchItem {
    * raccourcis a l'allemande) ou jusqu'au marqueur suivant, pas jusqu'a la fin du rang.
    */
   before?: Before;
+  /** Dans une piece double, « B/B » : les deux mailles de la paire dans ce fil (`double.ts`). */
   yarn?: string;
 }
 

@@ -5,7 +5,7 @@ import { currentPiece, seesBack } from './store.ts';
 import type { State, Store } from './store.ts';
 import { dyeYarn, withPattern } from '../app/index.ts';
 import { placeAll } from '../motif/index.ts';
-import type { Motif, PiecePlan, Technique } from '../motif/index.ts';
+import type { Face, Motif, PiecePlan, Technique } from '../motif/index.ts';
 import { EditRefused, addYarn, applyEdit, copyBlock, detach, duplicateStitches, pasteBlock, recolorStitches, removeRows, removeStitches,
   repeatAcross, repeatRows, replaceStitches, wholeRows } from '../edit/index.ts';
 import type { ApplyOptions, Clip, Edit } from '../edit/index.ts';
@@ -95,12 +95,12 @@ export class Editor {
   }
 
   /** Pose un motif sur une piece, qui est alors montree, ou sur plusieurs ; rend la raison d'un refus. */
-  place(plans: readonly PiecePlan[], m: Motif, notes: readonly string[], technique: Technique): string | undefined {
+  place(plans: readonly PiecePlan[], m: Motif, notes: readonly string[], technique: Technique, face: Face = 'both'): string | undefined {
     const { doc } = this.store.state;
     if (!doc.pattern) return 'Aucun patron ouvert.';
     try {
       // Les points ne changent pas : rien a refuser, et la selection tombe
-      const r = applyEdit(doc.pattern, doc.fabrics, plans[0]?.piece ?? 0, new Set(), (p) => placeAll(p, doc.fabrics, m, plans, technique), ROWS);
+      const r = applyEdit(doc.pattern, doc.fabrics, plans[0]?.piece ?? 0, new Set(), (p) => placeAll(p, doc.fabrics, m, plans, technique, face), ROWS);
       const only = plans.length === 1 ? plans[0]?.piece : undefined;
       if (only !== undefined && only !== this.store.state.piece) this.store.set({ piece: only, selection: { nodes: new Set() } });
       this.store.commit(withPattern(doc, r.pattern, r), new Set());

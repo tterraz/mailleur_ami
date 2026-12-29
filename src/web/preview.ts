@@ -2,7 +2,7 @@
 
 import { layoutChart } from '../chart/index.ts';
 import type { Cell, Chart } from '../chart/index.ts';
-import { stitch } from '../model/index.ts';
+import { stitch, yarnNamed } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
 
 const YARN = '#e3d6bd';
@@ -83,7 +83,7 @@ export function drawPreview(canvas: HTMLCanvasElement, fabrics: readonly Fabric[
       const top = y + (chart.rows.length - 1 - i) * ch;
       eachRun(r.cells, (cell, from, n) => {
         if (cell.kind === 'none') return;
-        fill(n, (cell.yarn !== undefined ? yarns?.[cell.yarn]?.color : undefined) ?? YARN, x + from * cw, top);
+        fill(n, (cell.yarn !== undefined ? yarnNamed(yarns, cell.yarn)?.color : undefined) ?? YARN, x + from * cw, top);
         fill(n, `rgba(40, 30, 25, ${cell.kind === 'idle' ? 0.12 : shade(cell.symbol)})`, x + from * cw, top);
       });
     });

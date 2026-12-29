@@ -3,7 +3,7 @@
 
 import { rsSymbol } from '../chart/index.ts';
 import type { Chart } from '../chart/index.ts';
-import { getAt, knitPiece, pathKey, setAt } from '../model/index.ts';
+import { frontOf, getAt, knitPiece, pathKey, setAt, yarnNamed } from '../model/index.ts';
 import type { Fabric, Pattern, Row, StitchItem, StitchNode } from '../model/index.ts';
 import { withYarns } from './create.ts';
 import { detach } from './detach.ts';
@@ -78,14 +78,17 @@ export function copyBlock(p: Pattern, f: Fabric, chart: Chart, nodes: ReadonlySe
         const yarn = n && ((getAt(p, n.source.path) as StitchItem | undefined)?.yarn ?? stripe(p, n));
         const st = n ? rsSymbol(n.st, n.side) : '';
         if (yarn === undefined) return { st };
-        const known = p.yarns?.[yarn];
-        if (known) yarns[yarn] = known;
+        const known = yarnNamed(p.yarns, yarn);
+        if (known) yarns[frontOf(yarn)] = known;
         return { st, yarn };
       }),
     };
   }
   return { rows: Array.from(rows), yarns };
 }
+
+/** Une paire d'un seul fil ne se colle que dans une piece double qui a ce fil ; ailleurs, il en reste la maille de l'avant. */
+const fitting = (f: Fabric, yarn: string): string => (f.double?.includes(frontOf(yarn)) ? yarn : frontOf(yarn));
 
 /**
  * Colle un bloc, son coin bas droit sur celui de la selection. La place est d'abord detachee de ses repetitions : seules
@@ -103,7 +106,7 @@ export function pasteBlock(p: Pattern, f: Fabric, chart: Chart, nodes: ReadonlyS
     const at = chart.rows[r];
     if (!at || x1 - row.width + 1 < 0) throw new EditRefused('Le bloc dépasse du diagramme.');
     const ids = nodesIn(chart, r, x1 - row.width + 1, x1);
-    const units = row.units.map((u) => ({ ...u, st: stitchFor(u.st, at.side) }));
+    const units = row.units.map((u) => ({ ...u, st: stitchFor(u.st, at.side), ...(u.yarn === undefined ? {} : { yarn: fitting(f, u.yarn) }) }));
     if (at.side === 'RS') units.reverse(); // ordre du travail : de droite a gauche sur l'endroit
     const [need, have] = [units.reduce((s, u) => s + consumes(u.st), 0), consumedBy(f, ids)];
     if (need !== have) {
