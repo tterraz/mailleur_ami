@@ -436,6 +436,8 @@ function taut(points: readonly (readonly [number, number])[]): (length: number) 
   };
 }
 
+const UP: V = [0, 1, 0];
+
 const circular = (angles: readonly number[]): number =>
   Math.atan2(angles.reduce((s, a) => s + Math.sin(a), 0), angles.reduce((s, a) => s + Math.cos(a), 0));
 
@@ -703,6 +705,15 @@ class Fitting {
     }
   }
 
+  /**
+   * Col droit d'un gilet porte : deux bandes de boutonnage montent le long de ses bouts. Pose le long de la peau, il se resserrerait et ses
+   * bouts se croiseraient. Etale au sol, il part comme les autres : dresse, il y ferait des plis.
+   */
+  stands(part: Part): boolean {
+    const along = (q: Part): boolean => banded(q) && this.tied(q, (o) => o === part).length > 0 && this.tied(q, (o) => o !== part).length > 0;
+    return this.folds && !part.tube && !banded(part) && this.parts.filter(along).length > 1;
+  }
+
   /** Bordure relevee le long d'un bord deja en place, ou cousue a lui par son dernier rang (`way` -1) : elle le suit maille a maille et s'en ecarte. */
   private edge(part: Part, sheet: { x: Float64Array; y: Float64Array }, pairs: readonly [number, number][], way: 1 | -1): void {
     const { offset } = part;
@@ -717,10 +728,18 @@ class Fitting {
         if (d && away.has(b)) away.set(b, add(away.get(b)!, d, -1));
       }
     }
+    // Col droit : il monte tout droit, et ses bandes partent vers l'autre cote a l'horizontale ; ni la peau ni le menton ne les devient
+    const upright = this.stands(part);
+    const collars = this.parts.filter((q) => this.stands(q));
+    const straight = new Map<number, V>();
+    for (const [j, d] of away) {
+      if (upright) straight.set(j, UP);
+      else if (collars.includes(this.partOf(j))) straight.set(j, [Math.sign(d[0]), 0, 0]);
+    }
     const last = rim.length - 1;
     const frames = rim.map((q, i) => {
       const u = unit(add(rim[Math.min(last, i + 3)]!.p, rim[Math.max(0, i - 3)]!.p, -1));
-      const out = rim.slice(Math.max(0, i - 3), i + 4).reduce((t, { j }) => add(t, away.get(j)!), [0, 0, 0] as V);
+      const out = straight.get(q.j) ?? rim.slice(Math.max(0, i - 3), i + 4).reduce((t, { j }) => add(t, away.get(j)!), [0, 0, 0] as V);
       return { ...q, u, v: unit(add(out, u, -dot(out, u))) };
     });
     /** Du bord, de maille en maille le long de la peau ; un rang plus loin par place. */
@@ -732,15 +751,17 @@ class Fitting {
       const n = Math.floor(far);
       while (path.length < n + 2) {
         const old = path[path.length - 1]!;
-        const next = this.outside(add(old.p, old.v), this.meets[j]!).p;
-        path.push({ p: next, v: unit(add(next, old.p, -1)) });
+        const way = straight.get(j);
+        const next = way ? add(old.p, way) : this.outside(add(old.p, old.v), this.meets[j]!).p;
+        path.push({ p: next, v: way ? v : unit(add(next, old.p, -1)) });
       }
       const [a, b] = [path[n]!, path[n + 1]!];
       return { p: add(a.p, add(b.p, a.p, -1), far - n), v: a.v };
     };
     let near = 0;
-    part.mesh.points.map((_, k) => k).sort((a, b) => sheet.x[a]! - sheet.x[b]!).forEach((k) => {
-      const x = sheet.x[k]!;
+    const across = upright ? spread(part, sheet.x, rim[0]!.x, rim[last]!.x) : sheet.x;
+    part.mesh.points.map((_, k) => k).sort((a, b) => across[a]! - across[b]!).forEach((k) => {
+      const x = across[k]!;
       while (near < last && Math.abs(frames[near + 1]!.x - x) <= Math.abs(frames[near]!.x - x)) near++;
       const { u, y, j } = frames[near]!;
       const { p, v } = along(near, Math.abs(sheet.y[k]! - y));
@@ -1311,6 +1332,8 @@ function continued(parts: readonly Part[]): Link[] {
 const CROSSING = 1.3;
 /** Un bouton toutes les tant de largeurs de maille : a chaque rang, les bandes bridees se plissent. */
 const BUTTONS = 6;
+/** Dans un col droit, deux attaches par bouton, a cette part de la largeur de chaque lisiere : sur la lisiere meme, elles la tirent en pointe. */
+const SELVEDGE = 0.2;
 
 /** Trop pres du milieu du devant pour dire de quel cote est une maille : un rang monte d'un seul cote y passe. */
 const MIDDLE = 5;
@@ -1359,7 +1382,8 @@ function laps({ parts, ties, shape: { at } }: Fitting): Int8Array {
  * les mailles du milieu du devant. Sans ces boutons, une bordure en cotes ou une poitrine ecarte les devants. Rien ne tient une encolure en
  * V, ni les bouts d'un col, qui se croisent d'abord bien plus que le reste.
  */
-function buttoned({ parts, shape: { at } }: Fitting, lap: Int8Array): [number, number][] {
+function buttoned(fit: Fitting, lap: Int8Array): [number, number][] {
+  const { parts, shape: { at } } = fit;
   /** Mailles d'une piece a une hauteur, d'un cote ; `to` : jusqu'ou elles vont vers l'autre cote. */
   interface Reach { part: Part; own: number[]; from: number; to: number }
   const levels = new Map<number, Record<'right' | 'left', Reach | undefined>>();
@@ -1391,15 +1415,22 @@ function buttoned({ parts, shape: { at } }: Fitting, lap: Int8Array): [number, n
     if (by <= most) pairs.set(key, [...(pairs.get(key) ?? []), both]);
   }
   const closed = [...pairs.values()].reduce((a, b) => (b.length > a.length ? b : a), []);
+  /** Bas, devant, d'un col droit. */
+  const collar = parts.filter((q) => fit.stands(q)).flatMap(({ offset, mesh }) => mesh.points.map((_, i) => offset + i))
+    .reduce((low, i) => (at[3 * i + 2]! > 0 ? Math.min(low, at[3 * i + 1]!) : low), Infinity);
   const height = ([{ own }]: readonly [Reach, Reach]): number => at[3 * own[0]! + 1]!;
-  return closed.sort((a, b) => height(a) - height(b)).filter((_, i) => i % BUTTONS === 0 || i === closed.length - 1).map(([right, left]) => {
-    const nearest = ({ part, own, from, to }: Reach, y?: number): number => {
-      const middle = trim(part, parts) ? (from + to) / 2 : 0;
+  return closed.sort((a, b) => height(a) - height(b)).filter((_, i) => i % BUTTONS === 0 || i === closed.length - 1).flatMap(([right, left]) => {
+    const nearest = ({ part, own, from, to }: Reach, y?: number, share = 0.5): number => {
+      const middle = trim(part, parts) ? from + (to - from) * share : 0;
       const off = (i: number): number => Math.abs(-lap[i]! * at[3 * i]! - middle) + Math.abs(at[3 * i + 1]! - (y ?? at[3 * i + 1]!));
       return own.reduce((m, i) => (off(i) < off(m) ? i : m));
     };
-    const a = nearest(right);
-    return [a, nearest(left, at[3 * a + 1]!)];
+    const button = (share: number): [number, number] => {
+      const a = nearest(right, undefined, share);
+      return [a, nearest(left, at[3 * a + 1]!, 1 - share)];
+    };
+    // Dans un col droit, les bandes tenues par leur seul milieu pivoteraient l'une sur l'autre
+    return height([right, left]) >= collar ? [button(SELVEDGE), button(1 - SELVEDGE)] : [button(0.5)];
   });
 }
 
@@ -1410,6 +1441,20 @@ function trim(part: Part, parts: readonly Part[]): boolean {
   return banded(part) || f.start.length > 0 && f.start.every((l) => {
     const o = f.loops[l]?.origin;
     return !o || !parts[o.piece]?.f.live.includes(o.loop);
+  });
+}
+
+/** Places en travers d'une piece a plat, chaque rang etale de `from` a `to` : des cotes plus etroites que le bord dont elles partent. */
+function spread({ f, mesh }: Part, x: Float64Array, from: number, to: number): Float64Array {
+  const rows = mesh.points.map(({ node }) => f.nodes[node]?.row ?? 0);
+  const ends = new Map<number, [number, number]>();
+  rows.forEach((r, i) => {
+    const [a, b] = ends.get(r) ?? [Infinity, -Infinity];
+    ends.set(r, [Math.min(a, x[i]!), Math.max(b, x[i]!)]);
+  });
+  return x.map((v, i) => {
+    const [a, b] = ends.get(rows[i]!)!;
+    return from + ((to - from) * (v - a)) / Math.max(1, b - a);
   });
 }
 

@@ -746,6 +746,39 @@ test('gilet de haut en bas : chaque bande en tricot double suit son devant, la d
   }
 });
 
+test('gilet a col droit : les bandes montent droit le long de ses bouts, l\'une sur l\'autre', () => {
+  const p = structuredClone(made('cardigan', 'Enfant 4 ans')) as unknown as { pieces: { name: string; construction: string; start?: { take: string; of?: string; n: number }[] }[] };
+  p.pieces.splice(3);
+  const pattern = (): Pattern => p as unknown as Pattern;
+  const [body] = assemble(pattern()).fabrics as [Fabric];
+  const rows = body.rows.length - 1;
+  const rib = { row: [{ rep: [{ st: 'k' }, { st: 'p' }], until: 0 }] };
+  const n = 2 * Math.floor(body.start.length / 2);
+  p.pieces.push({ name: 'Col', construction: 'flat', start: [{ take: 'bottom-edge', of: body.piece, n }], rows: [{ repeat: [rib], times: 15 }, { row: [{ st: 'bo', until: 0 }] }] } as never);
+  const pair = [{ row: [{ rep: [{ st: 'k' }, { st: 'sl-wyif' }], times: 4 }, { st: 'jssk' }] }, { row: [{ st: 'sl-wyif' }, { rep: [{ st: 'k' }, { st: 'sl-wyif' }], times: 4 }] }];
+  const [along, up] = [Math.floor(0.75 * rows), 12];
+  const front = (take: string): object => ({ take, of: body.piece, n: along, rows: [1, rows] });
+  const collar = (take: string): object => ({ take, of: 'Col', n: up, rows: [1, 16] });
+  const band = (name: string, beside: object[]): object => ({ name, construction: 'flat', castOn: { n: 9 }, beside, rows: [{ repeat: pair, times: along + up }, { row: [{ st: 'bo', until: 0 }] }] });
+  p.pieces.push(band('Bande droite', [front('left-edge'), collar('right-edge')]) as never, band('Bande gauche', [collar('left-edge'), front('right-edge')]) as never);
+  const { fabrics } = assemble(pattern());
+  assert.deepEqual(fabrics.flatMap((f) => f.diagnostics.filter((d) => d.severity === 'error')), []);
+  const job = new Dressing(pattern(), fabrics, 'torso');
+  for (let i = 0; i < MOST && !job.done; i++) job.step();
+  const { outfit: { meshes, offset }, settling } = job as unknown as { outfit: Outfit; settling: { shape(): Shape } };
+  const { at } = settling.shape();
+  // A la hauteur du bout du col, d'un cote a l'autre : chaque bande couvre l'autre
+  const [col, right, left] = ['Col', 'Bande droite', 'Bande gauche'].map((name) => fabrics.findIndex((f) => f.piece === name)) as [number, number, number];
+  const tip = meshes[col]!.points.flatMap((q, i) => (fabrics[col]!.nodes[q.node]!.row === 14 ? [offset[col]! + i] : []));
+  const high = (at[3 * tip[0]! + 1]! + at[3 * tip.at(-1)! + 1]!) / 2;
+  const [a, b] = [right, left].map((i) => {
+    const own = meshes[i]!.points.flatMap((_, q) => (Math.abs(at[3 * (offset[i]! + q) + 1]! - high) < 1.5 ? [at[3 * (offset[i]! + q)]!] : []));
+    return [Math.min(...own), Math.max(...own)];
+  }) as [[number, number], [number, number]];
+  const shared = (Math.min(a[1], b[1]) - Math.max(a[0], b[0])) / (Math.max(a[1], b[1]) - Math.min(a[0], b[0]));
+  assert.ok(shared > 0.8, `bandes superposees a ${shared.toFixed(2)} en haut du col`);
+});
+
 test('gilet boutonne : les deux bandes se recouvrent de l\'encolure a l\'ourlet', () => {
   const p = made('cardigan', 'Enfant 4 ans');
   const { fabrics } = assemble(p);

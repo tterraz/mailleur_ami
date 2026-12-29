@@ -225,6 +225,10 @@ graphique ou sur tablette.
 - **Moufle** (`palmIn`) : la main du mannequin prend la longueur qui met la naissance du pouce au trou laissé pour lui (0,7 à 1,15 fois la main
   ordinaire). Avec une main ordinaire, le trou tombait trop loin vers les doigts et la moufle se creusait sous le pouce : 10 à 28 liaisons en creux
   avant, 2 à 9 après, comme les mitaines, qui gardent la main ordinaire.
+- **Col droit d'un gilet** (`stands`) : deux bandes de boutonnage montent le long de ses bouts. Posé le long de la peau comme une bordure, il se resserrait vers
+  le cou : ses bouts se croisaient en V et les bandes suivaient, de travers. Il part à la verticale, chaque rang étalé sur toute l'encolure (`spread` : ses
+  côtes sont plus étroites qu'elle), et ses bandes à l'horizontale, sans contact : le menton les repoussait. Dans le col, deux attaches par bouton (`SELVEDGE`) :
+  tenues par leur seul milieu, les bandes pivotaient en X. Étalé au sol, l'ancien départ reste : dressé, le col y faisait des plis.
 - **Bord replié** (`brim.ts`) : `hem` rabat l'ourlet à l'intérieur ; `reversed` relève le revers par-dessus la suite, colonnes en miroir puisqu'on repart
   dans l'autre sens. Le calcul reste celui du tricot déplié ; seul le dessin couche chaque maille sur celle qu'elle recouvre. Il faut autant de mailles sur
   tous ces rangs, sinon rien n'est replié.
@@ -260,6 +264,7 @@ graphique ou sur tablette.
 ## Limites
 
 - Diminution à côté d'un jeté : trois brins superposés, à agrandir pour les suivre. L'ombre déborde en gris au bord de la pièce.
+- Étalé au sol, un col droit se croise en V et le haut de ses bandes se froisse dessous.
 - Pas de roulottage du jersey ni de côtes qui se referment.
 - Proportions : un seul facteur pour tout l'ouvrage ; dans un ensemble à plusieurs échantillons, le premier vaut pour toutes les pièces.
 - Dessin à plat : pièces montrées une par une, sans leur assemblage ; les mailles d'un bord tricotées à côté (`beside`) ne sont pas dessinées.
