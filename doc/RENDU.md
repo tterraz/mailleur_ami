@@ -228,7 +228,10 @@ graphique ou sur tablette.
 - **Col droit d'un gilet** (`stands`) : deux bandes de boutonnage montent le long de ses bouts. Posé le long de la peau comme une bordure, il se resserrait vers
   le cou : ses bouts se croisaient en V et les bandes suivaient, de travers. Il part à la verticale, chaque rang étalé sur toute l'encolure (`spread` : ses
   côtes sont plus étroites qu'elle), et ses bandes à l'horizontale, sans contact : le menton les repoussait. Dans le col, deux attaches par bouton (`SELVEDGE`) :
-  tenues par leur seul milieu, les bandes pivotaient en X. Étalé au sol, l'ancien départ reste : dressé, le col y faisait des plis.
+  tenues par leur seul milieu, les bandes pivotaient en X.
+- **Col droit étalé au sol** (`collar.ts`, `raised`) : le calcul garde à chaque maille sa largeur ; le col, bande raide cousue sur une encolure creusée, s'y couchait à 45°,
+  ses bouts croisés en V et ses bandes froissées dessous. De vraies côtes se resserrent et montent droit. Le col et le haut des bandes sont donc laissés hors du calcul ;
+  au dessin, chaque colonne monte de l'encolure en place. Essayés sans suffire : départ dressé, attaches à chaque rang ou aux lisières (des plis).
 - **Bord replié** (`brim.ts`) : `hem` rabat l'ourlet à l'intérieur ; `reversed` relève le revers par-dessus la suite, colonnes en miroir puisqu'on repart
   dans l'autre sens. Le calcul reste celui du tricot déplié ; seul le dessin couche chaque maille sur celle qu'elle recouvre. Il faut autant de mailles sur
   tous ces rangs, sinon rien n'est replié.
@@ -264,7 +267,6 @@ graphique ou sur tablette.
 ## Limites
 
 - Diminution à côté d'un jeté : trois brins superposés, à agrandir pour les suivre. L'ombre déborde en gris au bord de la pièce.
-- Étalé au sol, un col droit se croise en V et le haut de ses bandes se froisse dessous.
 - Pas de roulottage du jersey ni de côtes qui se referment.
 - Proportions : un seul facteur pour tout l'ouvrage ; dans un ensemble à plusieurs échantillons, le premier vaut pour toutes les pièces.
 - Dessin à plat : pièces montrées une par une, sans leur assemblage ; les mailles d'un bord tricotées à côté (`beside`) ne sont pas dessinées.

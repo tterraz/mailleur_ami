@@ -5,6 +5,8 @@
 import { facing, stitchesPer10 } from '../model/index.ts';
 import type { Fabric, Pattern } from '../model/index.ts';
 import { turnUp } from './brim.ts';
+import { raise } from './collar.ts';
+import type { Beside, Raised } from './collar.ts';
 import { Settling, centred, stack, upright } from './inflate.ts';
 import { LumpedSettling } from './lumps.ts';
 import type { Ground, Shape, Tube } from './inflate.ts';
@@ -36,6 +38,8 @@ export interface Outfit {
   under?: Float64Array;
   /** Haut ouvert devant : cote de chaque maille du devant (1 : gauche de qui le porte), 0 ailleurs ; un cote passe sur l'autre au milieu. */
   lap?: Int8Array;
+  /** Cols droits etales au sol, hors du calcul : dresses au dessin. */
+  raised?: readonly Raised[];
   /** Contact avec le corps, pour ces points (tous a defaut) ; `share` mailles pour chacun. */
   ground: (points: readonly number[] | undefined, share: number) => Ground;
 }
@@ -705,13 +709,58 @@ class Fitting {
     }
   }
 
-  /**
-   * Col droit d'un gilet porte : deux bandes de boutonnage montent le long de ses bouts. Pose le long de la peau, il se resserrerait et ses
-   * bouts se croiseraient. Etale au sol, il part comme les autres : dresse, il y ferait des plis.
-   */
-  stands(part: Part): boolean {
+  /** Col droit d'un gilet : deux bandes de boutonnage montent le long de ses bouts. */
+  private standing(part: Part): Part[] {
     const along = (q: Part): boolean => banded(q) && this.tied(q, (o) => o === part).length > 0 && this.tied(q, (o) => o !== part).length > 0;
-    return this.folds && !part.tube && !banded(part) && this.parts.filter(along).length > 1;
+    const bands = part.tube || banded(part) ? [] : this.parts.filter(along);
+    return bands.length > 1 ? bands : [];
+  }
+
+  /** Col droit d'un gilet porte : pose le long de la peau, il se resserrerait et ses bouts se croiseraient. Au sol, voir `raised`. */
+  stands(part: Part): boolean {
+    return this.folds && this.standing(part).length > 0;
+  }
+
+  /** Cols droits d'un gilet etale au sol, et le haut de leurs bandes : places au dessin. */
+  raised(): Raised[] {
+    return this.folds ? [] : this.parts.flatMap((part): Raised[] => {
+      const bands = this.standing(part);
+      if (bands.length === 0) return [];
+      const { x, y } = relax(part.mesh);
+      const seam = this.tied(part, (o) => !bands.includes(o)).sort(([a], [b]) => x[a - part.offset]! - x[b - part.offset]!);
+      const [first, last] = [x[seam[0]![0] - part.offset]!, x[seam[seam.length - 1]![0] - part.offset]!];
+      const own = seam.map(([i]) => x[i - part.offset]!);
+      const foot = seam.map(([i]) => y[i - part.offset]!);
+      const columns = [...spread(part, x, first, last)].map((at, k) => {
+        const next = own.findIndex((o) => o > at);
+        const from = Math.max(0, (next < 0 ? own.length - 1 : next) - 1);
+        const share = Math.min(1, (at - own[from]!) / Math.max(1e-6, own[from + 1]! - own[from]!));
+        return { i: part.offset + k, from, share, high: y[k]! - foot[from]! - share * (foot[from + 1]! - foot[from]!) };
+      });
+      // Etalee, la bande de cotes se courbe : tout un rang est a la meme hauteur
+      const rows = new Map<number, number[]>();
+      const rowOf = (k: number): number => part.f.nodes[part.mesh.points[k]!.node]?.row ?? 0;
+      columns.forEach(({ high }, k) => rows.set(rowOf(k), [...(rows.get(rowOf(k)) ?? []), high]));
+      const heights = new Map([...rows].map(([row, all]) => [row, Math.max(0, median(all))]));
+      const collar = columns.map((q, k) => ({ ...q, high: heights.get(rowOf(k))! }));
+      const top = Math.max(...heights.values());
+      const beside = bands.flatMap((band) => {
+        const sheet = relax(band.mesh);
+        const pairs = this.tied(band, () => true).map(([i, j]) => ({ x: sheet.x[i - band.offset]!, y: sheet.y[i - band.offset]!, i, j }));
+        const [up, down] = [true, false].map((on) => pairs.filter(({ j }) => (this.partOf(j) === part) === on)) as [typeof pairs, typeof pairs];
+        const way = median(up.map((q) => q.y)) > median(down.map((q) => q.y)) ? 1 : -1;
+        // Du dernier rang qui tient au devant, au pied du col, jusqu'au bout de la bande, en haut : des rangs egaux
+        const under = down.reduce((a, b) => (way * b.y > way * a.y ? b : a));
+        const foot = way * under.y;
+        const long = sheet.y.reduce((m, y) => Math.max(m, way * y), -Infinity) - foot;
+        const onto = up.reduce((a, b) => (collar[b.j - part.offset]!.high > collar[a.j - part.offset]!.high ? b : a)).j;
+        const side = x[onto - part.offset]! > (first + last) / 2 ? 1 : -1; // vers l'autre bout du col
+        const edge = median(up.map((q) => q.x));
+        return [...sheet.y].flatMap((y, k): Beside[] => (way * y <= foot ? []
+          : [{ i: band.offset + k, onto, across: side * Math.abs(sheet.x[k]! - edge), foot: under.i, share: (way * y - foot) / long, over: top - collar[onto - part.offset]!.high, way }]));
+      });
+      return [{ rim: seam.map(([, j]) => j), collar, bands: beside }];
+    });
   }
 
   /** Bordure relevee le long d'un bord deja en place, ou cousue a lui par son dernier rang (`way` -1) : elle le suit maille a maille et s'en ecarte. */
@@ -1251,14 +1300,17 @@ export function dress(p: Pattern, fabrics: readonly Fabric[], stand: Stand, seam
 
   const lap = sewn && sewn.front.length > 1 || stand === 'torso' && (gathered(fabrics) || trunk(fabrics)?.construction === 'flat') ? laps(fit) : undefined;
   const seamed = facing(p, fabrics).flat();
+  const raised = fit.raised();
+  const apartFrom = new Set(raised.flatMap(({ collar, bands }) => [...collar, ...bands].map(({ i }) => i)));
   const links = [...parts.flatMap((q, piece) => {
     const open = opened(q, parts);
     const jumps = apart(q, new Set(seamed.flatMap(([of, l]) => (of === piece ? [l] : []))));
     return q.mesh.links.flatMap((l) => (open.get(l.a) === l.b || l.dy === 0 && jumps.has(l.b) ? [] : [{ ...l, a: l.a + q.offset, b: l.b + q.offset }]));
   }),
-    ...[...fit.ties, ...(lap ? buttoned(fit, lap) : [])].map(([a, b]) => ({ a, b, dx: 0, dy: 0 })), ...continued(parts)];
+    ...[...fit.ties, ...(lap ? buttoned(fit, lap) : [])].map(([a, b]) => ({ a, b, dx: 0, dy: 0 })), ...continued(parts)]
+    .filter(({ a, b }) => !apartFrom.has(a) && !apartFrom.has(b));
   return { above, meshes: parts.map((q) => q.mesh), offset: parts.map((q) => q.offset), links, ties: fit.ties, start: fit.shape, under: fit.under,
-    ...(lap ? { lap } : {}),
+    ...(lap ? { lap } : {}), ...(raised.length > 0 ? { raised } : {}),
     ground: (points, share) => ground(fit.body, k, points ? Int32Array.from(points, (i) => fit.meets[i]!) : fit.meets, weight * share,
       stand === 'torso' || stand === 'neck' ? 0.08 * share : 0.4) };
 
@@ -1754,7 +1806,8 @@ export class Dressing {
   /** Dessin du moment, centre ; une piece seule garde ses mailles relevees. */
   draw(): Volume {
     const shape = this.settling.shape();
-    const { under, lap } = this.outfit;
+    const { under, lap, raised = [] } = this.outfit;
+    for (const q of raised) raise(shape, q);
     const lapped = lap && overlap(shape, lap);
     const { meshes, offset } = this.outfit;
     const slice = (i: number): Shape => {

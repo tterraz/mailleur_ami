@@ -746,7 +746,8 @@ test('gilet de haut en bas : chaque bande en tricot double suit son devant, la d
   }
 });
 
-test('gilet a col droit : les bandes montent droit le long de ses bouts, l\'une sur l\'autre', () => {
+/** Gilet d'enfant a col droit en cotes, une bande en tricot double le long de chaque devant et du bout du col. */
+function upstanding(): Pattern {
   const p = structuredClone(made('cardigan', 'Enfant 4 ans')) as unknown as { pieces: { name: string; construction: string; start?: { take: string; of?: string; n: number }[] }[] };
   p.pieces.splice(3);
   const pattern = (): Pattern => p as unknown as Pattern;
@@ -761,9 +762,14 @@ test('gilet a col droit : les bandes montent droit le long de ses bouts, l\'une 
   const collar = (take: string): object => ({ take, of: 'Col', n: up, rows: [1, 16] });
   const band = (name: string, beside: object[]): object => ({ name, construction: 'flat', castOn: { n: 9 }, beside, rows: [{ repeat: pair, times: along + up }, { row: [{ st: 'bo', until: 0 }] }] });
   p.pieces.push(band('Bande droite', [front('left-edge'), collar('right-edge')]) as never, band('Bande gauche', [collar('left-edge'), front('right-edge')]) as never);
-  const { fabrics } = assemble(pattern());
+  return pattern();
+}
+
+test('gilet a col droit : les bandes montent droit le long de ses bouts, l\'une sur l\'autre', () => {
+  const p = upstanding();
+  const { fabrics } = assemble(p);
   assert.deepEqual(fabrics.flatMap((f) => f.diagnostics.filter((d) => d.severity === 'error')), []);
-  const job = new Dressing(pattern(), fabrics, 'torso');
+  const job = new Dressing(p, fabrics, 'torso');
   for (let i = 0; i < MOST && !job.done; i++) job.step();
   const { outfit: { meshes, offset }, settling } = job as unknown as { outfit: Outfit; settling: { shape(): Shape } };
   const { at } = settling.shape();
@@ -777,6 +783,26 @@ test('gilet a col droit : les bandes montent droit le long de ses bouts, l\'une 
   }) as [[number, number], [number, number]];
   const shared = (Math.min(a[1], b[1]) - Math.max(a[0], b[0])) / (Math.max(a[1], b[1]) - Math.min(a[0], b[0]));
   assert.ok(shared > 0.8, `bandes superposees a ${shared.toFixed(2)} en haut du col`);
+});
+
+test('gilet a col droit, etale : chaque bout du col monte droit, les bandes jusqu\'en haut', () => {
+  const { fabrics, volume } = solid(upstanding(), 'torso', true);
+  const col = fabrics.findIndex((f) => f.piece === 'Col');
+  const spots = (piece: number): { row: number; node: number; p: V }[] =>
+    volume.patches.flatMap((q, i) => (q.piece === piece ? [{ row: fabrics[piece]!.nodes[q.node]!.row, node: q.node, p: place(volume, i) }] : []));
+  const own = spots(col);
+  const rows = [3, 14].map((row) => own.filter((q) => q.row === row).sort((a, b) => a.node - b.node));
+  // Les rangs vont et viennent : l'un des deux est lu a l'envers
+  const [low, high] = [rows[0]!, [...rows[1]!].reverse()] as const;
+  for (const end of [0, -1]) {
+    const [a, b] = [low.at(end)!.p, high.at(end)!.p];
+    assert.ok(Math.abs(a[0] - b[0]) < 0.3 && b[1] - a[1] > 5, `bout du col : de ${a.map(Math.round)} a ${b.map(Math.round)}`);
+  }
+  const top = Math.max(high[0]!.p[1], high.at(-1)!.p[1]);
+  for (const name of ['Bande droite', 'Bande gauche']) {
+    const reach = Math.max(...spots(fabrics.findIndex((f) => f.piece === name)).map(({ p }) => p[1]));
+    assert.ok(Math.abs(reach - top) < 2.5, `${name} : ${reach.toFixed(1)}, col ${top.toFixed(1)}`);
+  }
 });
 
 test('gilet boutonne : les deux bandes se recouvrent de l\'encolure a l\'ourlet', () => {
