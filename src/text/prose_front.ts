@@ -21,6 +21,8 @@ interface Band {
   /** Mailles relevees le long du devant, dans l'ordre ou la bande les prend. */
   beside: Source[];
   n: number;
+  /** Fil des mailles relevees : celui de la bande. */
+  yarn?: string;
   draft?: Draft;
   /** Rangs avant la premiere boutonniere. */
   before?: number;
@@ -56,7 +58,8 @@ export abstract class ProseFront extends ProseApart {
     const around = neck ? [edge(right ? 'right-edge' : 'left-edge', neck, 1, this.unfoldedRows(neck))] : [];
     const front = edge(right ? 'left-edge' : 'right-edge', body, cast + 1, rows.length);
     const beside = right ? [front, ...around] : [...around, front]; // la droite part du bas, la gauche du haut
-    this.buttonBand = { beside, n: beside.reduce((t, x) => t + x.n, 0), holes: 0, end: 0 };
+    const yarn = this.changing ?? this.yarnHead(s)?.yarn;
+    this.buttonBand = { beside, n: beside.reduce((t, x) => t + x.n, 0), holes: 0, end: 0, ...(yarn === undefined ? {} : { yarn }) };
     this.report('warning', 'picked-up', `${this.buttonBand.n} mailles relevées le long du devant ${right ? 'droit' : 'gauche'} (${m[1] as string} pour ${m[2] as string} rangs), prises une à une par la bande`);
     return true;
   }
@@ -80,6 +83,7 @@ export abstract class ProseFront extends ProseApart {
     const d = this.begin();
     d.piece.castOn = { n: cast, method: 'double knitting' };
     d.piece.beside = band.beside;
+    if (band.yarn !== undefined) d.piece.yarn = band.yarn;
     this.closed = false;
     band.draft = d;
     return d;

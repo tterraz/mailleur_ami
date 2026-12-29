@@ -116,7 +116,7 @@ test('gilet : cinq tailles, manches reprises avec toutes les mailles relevees, l
 });
 
 test('bandes de boutonnage : une maille du devant par rang endroit, boutonnieres reparties', () => {
-  const front = (side: string): string => `With CC, pick up and knit 3 sts for every 4 rows along the ${side} front edge.`;
+  const front = (side: string): string => `With 3 mm (US 2.5) needle and CC yarn, and with right side facing, pick up and knit 3 sts for every 4 rows along the ${side} front edge.`;
   const [rs, ws] = ['[k1, sl1-wyif] 2 times, k2tog-tbl.', 'sl1-wyif, k1, sl1-wyif, k1, sl1-wyif.'];
   const d = read([...CARDIGAN, 'Right Front band (buttonhole side)', front('right'), 'There are 3 buttonholes in all, placed 1.5 cm from both ends.',
     'CO 5 sts using double knitting.', `Row 1 (RS): ${rs}`, `Row 2 (WS): ${ws}`, `Row 3 (RS): ${rs}`, `Row 4 (WS): ${ws}`,
@@ -127,6 +127,7 @@ test('bandes de boutonnage : une maille du devant par rang endroit, boutonnieres
   const [right, left] = ['Right Front band', 'Left Front band'].map((name) => d.pattern?.pieces.find((p) => p.name === name));
   const beside = (p: typeof right): number => (p?.beside ?? []).reduce((t, x) => t + x.n, 0);
   assert.ok(beside(right) > 0);
+  assert.deepEqual([right?.yarn, left?.yarn], ['CC', 'CC']);
   assert.equal(beside(left), beside(right));
   // deux rangs par maille relevee, deux de plus par boutonniere, et le rabattage
   assert.equal(counts(d, 'Left Front band').length, 2 * beside(left) + 1);

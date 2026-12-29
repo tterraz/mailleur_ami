@@ -28,6 +28,7 @@ const FORMS: [RegExp, string | ((all: string, ...g: string[]) => string)][] = [
   [/^then\s+working\s+in\s+the\s+round\s+in\s+\[k1,\s*p1\]\s+ribbing\s+for\s+a\s+total\s+of\s+(?=\d)/i, 'Work in k1, p1 rib for '],
   [/^(?:switch|change)\s+to\s+[^,]*?needles?\s*,\s*knit\s+one\s+row\s+and\s+purl\s+one\s+row\b/i, 'Work 2 rows in stockinette st'],
   [/^with\s+[^,]*?needles?\s*,\s*(?=(?:knit|k)\s+1\s+(?:rnd|round)\b)/i, ''],
+  [/^with\s+[^,]*?needles?\s*,?\s+and\s+(?:the\s+)?([A-Z]{1,3}\d?)\s+yarn\s*,\s*(?:and\s+)?(?=(?:with|pick)\b)/i, 'With $1, '],
   [/^then\s+(?=(?:BO|bind\s+off)\b)/i, ''],
   [/^then\s+work\s+with\s+(?:the\s+)?([A-Z]{1,3}\d?)\s+yarn\s*:?$/i, 'Change to $1.'],
   [/^then\s+(?=work\s+\d)/i, ''],
